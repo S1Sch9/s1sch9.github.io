@@ -57,7 +57,7 @@ async function tg(env, method, payload) {
     body: JSON.stringify(payload || {})
   }, REQUEST_TIMEOUT_MS, "Telegram " + method);
   const result = await response.json();
-  if (!response.ok || !result.ok) throw new Error("Telegram " + method + " failed");
+  if (!response.ok || !result.ok) throw new Error("Telegram " + method + " failed: " + String(result.description || response.status).slice(0, 180));
   return result.result;
 }
 
@@ -915,7 +915,6 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         [{ text: "✅ Опубликовать сейчас", callback_data: "publish:" + date }],
         [{ text: "🕒 Выложить позже", callback_data: "schedule:" + date }],
         [{ text: "📋 Скопировать текст", callback_data: "copy:" + date }],
-        [{ text: "📋 Скопировать текст", callback_data: "copy:" + date }],
         [{ text: "✖️ Отклонить", callback_data: "skip:" + date }]
       ] };
       stage = "telegram-sendMessage";
@@ -923,6 +922,8 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       const sent = await tg(env, "sendMessage", { chat_id: String(env.TELEGRAM_ADMIN_ID), text: postHtml, parse_mode: "HTML", reply_markup: keyboard, disable_web_page_preview: true });
       await env.DB.prepare("UPDATE daily_holiday_drafts SET message_id = ?, status = 'pending', holiday_title = ?, source_url = ? WHERE date = ?")
         .bind(sent.message_id, chosen.title, chosen.url, date).run();
+      await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+        .bind("caption:" + date, postHtml).run();
       await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value")
         .bind("text_photo_wait:" + date).run();
       await tg(env, "sendMessage", { chat_id: String(env.TELEGRAM_ADMIN_ID), text: "📷 Если хочешь добавить фотографию к этому текстовому посту, просто отправь её сюда следующим сообщением. Я прикреплю её к черновику и обновлю предпросмотр. Можно оставить пост только текстовым — кнопки публикации уже доступны.", reply_markup: dailyMenuMarkup() });
@@ -1308,8 +1309,10 @@ async function saveCustomIllustrationFromTelegram(env, msg, adminId) {
 }
 
 async function processUpdate(env, item, adminId) {
-  if (await handleSocialUpdate(env, item, adminId)) return;
-  if (item.callback_query) return callback(env, item, adminId);
+  if (item.callback_query) {
+    if (await handleSocialUpdate(env, item, adminId)) return;
+    return callback(env, item, adminId);
+  }
   const msg = item.message;
   if (!msg || !msg.chat || msg.chat.type !== "private" || String(msg.chat.id) !== adminId || String(msg.from && msg.from.id) !== adminId) return;
   // Photos belong to the social publisher. Never treat an ordinary incoming
@@ -1348,6 +1351,7 @@ async function processUpdate(env, item, adminId) {
     await tg(env, "sendMessage", { chat_id: adminId, text: "📷 Фото получил! Чтобы прикрепить его к посту, сначала создай черновик в режиме «Только текст ПКД»." });
     return;
   }
+  if (await handleSocialUpdate(env, item, adminId)) return;
   const incomingText = String(msg.text || "").trim();
   const normalizedIncoming = incomingText.toLocaleLowerCase("ru");
   const text = ({
