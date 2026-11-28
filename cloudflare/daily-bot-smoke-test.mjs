@@ -44,6 +44,7 @@ const qualityPost = [
   "Сегодня сострадание понимают не только как сочувствие, но и как готовность действовать: поддержать человека, помочь животному или поучаствовать в добром деле. Именно из таких небольших поступков складывается общество, в котором больше уважения, заботы и взаимопонимания."
 ].join("\n\n");
 assert.ok(isQualityHolidayPostBody(qualityPost));
+assert.ok(isQualityHolidayPostBody(qualityPost.replace(/\n\n/g, "\n")), "AI output with single line breaks between paragraphs should pass editorial validation");
 assert.ok(!isQualityHolidayPostBody("Обрывок.\n\nДень работника свеклосахарной отрасли.\n\nФото: Shutterstock."));
 
 const pollutedTitle = normalizeHolidayTitle("Всемирный день ребенка /holidays/0/0/106/ Именины Елизавета, Валерий. День работника налоговых органов Российской Федерации");
