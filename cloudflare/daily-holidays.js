@@ -285,6 +285,28 @@ export function cleanHolidaySourceText(value) {
     .join(" ").replace(/\s+/g, " ").trim();
 }
 
+export function cleanHolidayPostBody(value) {
+  const raw = String(value || "")
+    .replace(/\\r\\n|\\n|\\r/g, "\n")
+    .replace(/\\\\n\\\\n/g, "\n\n")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'").replace(/&mdash;/gi, "—").replace(/&ndash;/gi, "–")
+    .replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").trim();
+  const seen = new Set();
+  return raw.split(/\n{2,}/).map(paragraph => {
+    const sentences = paragraph.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [paragraph];
+    const unique = [];
+    for (const sentence of sentences) {
+      const normalized = sentence.replace(/\s+/g, " ").trim().toLocaleLowerCase("ru");
+      if (!normalized || seen.has(normalized)) continue;
+      seen.add(normalized);
+      unique.push(sentence.trim());
+    }
+    return unique.join(" ").replace(/\s+/g, " ").trim();
+  }).filter(Boolean).join("\n\n").trim();
+}
+
 export function normalizeHolidayTitle(value) {
   return String(value || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ")
     .replace(/\s+/g, " ").trim()
@@ -309,7 +331,7 @@ export function fitTelegramCaptionBody(value, maxLength) {
   const sentenceEnd = Math.max(clipped.lastIndexOf(". "), clipped.lastIndexOf("! "), clipped.lastIndexOf("? "));
   if (sentenceEnd >= Math.floor(limit * 0.55)) return clipped.slice(0, sentenceEnd + 1).trim();
   const wordEnd = clipped.lastIndexOf(" ");
-  return clipped.slice(0, wordEnd > 0 ? wordEnd : limit).trim().replace(/[,:;—-]+$/, "") + "…";
+  return clipped.slice(0, wordEnd > 0 ? wordEnd : limit).trim().replace(/[,:;—-]+$/, "");
 }
 
 export function modelText(result) {
@@ -805,13 +827,13 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
           max_tokens: 700,
           temperature: attempt ? 0.1 : 0.2
         }), AI_TIMEOUT_MS, "Текстовая AI-модель");
-        const candidate = cleanHolidaySourceText(modelText(bodyAnswer));
+        const candidate = cleanHolidayPostBody(modelText(bodyAnswer));
         if (candidate.length > bestAiBody.length) bestAiBody = candidate;
       } catch (error) {
         textAiError = String(error && error.message || "ошибка текстовой модели");
       }
     }
-    body = bestAiBody;
+    body = cleanHolidayPostBody(bestAiBody);
     if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(chosen.title)) body = childDayBody();
     // AI may occasionally return a short/truncated answer. In that case use
     // the calendar's own description (and, if needed, the holiday detail page)
@@ -834,7 +856,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       } catch (error) {
         console.warn("Could not expand holiday text from its source page:", error && error.message ? error.message : "unknown error");
       }
-      const sourceText = cleanHolidaySourceText(sourceParts.join(" ")).slice(0, 900);
+      const uniqueSourceParts = [...new Set(sourceParts.map(part => cleanHolidaySourceText(part)).filter(Boolean))];\n      const sourceText = cleanHolidaySourceText(uniqueSourceParts.join(" ")).slice(0, 900);
       if (sourceText.length >= 80) {
         const sentences = sourceText.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [sourceText];
         const midpoint = Math.ceil(sentences.length / 2);
