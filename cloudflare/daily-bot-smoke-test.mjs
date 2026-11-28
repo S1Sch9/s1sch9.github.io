@@ -215,7 +215,7 @@ assert.ok(daily.includes("font-family:Georgia,Times New Roman,serif"));
 assert.ok(daily.includes("const TEXT_MODEL = \"@cf/google/gemma-4-26b-a4b-it\""));
 assert.ok(daily.includes("AI_TIMEOUT_MS = 60000"));
 assert.ok(daily.includes("fitTelegramCaptionBody(body, bodyLimit)"));
-assert.ok(daily.includes('(draftMode === "text" ? 3900 : 1000) - fixedCaptionLength'));
+assert.ok(daily.includes('(draftMode === "text" ? 3900 : 850) - fixedCaptionLength'));
 assert.match(daily, /Каждый абзац должен содержать 2–3 полноценных предложения/i);
 assert.ok(daily.includes("return paragraphs.join"));
 assert.ok(daily.includes("if (!isQualityHolidayPostBody(body))"));
