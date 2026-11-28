@@ -1136,7 +1136,11 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     const form = new FormData();
     form.append("chat_id", String(env.TELEGRAM_ADMIN_ID));
     form.append("photo", new Blob([bytes], { type: "image/png" }), "holiday-" + date + ".png");
-    form.append("caption", postHtml);
+    const shortPhotoCaption = [
+      escapeHtml("☀️ Праздник каждый день"),
+      escapeHtml(dateForPost + "\\n" + chosen.title)
+    ].join("\\n\\n");
+    form.append("caption", shortPhotoCaption);
     form.append("parse_mode", "HTML");
     form.append("reply_markup", JSON.stringify(keyboard));
     stage = "telegram-sendPhoto";
@@ -1146,6 +1150,9 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     if (!sentResponse.ok || !sent.ok || !sent.result || !sent.result.message_id) {
       throw new Error("Telegram sendPhoto: " + String(sent.description || sentResponse.status).slice(0, 180));
     }
+    // Send the complete, unchanged three-paragraph post as a normal message,
+    // where Telegram's message limit is larger than photo-caption limit.
+    const fullPostSent = await tg(env, "sendMessage", { chat_id: String(env.TELEGRAM_ADMIN_ID), text: postHtml, parse_mode: "HTML", disable_web_page_preview: true });
     await env.DB.prepare("UPDATE daily_holiday_drafts SET message_id = ?, status = 'pending', holiday_title = ?, source_url = ? WHERE date = ?")
       .bind(sent.result.message_id, chosen.title, chosen.url, date).run();
     await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
