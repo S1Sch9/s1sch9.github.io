@@ -817,12 +817,16 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     let body = "";
     let imagePrompt = "";
     const bodyPrompt = [
-      "Напиши только основной информационный текст для школьной рубрики «Праздник каждый день».",
-      "СТРОГО выбранный праздник: " + chosen.title,
-      "Описание именно этого праздника из календаря: " + chosen.description,
-      "Не меняй тему, не упоминай другие праздники и не подменяй событие.",
-      "Напиши два коротких содержательных абзаца на русском, примерно 300–420 символов суммарно. Первое предложение сразу и простыми словами объясняет, что именно отмечают в этот праздник и почему он существует. Первый абзац раскрывает суть и значение праздника; второй — один интересный факт или традицию его отмечания.",
-      "Не выдумывай факты: используй только сведения из описания. Не добавляй заголовок, дату, приветствие, пожелание, подпись, ссылки, хэштеги или эмодзи."
+      "Ты — внимательный редактор школьного познавательного канала. Напиши готовый основной текст поста для рубрики «Праздник каждый день».",
+      "ВЫБРАННЫЙ ПРАЗДНИК (тема текста): " + chosen.title,
+      "ИСХОДНЫЕ СВЕДЕНИЯ: " + chosen.description,
+      "Пиши исключительно об этом празднике. Не пересказывай название другими словами в каждом предложении и не повторяй одну мысль.",
+      "Сделай 2 небольших абзаца, всего примерно 450–650 символов. Текст должен читаться как единый интересный рассказ, а не как набор энциклопедических справок.",
+      "Абзац 1: естественно объясни, что это за день, с чем он связан и почему его отмечают.",
+      "Абзац 2: добавь конкретную интересную подробность, традицию, историю или смысл праздника — только если это прямо подтверждается исходными сведениями. Заверши мысль плавно.",
+      "Стиль: живой, ясный, доброжелательный и грамотный; предложения разной длины, без канцелярита, пафоса и искусственных фраз.",
+      "ВАЖНО: не начинай оба абзаца названием праздника; не повторяй факты; не добавляй общие фразы вроде «этот день напоминает нам» без конкретного смысла; не выдумывай даты, имена, традиции и исторические сведения.",
+      "Верни только два готовых абзаца. Без заголовка, даты, приветствия, пожелания, подписи, ссылок, хэштегов и эмодзи."
     ].join("\n");
     body = "";
     let bestAiBody = "";
@@ -833,7 +837,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
           messages: [
             {
               role: "system",
-              content: "Пиши два законченных абзаца на русском языке строго об указанном празднике. Первое предложение сразу объясняет, что это за праздник. Не меняй тему. Верни только текст."
+              content: "Ты редактор познавательного школьного канала. Создавай естественный, связный и интересный текст, который приятно читать. Не дублируй предложения и факты, не заполняй объём общими фразами. Строго держись источника и выбранного праздника. Два законченных абзаца, только готовый текст."
             },
             { role: "user", content: bodyPrompt + (attempt ? "\\nНапиши полный текст двумя абзацами. Не обрывай предложения." : "") }
           ],
@@ -870,15 +874,31 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         console.warn("Could not expand holiday text from its source page:", error && error.message ? error.message : "unknown error");
       }
       const uniqueSourceParts = [...new Set(sourceParts.map(part => cleanHolidaySourceText(part)).filter(Boolean))];
-      const sourceText = cleanHolidaySourceText(uniqueSourceParts.join(" ")).slice(0, 900);
+      const sourceText = cleanHolidaySourceText(uniqueSourceParts.join(" ")).slice(0, 1800);
       if (sourceText.length >= 80) {
-        const sentences = sourceText.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [sourceText];
-        const midpoint = Math.ceil(sentences.length / 2);
-        const first = sentences.slice(0, midpoint).join(" ").trim();
-        const second = sentences.slice(midpoint).join(" ").trim();
-        body = second
-          ? first + "\n\n" + second
-          : first + "\n\n" + "Этот праздник помогает обратить внимание на его тему и узнать больше о её значении.";
+        // Never paste raw source fragments together: ask the model to turn them
+        // into one readable editorial text, preserving only verifiable facts.
+        try {
+          const rewritten = await withTimeout(env.AI.run(TEXT_MODEL, {
+            messages: [
+              {
+                role: "system",
+                content: "Ты литературный редактор. Преврати исходные сведения в цельный, естественный и интересный текст на русском. Не повторяй мысли, не добавляй фактов от себя. Если сведений мало, напиши короче, но связно. Верни только два коротких абзаца."
+              },
+              {
+                role: "user",
+                content: "Праздник: " + chosen.title + "\n\nПроверенные исходные сведения:\n" + sourceText +
+                  "\n\nСоставь 2 абзаца общим объёмом около 400–600 символов. Первый объясняет суть праздника, второй раскрывает одну конкретную подробность. Никаких заголовков, приветствий и пожеланий."
+              }
+            ],
+            max_tokens: 600,
+            temperature: 0.2
+          }), AI_TIMEOUT_MS, "Редактура текста праздника");
+          const rewrittenBody = cleanHolidayPostBody(modelText(rewritten));
+          if (rewrittenBody.length >= 120) body = rewrittenBody;
+        } catch (error) {
+          console.warn("Holiday source rewrite failed:", error && error.message ? error.message : "unknown error");
+        }
       }
     }
     if (body.length < 120) {
