@@ -1072,21 +1072,15 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       "👉 С1Шк9.Сайт | TGK | MAX"
     ];
     const fixedCaptionLength = postParts.reduce((total, part) => total + part.length, 0) + (postParts.length - 1) * 2;
-    // Telegram photo captions are limited to 1024 characters, and HTML markup
-    // plus emoji can make the transmitted caption longer than its visible text.
-    // Keep photo captions conservatively short; the rendered card retains the full body.
-    const captionLimit = draftMode === "text" ? 3900 : 700;
-    const bodyLimit = Math.max(0, captionLimit - fixedCaptionLength);
-    const captionBody = draftMode === "text" ? body : fitTelegramCaptionBody(body, bodyLimit);
-    if (captionBody.length < 80) throw new Error("Название праздника и обязательный шаблон не помещаются в подпись Telegram. Черновик не отправлен.");
-    postParts[3] = captionBody;
+    // Preserve the full editorial body and template. Telegram photo captions
+    // have a 1024-character limit, so attach controls to a compact photo caption
+    // and send the full post as a separate HTML message.
     const post = postParts.join("\n\n");
-    if (post.length > captionLimit) throw new Error("Не удалось безопасно сократить текст до лимита Telegram. Черновик не отправлен.");
     const postHtml = [
       escapeHtml("Доброе утро! ☀️"),
       escapeHtml("Наша ежедневная рубрика «Праздник каждый день»!"),
       escapeHtml(dateForPost + "\n" + chosen.title),
-      escapeHtml(captionBody),
+      escapeHtml(body),
       escapeHtml("Желаем вам отличного дня! 😊"),
       '👉 <a href="https://s1sch9.github.io/">С1Шк9.Сайт</a> | <a href="https://t.me/dvizhenieschool9">TGK</a> | <a href="https://max.ru/join/R9RTsj6Z4VcAem7B3TH7kAKDHbU3Wkm5WuoYiXOxteI">MAX</a>'
     ].join("\n\n");
