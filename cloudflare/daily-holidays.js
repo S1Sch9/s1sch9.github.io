@@ -274,6 +274,68 @@ async function showHolidayChoices(env, adminId, date) {
   }
 }
 
+async function supplementaryHolidaySources(title, description = "") {
+  const clean = value => String(value || "").replace(/\\s+/g, " ").trim();
+  const significantTerms = clean(title).toLocaleLowerCase("ru")
+    .replace(/[^\\p{L}\\p{N} ]/gu, " ").split(/\\s+/)
+    .filter(word => word.length >= 5 && !/^(всемирный|международный|национальный|российский|день|праздник|памяти|работников|работник|сотрудников|сотрудник)$/i.test(word));
+  const queries = [
+    { language: "ru", query: clean(title) },
+    { language: "en", query: clean(title) }
+  ];
+  const collected = [];
+  const seen = new Set();
+  for (const item of queries) {
+    try {
+      const params = new URLSearchParams({
+        action: "query",
+        generator: "search",
+        gsrsearch: item.query,
+        gsrnamespace: "0",
+        gsrlimit: "6",
+        prop: "extracts|info",
+        explaintext: "1",
+        exchars: "2400",
+        inprop: "url",
+        format: "json"
+      });
+      const endpoint = "https://" + item.language + ".wikipedia.org/w/api.php?" + params.toString();
+      const response = await fetchWithTimeout(endpoint, {
+        headers: { "Accept": "application/json", "Accept-Language": item.language === "ru" ? "ru,en;q=0.8" : "en,ru;q=0.8", "User-Agent": "S1Sch9DailyHolidayBot/1.0 (holiday editorial research)" }
+      }, REQUEST_TIMEOUT_MS, "Резервный поиск сведений о празднике");
+      if (!response.ok) continue;
+      const payload = await response.json();
+      const pages = Object.values(payload && payload.query && payload.query.pages || {});
+      const ranked = pages.map(page => {
+        const pageTitle = clean(page.title).toLocaleLowerCase("ru");
+        const extract = clean(page.extract);
+        const haystack = (pageTitle + " " + extract).toLocaleLowerCase("ru");
+        const overlap = significantTerms.filter(term => haystack.includes(term)).length;
+        const titleOverlap = significantTerms.filter(term => pageTitle.includes(term)).length;
+        return { page, extract, score: titleOverlap * 4 + overlap };
+      }).filter(item => item.extract.length >= 280 && (significantTerms.length === 0 || item.score >= Math.min(4, significantTerms.length)))
+        .sort((a, b) => b.score - a.score);
+      for (const itemResult of ranked.slice(0, 2)) {
+        const url = String(itemResult.page.fullurl || "");
+        const key = url || String(itemResult.page.title || "");
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        collected.push({
+          title: clean(itemResult.page.title),
+          text: itemResult.extract.slice(0, 2200),
+          url,
+          language: item.language
+        });
+      }
+      if (collected.length >= 2) break;
+    } catch (error) {
+      console.warn("Supplementary holiday source unavailable (" + item.language + "):",
+        error && error.message ? error.message : "unknown error");
+    }
+  }
+  return collected.slice(0, 2);
+}
+
 export function cleanHolidaySourceText(value) {
   const raw = String(value || "").replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
@@ -823,7 +885,15 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     } catch (error) {
       console.warn("Could not preload holiday source details:", error && error.message ? error.message : "unknown error");
     }
-    const sourceForPrompt = [chosen.description, verifiedSourceDetails].filter(Boolean).join("\\n\\n").slice(0, 1800);
+    // Calend.ru sometimes serves a date shell without usable holiday descriptions.
+    // In that case enrich the verified calendar entry with relevant encyclopedia
+    // extracts and retain each source URL for traceability.
+    const supplementarySources = await supplementaryHolidaySources(chosen.title, chosen.description);
+    const supplementarySourceText = supplementarySources.map(source =>
+      "Дополнительный источник (" + source.title + "): " + source.text + (source.url ? " Источник: " + source.url : "")
+    ).join("\\n\\n");
+    const sourceForPrompt = [chosen.description, verifiedSourceDetails, supplementarySourceText]
+      .filter(Boolean).join("\\n\\n").slice(0, 5600);
     let body = "";
     let imagePrompt = "";
     const bodyPrompt = [
@@ -868,7 +938,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     // the calendar's own description (and, if needed, the holiday detail page)
     // rather than discarding an otherwise valid draft or inventing facts.
     if (body.length < 360 && !/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(chosen.title)) {
-      let sourceParts = [chosen.description, verifiedSourceDetails, manualHoliday && manualHoliday.sourceDetails || ""];
+      let sourceParts = [chosen.description, verifiedSourceDetails, manualHoliday && manualHoliday.sourceDetails || "", supplementarySourceText];
       try {
         const detailResponse = await fetchWithTimeout(chosen.url, {
           headers: { "Accept": "text/html", "Accept-Language": "ru-RU,ru;q=0.9" }
@@ -880,7 +950,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
             .map(match => cleanHolidaySourceText(plain(match[1])))
             .filter(value => value.length >= 45 && !/читать далее|поделиться|комментар|реклама|подпис|войдите|зарегистр/i.test(value))
             .slice(0, 8);
-          sourceParts = [chosen.description, manualHoliday && manualHoliday.sourceDetails || "", meta ? plain(meta[1]) : "", ...paragraphs];
+          sourceParts = [chosen.description, manualHoliday && manualHoliday.sourceDetails || "", meta ? plain(meta[1]) : "", ...paragraphs, supplementarySourceText];
         }
       } catch (error) {
         console.warn("Could not expand holiday text from its source page:", error && error.message ? error.message : "unknown error");
