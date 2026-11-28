@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { buildHolidayIllustrationPrompt, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, isQualityHolidayPostBody } from "./daily-holidays.js";
+import { buildHolidayIllustrationPrompt, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, holidayPostQualityIssue, isQualityHolidayPostBody } from "./daily-holidays.js";
 
 const sample = {
   selected_index: 1,
@@ -44,6 +44,8 @@ const qualityPost = [
   "Сегодня сострадание понимают не только как сочувствие, но и как готовность действовать: поддержать человека, помочь животному или поучаствовать в добром деле. Именно из таких небольших поступков складывается общество, в котором больше уважения, заботы и взаимопонимания."
 ].join("\n\n");
 assert.ok(isQualityHolidayPostBody(qualityPost));
+assert.equal(holidayPostQualityIssue(qualityPost), "");
+assert.match(holidayPostQualityIssue("Один короткий абзац."), /ровно три отдельных абзаца/);
 assert.ok(isQualityHolidayPostBody(qualityPost.replace(/\n\n/g, "\n")), "AI output with single line breaks between paragraphs should pass editorial validation");
 assert.ok(!isQualityHolidayPostBody("Обрывок.\n\nДень работника свеклосахарной отрасли.\n\nФото: Shutterstock."));
 
@@ -95,7 +97,11 @@ assert.ok(daily.includes('gsrlimit: "8"'));
 assert.ok(daily.includes('item.extract.length >= 280'));
 assert.ok(daily.includes("isQualityHolidayPostBody(bestAiBody)"));
 assert.ok(daily.includes("holidayArticleParagraphs(detailHtml)"));
-assert.ok(daily.includes("НАПИШИ НОВЫЙ, СВЯЗНЫЙ И ИНТЕРЕСНЫЙ ТЕКСТ"));
+assert.ok(daily.includes("ИСТОЧНИКИ И ФАКТЫ ДЛЯ РАБОТЫ"));
+assert.ok(daily.includes("НЕОЖИДАННЫЕ ДЕТАЛИ"));
+assert.ok(daily.includes("ПРЕДЫДУЩИЙ ВАРИАНТ НЕ ПРИНЯТ"));
+assert.ok(daily.includes("holidayPostQualityIssue(lastAiCandidate)"));
+assert.ok(daily.includes("Ты профессиональный русскоязычный редактор познавательного издания"));
 assert.ok(!daily.includes("const sentenceList = sourceText.match"));
 assert.ok(!daily.includes("kept.join(\" \"));"));
 
@@ -205,7 +211,7 @@ assert.ok(daily.includes("const TEXT_MODEL = \"@cf/google/gemma-4-26b-a4b-it\"")
 assert.ok(daily.includes("AI_TIMEOUT_MS = 60000"));
 assert.ok(daily.includes("fitTelegramCaptionBody(body, bodyLimit)"));
 assert.ok(daily.includes('(draftMode === "text" ? 3900 : 1000) - fixedCaptionLength'));
-assert.match(daily, /Ровно три абзаца, каждый по 2–3 законченных предложения/i);
+assert.match(daily, /Каждый абзац должен содержать 2–3 полноценных предложения/i);
 assert.ok(daily.includes("return paragraphs.join"));
 assert.ok(daily.includes("if (!isQualityHolidayPostBody(body))"));
 assert.ok(daily.includes("Черновик не отправлен"));
