@@ -275,9 +275,10 @@ async function showHolidayChoices(env, adminId, date) {
 }
 
 async function supplementaryHolidaySources(title, description = "") {
-  const clean = value => String(value || "").replace(/\\s+/g, " ").trim();
-  const significantTerms = clean(title).toLocaleLowerCase("ru")
-    .replace(/[^\\p{L}\\p{N} ]/gu, " ").split(/\\s+/)
+  const clean = value => String(value || "").replace(/\s+/g, " ").trim();
+  const normalizedTitle = clean(title).toLocaleLowerCase("ru");
+  const significantTerms = normalizedTitle
+    .replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/)
     .filter(word => word.length >= 5 && !/^(всемирный|международный|национальный|российский|день|праздник|памяти|работников|работник|сотрудников|сотрудник)$/i.test(word));
   const queries = [
     { language: "ru", query: clean(title) },
@@ -292,16 +293,20 @@ async function supplementaryHolidaySources(title, description = "") {
         generator: "search",
         gsrsearch: item.query,
         gsrnamespace: "0",
-        gsrlimit: "6",
+        gsrlimit: "8",
         prop: "extracts|info",
         explaintext: "1",
-        exchars: "2400",
+        exchars: "3200",
         inprop: "url",
         format: "json"
       });
       const endpoint = "https://" + item.language + ".wikipedia.org/w/api.php?" + params.toString();
       const response = await fetchWithTimeout(endpoint, {
-        headers: { "Accept": "application/json", "Accept-Language": item.language === "ru" ? "ru,en;q=0.8" : "en,ru;q=0.8", "User-Agent": "S1Sch9DailyHolidayBot/1.0 (holiday editorial research)" }
+        headers: {
+          "Accept": "application/json",
+          "Accept-Language": item.language === "ru" ? "ru,en;q=0.8" : "en,ru;q=0.8",
+          "User-Agent": "S1Sch9DailyHolidayBot/1.0 (holiday editorial research)"
+        }
       }, REQUEST_TIMEOUT_MS, "Резервный поиск сведений о празднике");
       if (!response.ok) continue;
       const payload = await response.json();
@@ -312,17 +317,20 @@ async function supplementaryHolidaySources(title, description = "") {
         const haystack = (pageTitle + " " + extract).toLocaleLowerCase("ru");
         const overlap = significantTerms.filter(term => haystack.includes(term)).length;
         const titleOverlap = significantTerms.filter(term => pageTitle.includes(term)).length;
-        return { page, extract, score: titleOverlap * 4 + overlap };
-      }).filter(item => item.extract.length >= 280 && (significantTerms.length === 0 || item.score >= Math.min(4, significantTerms.length)))
-        .sort((a, b) => b.score - a.score);
-      for (const itemResult of ranked.slice(0, 2)) {
-        const url = String(itemResult.page.fullurl || "");
-        const key = url || String(itemResult.page.title || "");
+        const exactTitleMatch = pageTitle === normalizedTitle || pageTitle.includes(normalizedTitle) || normalizedTitle.includes(pageTitle);
+        return { page, extract, score: titleOverlap * 5 + overlap, exactTitleMatch };
+      }).filter(item =>
+        item.extract.length >= 280 &&
+        (item.exactTitleMatch || (significantTerms.length > 0 && item.score >= Math.min(5, significantTerms.length * 2)))
+      ).sort((a, b) => Number(b.exactTitleMatch) - Number(a.exactTitleMatch) || b.score - a.score);
+      for (const result of ranked.slice(0, 2)) {
+        const url = String(result.page.fullurl || "");
+        const key = url || String(result.page.title || "");
         if (!key || seen.has(key)) continue;
         seen.add(key);
         collected.push({
-          title: clean(itemResult.page.title),
-          text: itemResult.extract.slice(0, 2200),
+          title: clean(result.page.title),
+          text: result.extract.slice(0, 2800),
           url,
           language: item.language
         });
@@ -349,8 +357,8 @@ export function cleanHolidaySourceText(value) {
 
 export function cleanHolidayPostBody(value) {
   const raw = String(value || "")
-    .replace(/\\r\\n|\\n|\\r/g, "\n")
-    .replace(/\\n\\n/g, "\n\n")
+    .replace(/\r\n|\n|\r/g, "\n")
+    .replace(/\n\n/g, "\n\n")
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'").replace(/&mdash;/gi, "—").replace(/&ndash;/gi, "–")
@@ -891,9 +899,9 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     const supplementarySources = await supplementaryHolidaySources(chosen.title, chosen.description);
     const supplementarySourceText = supplementarySources.map(source =>
       "Дополнительный источник (" + source.title + "): " + source.text + (source.url ? " Источник: " + source.url : "")
-    ).join("\\n\\n");
+    ).join("\n\n");
     const sourceForPrompt = [chosen.description, verifiedSourceDetails, supplementarySourceText]
-      .filter(Boolean).join("\\n\\n").slice(0, 5600);
+      .filter(Boolean).join("\n\n").slice(0, 5600);
     let body = "";
     let imagePrompt = "";
     const bodyPrompt = [
@@ -921,7 +929,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
               role: "system",
               content: "Ты редактор познавательного школьного канала. Создавай полноценный, естественный и содержательный текст. Строго соблюдай структуру из трёх отдельных абзацев: 1) происхождение и история; 2) интересные факты и традиции; 3) значение праздника сегодня. Между абзацами обязательна пустая строка. Не дублируй факты, не заполняй объём водой и не выдумывай сведения. Не своди пост к двум-трём предложениям."
             },
-            { role: "user", content: bodyPrompt + (attempt ? "\\nНапиши полный текст двумя абзацами. Не обрывай предложения." : "") }
+            { role: "user", content: bodyPrompt + (attempt ? "\nНапиши полный текст двумя абзацами. Не обрывай предложения." : "") }
           ],
           max_tokens: 700,
           temperature: attempt ? 0.1 : 0.2
@@ -960,10 +968,10 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       const sourceJunk = /читать далее|поделиться|комментар|реклама|подпис|войдите|зарегистр|cookie|javascript|на вашу почту|папку спам/i;
       const sourceSeen = new Set();
       const uniqueSourceParts = sourceParts.map(part => plain(part))
-        .map(part => part.replace(/\\s+/g, " ").trim())
+        .map(part => part.replace(/\s+/g, " ").trim())
         .filter(part => part.length >= 12 && !sourceJunk.test(part))
         .filter(part => {
-          const key = part.normalize("NFKC").toLocaleLowerCase("ru").replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+          const key = part.normalize("NFKC").toLocaleLowerCase("ru").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
           if (!key || sourceSeen.has(key)) return false;
           sourceSeen.add(key);
           return true;
@@ -998,7 +1006,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
           const kept = [];
           const seen = new Set();
           for (const sentence of sentenceList) {
-            const key = sentence.normalize("NFKC").toLocaleLowerCase("ru").replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+            const key = sentence.normalize("NFKC").toLocaleLowerCase("ru").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
             if (key.length < 8 || seen.has(key)) continue;
             seen.add(key);
             kept.push(sentence.trim());
