@@ -60,6 +60,14 @@ const fittedCaptionBody = fitTelegramCaptionBody(longCaptionBody, 180);
 assert.ok(fittedCaptionBody.length <= 180);
 assert.ok(/[.!?…]$/.test(fittedCaptionBody));
 
+
+assert.ok(daily.includes('generator: "search"'));
+assert.ok(daily.includes('gsrlimit: "8"'));
+assert.ok(daily.includes('item.extract.length >= 280'));
+assert.ok(daily.includes("bestAiBody.length < 360 || bestAiBody.split(/\\n{2,}/).length < 3"));
+assert.ok(daily.includes("именно ТРИ самостоятельных абзаца"));
+assert.ok(!daily.includes("Напиши полный текст двумя абзацами"));
+
 const daily = fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "utf8");
 const social = fs.readFileSync(new URL("./social-publisher.js", import.meta.url), "utf8");
 
