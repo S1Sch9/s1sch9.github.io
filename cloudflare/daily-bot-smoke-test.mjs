@@ -168,7 +168,7 @@ assert.ok(daily.includes("const TEXT_MODEL = \"@cf/google/gemma-4-26b-a4b-it\"")
 assert.ok(daily.includes("AI_TIMEOUT_MS = 60000"));
 assert.ok(daily.includes("fitTelegramCaptionBody(body, bodyLimit)"));
 assert.ok(daily.includes('(draftMode === "text" ? 3900 : 1000) - fixedCaptionLength'));
-assert.ok(daily.includes("ТРИ самостоятельных, содержательных абзацев"));
+assert.match(daily, /тр[её]х самостоятельных, содержательных абзацев/i);
 assert.ok(daily.includes("return paragraphs.join"));
 assert.ok(daily.includes("body.length < 360 || body.split"));
 assert.ok(daily.includes("В канал ничего не публиковалось."));
