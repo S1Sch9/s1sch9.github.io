@@ -933,7 +933,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     }
     // Use encyclopedic fallback only when the actual article body is genuinely
     // too short. Never mix broad search snippets into an already complete article.
-    const supplementarySources = verifiedSourceDetails.length < 500
+    const supplementarySources = verifiedSourceDetails.length < 850
       ? await supplementaryHolidaySources(chosen.title, chosen.description)
       : [];
     const supplementarySourceText = supplementarySources.map(source =>
@@ -1020,8 +1020,9 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       }
     }
     if (!isQualityHolidayPostBody(body)) {
-      throw new Error("Текст не прошёл редакторскую проверку: бот не смог написать связную статью из трёх абзацев без обрывков и повторов. Черновик не отправлен. Попробуй повторить позже." +
-        (textAiError ? " Ошибка текстовой модели: " + textAiError.slice(0, 100) : ""));
+      throw new Error("Текст не прошёл редакторскую проверку: бот не смог написать связную статью из трёх абзацев без обрывков и повторов. Черновик не отправлен. " +
+        (holidayPostQualityIssue(lastAiCandidate) ? "Последняя проверка: " + holidayPostQualityIssue(lastAiCandidate) + ". " : "") +
+        (textAiError ? "Ошибка текстовой модели: " + textAiError.slice(0, 100) : "Попробуй повторить позже."));
     }
     imagePrompt = "";
     if (draftMode !== "text") {
