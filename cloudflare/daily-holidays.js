@@ -802,12 +802,34 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       const preferred = /образован|культур|наук|творч|природ|эколог|дет|доб|мир|друж|книг|музык|искусств|спорт|семь|волонт|професс|познав/i;
       chosen = safeList.find(item => preferred.test(item.title + " " + item.description)) || safeList[0];
     }
+    // Expand the verified source BEFORE asking the model to write. The previous
+    // flow gave the model only the calendar's short teaser and fetched the
+    // article details only after a short answer, creating a circular failure.
+    let verifiedSourceDetails = cleanHolidaySourceText(manualHoliday && manualHoliday.sourceDetails || "");
+    try {
+      const detailResponse = await fetchWithTimeout(chosen.url, {
+        headers: { "Accept": "text/html", "Accept-Language": "ru-RU,ru;q=0.9" }
+      }, REQUEST_TIMEOUT_MS, "Страница выбранного праздника");
+      if (detailResponse.ok) {
+        const detailHtml = await detailResponse.text();
+        const meta = detailHtml.match(/<meta[^>]+(?:name|property)=["'](?:description|og:description)["'][^>]+content=["']([^"']+)["']/i);
+        const paragraphs = Array.from(detailHtml.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
+          .map(match => cleanHolidaySourceText(plain(match[1])))
+          .filter(value => value.length >= 35 && !/читать далее|поделиться|комментар|реклама|подпис|войдите|зарегистр/i.test(value))
+          .slice(0, 10);
+        const expanded = cleanHolidaySourceText([chosen.description, meta ? plain(meta[1]) : "", ...paragraphs].join(" "));
+        if (expanded.length > verifiedSourceDetails.length) verifiedSourceDetails = expanded;
+      }
+    } catch (error) {
+      console.warn("Could not preload holiday source details:", error && error.message ? error.message : "unknown error");
+    }
+    const sourceForPrompt = [chosen.description, verifiedSourceDetails].filter(Boolean).join("\\n\\n").slice(0, 1800);
     let body = "";
     let imagePrompt = "";
     const bodyPrompt = [
       "Ты — внимательный редактор школьного познавательного канала. Напиши готовый основной текст поста для рубрики «Праздник каждый день».",
       "ВЫБРАННЫЙ ПРАЗДНИК (тема текста): " + chosen.title,
-      "ИСХОДНЫЕ СВЕДЕНИЯ: " + chosen.description,
+      "ПОДТВЕРЖДЁННЫЕ СВЕДЕНИЯ ИЗ КАЛЕНДАРЯ И СТРАНИЦЫ ПРАЗДНИКА: " + sourceForPrompt,
       "Пиши исключительно об этом празднике. Не пересказывай название другими словами в каждом предложении и не повторяй одну мысль.",
       "Сделай полноценный пост из ТРЁХ самостоятельных, содержательных абзацев, ориентир 600–750 символов. Не превращай его в короткую справку. Каждый абзац должен раскрывать отдельную часть темы.",
       "Абзац 1 — ПРОИСХОЖДЕНИЕ: расскажи, откуда появился праздник, когда и кем/в честь чего он был учреждён, либо как сформировалась традиция. Используй только подтверждённые сведения; если точной истории в источнике нет, честно объясни происхождение без выдумки.",
@@ -846,7 +868,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     // the calendar's own description (and, if needed, the holiday detail page)
     // rather than discarding an otherwise valid draft or inventing facts.
     if (body.length < 360 && !/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(chosen.title)) {
-      let sourceParts = [chosen.description, manualHoliday && manualHoliday.sourceDetails || ""];
+      let sourceParts = [chosen.description, verifiedSourceDetails, manualHoliday && manualHoliday.sourceDetails || ""];
       try {
         const detailResponse = await fetchWithTimeout(chosen.url, {
           headers: { "Accept": "text/html", "Accept-Language": "ru-RU,ru;q=0.9" }
