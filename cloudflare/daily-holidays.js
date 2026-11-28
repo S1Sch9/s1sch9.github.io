@@ -181,6 +181,40 @@ function plain(html) {
     .replace(/\s+/g, " ").trim();
 }
 
+// Calend.ru places the article inside .maintext. Reading every <p> on the page
+// also collects the date timeline, unrelated holidays, captions and footer.
+export function holidayArticleParagraphs(html) {
+  const source = String(html || "");
+  const article = source.match(/<div\b[^>]*class=["'][^"']*\bmaintext\b[^"']*["'][^>]*>([\s\S]*?)<\/div>\s*<p\b[^>]*class=["'][^"']*\bbigLink\b/i);
+  if (!article) return [];
+  return Array.from(article[1].matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
+    .filter(match => !/<img\b/i.test(match[1]) && !/<sup\b/i.test(match[1]))
+    .map(match => cleanHolidaySourceText(plain(match[1])))
+    .filter(value => value.length >= 40 &&
+      !/материалы по теме|другие праздники|подписывайтесь|открытка|адрес страницы|регистрация|комментарии/i.test(value))
+    .slice(0, 14);
+}
+
+export function isQualityHolidayPostBody(value) {
+  const body = cleanHolidayPostBody(value);
+  const paragraphs = body.split(/\n{2,}/).filter(Boolean);
+  if (paragraphs.length !== 3 || body.length < 520 || body.length > 1100) return false;
+  const banned = /\.\.\.а также еще|адрес страницы|именины|день работника|по лицензии|фото:|calend\.ru|cookie|регистрация|подписывайтесь|\/?holidays?\//i;
+  if (banned.test(body)) return false;
+  const seen = new Set();
+  for (const paragraph of paragraphs) {
+    const sentences = (paragraph.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [])
+      .map(sentence => sentence.trim()).filter(Boolean);
+    if (sentences.length < 2 || sentences.length > 3) return false;
+    for (const sentence of sentences) {
+      const key = sentence.normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim().toLocaleLowerCase("ru");
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+    }
+  }
+  return true;
+}
+
 async function candidatesFor(date) {
   const response = await fetchWithTimeout("https://www.calend.ru/holidays/" + date + "/", {
     headers: { "Accept": "text/html", "Accept-Language": "ru-RU,ru;q=0.9" }
@@ -875,28 +909,25 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     // Expand the verified source BEFORE asking the model to write. The previous
     // flow gave the model only the calendar's short teaser and fetched the
     // article details only after a short answer, creating a circular failure.
-    let verifiedSourceDetails = cleanHolidaySourceText(manualHoliday && manualHoliday.sourceDetails || "");
+    let verifiedSourceDetails = String(manualHoliday && manualHoliday.sourceDetails || "").trim();
     try {
       const detailResponse = await fetchWithTimeout(chosen.url, {
         headers: { "Accept": "text/html", "Accept-Language": "ru-RU,ru;q=0.9" }
       }, REQUEST_TIMEOUT_MS, "Страница выбранного праздника");
       if (detailResponse.ok) {
         const detailHtml = await detailResponse.text();
-        const meta = detailHtml.match(/<meta[^>]+(?:name|property)=["'](?:description|og:description)["'][^>]+content=["']([^"']+)["']/i);
-        const paragraphs = Array.from(detailHtml.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
-          .map(match => cleanHolidaySourceText(plain(match[1])))
-          .filter(value => value.length >= 35 && !/читать далее|поделиться|комментар|реклама|подпис|войдите|зарегистр/i.test(value))
-          .slice(0, 10);
-        const expanded = cleanHolidaySourceText([chosen.description, meta ? plain(meta[1]) : "", ...paragraphs].join(" "));
+        const articleParagraphs = holidayArticleParagraphs(detailHtml);
+        const expanded = [chosen.description, ...articleParagraphs].filter(Boolean).join("\n\n");
         if (expanded.length > verifiedSourceDetails.length) verifiedSourceDetails = expanded;
       }
     } catch (error) {
       console.warn("Could not preload holiday source details:", error && error.message ? error.message : "unknown error");
     }
-    // Calend.ru sometimes serves a date shell without usable holiday descriptions.
-    // In that case enrich the verified calendar entry with relevant encyclopedia
-    // extracts and retain each source URL for traceability.
-    const supplementarySources = await supplementaryHolidaySources(chosen.title, chosen.description);
+    // Use encyclopedic fallback only when the actual article body is genuinely
+    // too short. Never mix broad search snippets into an already complete article.
+    const supplementarySources = verifiedSourceDetails.length < 500
+      ? await supplementaryHolidaySources(chosen.title, chosen.description)
+      : [];
     const supplementarySourceText = supplementarySources.map(source =>
       "Дополнительный источник (" + source.title + "): " + source.text + (source.url ? " Источник: " + source.url : "")
     ).join("\n\n");
@@ -905,132 +936,75 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     let body = "";
     let imagePrompt = "";
     const bodyPrompt = [
-      "Ты — внимательный редактор школьного познавательного канала. Напиши готовый основной текст поста для рубрики «Праздник каждый день».",
-      "ВЫБРАННЫЙ ПРАЗДНИК (тема текста): " + chosen.title,
-      "ПОДТВЕРЖДЁННЫЕ СВЕДЕНИЯ ИЗ КАЛЕНДАРЯ И СТРАНИЦЫ ПРАЗДНИКА: " + sourceForPrompt,
-      "Пиши исключительно об этом празднике. Не пересказывай название другими словами в каждом предложении и не повторяй одну мысль.",
-      "Сделай полноценный пост из ТРЁХ самостоятельных, содержательных абзацев, ориентир 600–750 символов. Не превращай его в короткую справку. Каждый абзац должен раскрывать отдельную часть темы.",
-      "Абзац 1 — ПРОИСХОЖДЕНИЕ: расскажи, откуда появился праздник, когда и кем/в честь чего он был учреждён, либо как сформировалась традиция. Используй только подтверждённые сведения; если точной истории в источнике нет, честно объясни происхождение без выдумки.",
-      "Абзац 2 — ИНТЕРЕСНЫЕ ФАКТЫ И ТРАДИЦИИ: приведи конкретные особенности празднования, традиции, события или любопытные детали. Это должен быть отдельный познавательный блок, а не повтор первого абзаца.",
-      "Абзац 3 — ЗНАЧЕНИЕ СЕГОДНЯ: объясни, что этот день означает сейчас, кому и почему он важен, какую идею помогает сохранить. Сделай естественный переход к доброму заключению.",
-      "Абзацы должны быть визуально разделены пустой строкой. В каждом — 2–3 законченных предложения. Не заполняй объём водой: если фактов недостаточно, лучше сообщи меньше, но не выдумывай.",
-      "Стиль: живой, ясный, доброжелательный и грамотный; предложения разной длины, без канцелярита, пафоса и искусственных фраз.",
-      "ВАЖНО: не начинай оба абзаца названием праздника; не повторяй факты; не добавляй общие фразы вроде «этот день напоминает нам» без конкретного смысла; не выдумывай даты, имена, традиции и исторические сведения.",
-      "Верни только три готовых абзаца. Без заголовка, даты, приветствия, пожелания, подписи, ссылок, хэштегов и эмодзи."
+      "Ты — автор и редактор школьного познавательного канала. Не собирай исходник из цитат: НАПИШИ НОВЫЙ, СВЯЗНЫЙ И ИНТЕРЕСНЫЙ ТЕКСТ своими словами, сохраняя только подтверждённые факты.",
+      "ТЕМА: " + chosen.title,
+      "МАТЕРИАЛ ДЛЯ ФАКТЧЕКА (это не готовый текст; не копируй порядок и формулировки):\n" + sourceForPrompt,
+      "Создай полноценный авторский пост из трёх абзацев, примерно 650–850 символов. Это должна быть небольшая увлекательная статья, а не справка и не набор фактов.",
+      "1-й абзац: начни с понятного рассказа о происхождении праздника — кто его предложил, когда он появился и с какой идеей связан. Если точная дата или деталь не подтверждена, не выдумывай её.",
+      "2-й абзац: раскрой 2–3 конкретные интересные особенности, идеи или традиции. Объясни незнакомые понятия простыми словами и свяжи факты между собой.",
+      "3-й абзац: покажи, почему тема важна сегодня и как она проявляется в обычной жизни. Заверши сильной, естественной мыслью, а не шаблонной фразой.",
+      "В каждом абзаце строго 2–3 законченных предложения. Между абзацами — пустая строка. Переходы должны быть логичными, абзацы не должны повторять друг друга.",
+      "Запрещено: копировать обрывки источника, перечислять другие праздники с этой даты, упоминать меню сайта, подписи к фото, авторские лицензии, ссылки и навигацию; дублировать факты; использовать канцелярит и пустые общие фразы.",
+      "Верни только три готовых абзаца. Не добавляй заголовок, дату, приветствие, пожелание, подпись, ссылки или эмодзи."
     ].join("\n");
-    body = "";
     let bestAiBody = "";
     let textAiError = "";
-    for (let attempt = 0; attempt < 3 && (bestAiBody.length < 360 || bestAiBody.split(/\n{2,}/).length < 3); attempt++) {
+    for (let attempt = 0; attempt < 4 && !isQualityHolidayPostBody(bestAiBody); attempt++) {
       try {
         const bodyAnswer = await withTimeout(env.AI.run(TEXT_MODEL, {
           messages: [
             {
               role: "system",
-              content: "Ты редактор познавательного школьного канала. Создавай полноценный, естественный и содержательный текст. Строго соблюдай структуру из трёх отдельных абзацев: 1) происхождение и история; 2) интересные факты и традиции; 3) значение праздника сегодня. Между абзацами обязательна пустая строка. Не дублируй факты, не заполняй объём водой и не выдумывай сведения. Не своди пост к двум-трём предложениям."
+              content: "Ты пишешь редакционные мини-статьи на русском языке для школьного познавательного канала. Всегда создавай новый связный авторский текст, а не склейку источников. Ровно три абзаца, каждый по 2–3 законченных предложения: история; интересные особенности; значение сегодня. 650–850 символов. Не выдумывай факты и не добавляй мусор страницы."
             },
-            { role: "user", content: bodyPrompt + (attempt ? "\nПовтори ответ полностью: нужны именно ТРИ самостоятельных абзаца, по 2–3 законченных предложения в каждом, с пустой строкой между абзацами. Не сокращай текст и не обрывай предложения." : "") }
+            { role: "user", content: bodyPrompt + (attempt ? "\nПредыдущий вариант не прошёл редакторскую проверку. Напиши заново весь текст, не сокращая: ровно три абзаца по 2–3 предложения, связно и интересно." : "") }
           ],
-          max_tokens: 700,
-          temperature: attempt ? 0.1 : 0.2
+          max_tokens: 850,
+          temperature: attempt ? 0.25 : 0.35
         }), AI_TIMEOUT_MS, "Текстовая AI-модель");
         const candidate = cleanHolidayPostBody(modelText(bodyAnswer));
-        if (candidate.length > bestAiBody.length) bestAiBody = candidate;
+        if (isQualityHolidayPostBody(candidate)) bestAiBody = candidate;
       } catch (error) {
         textAiError = String(error && error.message || "ошибка текстовой модели");
       }
     }
     body = cleanHolidayPostBody(bestAiBody);
-    if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(chosen.title)) body = childDayBody();
-    // AI may occasionally return a short/truncated answer. In that case use
-    // the calendar's own description (and, if needed, the holiday detail page)
-    // rather than discarding an otherwise valid draft or inventing facts.
-    if (body.length < 360 && !/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(chosen.title)) {
-      let sourceParts = [chosen.description, verifiedSourceDetails, manualHoliday && manualHoliday.sourceDetails || "", supplementarySourceText];
-      try {
-        const detailResponse = await fetchWithTimeout(chosen.url, {
-          headers: { "Accept": "text/html", "Accept-Language": "ru-RU,ru;q=0.9" }
-        }, REQUEST_TIMEOUT_MS, "Страница выбранного праздника");
-        if (detailResponse.ok) {
-          const detailHtml = await detailResponse.text();
-          const meta = detailHtml.match(/<meta[^>]+(?:name|property)=["'](?:description|og:description)["'][^>]+content=["']([^"']+)["']/i);
-          const paragraphs = Array.from(detailHtml.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
-            .map(match => cleanHolidaySourceText(plain(match[1])))
-            .filter(value => value.length >= 45 && !/читать далее|поделиться|комментар|реклама|подпис|войдите|зарегистр/i.test(value))
-            .slice(0, 8);
-          sourceParts = [chosen.description, manualHoliday && manualHoliday.sourceDetails || "", meta ? plain(meta[1]) : "", ...paragraphs, supplementarySourceText];
-        }
-      } catch (error) {
-        console.warn("Could not expand holiday text from its source page:", error && error.message ? error.message : "unknown error");
-      }
-      // Keep short factual source sentences too: the old source cleaner could
-      // discard every sentence and leave the draft with no usable material.
-      const sourceJunk = /читать далее|поделиться|комментар|реклама|подпис|войдите|зарегистр|cookie|javascript|на вашу почту|папку спам/i;
-      const sourceSeen = new Set();
-      const uniqueSourceParts = sourceParts.map(part => plain(part))
-        .map(part => part.replace(/\s+/g, " ").trim())
-        .filter(part => part.length >= 12 && !sourceJunk.test(part))
-        .filter(part => {
-          const key = part.normalize("NFKC").toLocaleLowerCase("ru").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-          if (!key || sourceSeen.has(key)) return false;
-          sourceSeen.add(key);
-          return true;
-        });
-      const sourceText = uniqueSourceParts.join(" ").slice(0, 1800);
-      if (sourceText.length >= 40) {
-        // First try to turn verified source material into a polished editorial text.
+    if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(chosen.title)) {
+      const childBody = childDayBody();
+      if (isQualityHolidayPostBody(childBody)) body = childBody;
+    }
+    // If the first generation did not pass editorial checks, make one separate
+    // rewrite using only the verified article text. Raw source fragments are
+    // never sent as a post, even when the model is unavailable.
+    if (!isQualityHolidayPostBody(body)) {
+      const sourceText = [chosen.description, verifiedSourceDetails, supplementarySourceText]
+        .filter(Boolean).join("\n\n").slice(0, 5200);
+      if (sourceText.length >= 240) {
         try {
           const rewritten = await withTimeout(env.AI.run(TEXT_MODEL, {
             messages: [
               {
                 role: "system",
-                content: "Ты литературный редактор школьного познавательного канала. Напиши из исходных сведений связный, естественный и интересный текст на русском. Не повторяй мысли, не добавляй фактов от себя. Если фактов мало, не растягивай текст. Верни только готовый текст."
+                content: "Ты опытный литературный редактор. Преврати проверенные сведения в самостоятельную, красивую и интересную мини-статью на русском. Не копируй фрагменты подряд и не добавляй факты, которых нет в исходнике."
               },
               {
                 role: "user",
-                content: "Праздник: " + chosen.title + "\n\nПроверенные сведения:\n" + sourceText +
-                  "\n\nСделай полноценный текст из ТРЁХ отдельных абзацев: (1) происхождение и история праздника; (2) конкретные интересные факты и традиции; (3) значение праздника сегодня. Каждый абзац — 2–3 законченных предложения, между ними пустая строка. Ориентир 600–750 символов, но ни одного выдуманного факта. Если в источнике нет конкретики для какого-либо блока, не придумывай её — честно раскрой подтверждённый смысл праздника. Не добавляй заголовок, приветствие или пожелание."
+                content: "Тема: " + chosen.title + "\n\nФактический материал (не копируй его как готовый текст):\n" + sourceText +
+                  "\n\nНапиши ровно три логично связанных абзаца по 2–3 законченных предложения: (1) история и происхождение; (2) интересные особенности и идеи; (3) значение сегодня. Ориентир 650–850 символов. Каждый абзац раскрывает отдельную мысль, между ними пустая строка. Только факты из материала. Никаких списков других праздников, ссылок, подписей к фото или навигации. Верни только текст."
               }
             ],
-            max_tokens: 600,
-            temperature: 0.2
+            max_tokens: 850,
+            temperature: 0.3
           }), AI_TIMEOUT_MS, "Редактура текста праздника");
           const rewrittenBody = cleanHolidayPostBody(modelText(rewritten));
-          if (rewrittenBody.length >= 360 && rewrittenBody.split(/\n{2,}/).length >= 3) body = rewrittenBody;
+          if (isQualityHolidayPostBody(rewrittenBody)) body = rewrittenBody;
         } catch (error) {
           console.warn("Holiday source rewrite failed:", error && error.message ? error.message : "unknown error");
         }
-        // A model outage must not destroy a valid source-backed draft.
-        if (body.length < 360) {
-          const sentenceList = sourceText.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [sourceText];
-          const kept = [];
-          const seen = new Set();
-          for (const sentence of sentenceList) {
-            const key = sentence.normalize("NFKC").toLocaleLowerCase("ru").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-            if (key.length < 8 || seen.has(key)) continue;
-            seen.add(key);
-            kept.push(sentence.trim());
-          }
-          // Preserve source-backed material as three visibly separate blocks.
-          // The previous fallback flattened every sentence into one paragraph,
-          // which guaranteed failure of the three-paragraph validation below.
-          if (kept.length >= 3) {
-            const paragraphs = [];
-            for (let group = 0; group < 3; group++) {
-              const start = Math.floor(group * kept.length / 3);
-              const end = Math.floor((group + 1) * kept.length / 3);
-              const paragraph = kept.slice(start, end).join(" ").trim();
-              if (paragraph) paragraphs.push(paragraph);
-            }
-            body = paragraphs.join("\n\n");
-          } else {
-            body = kept.join(" ").trim();
-          }
-        }
       }
     }
-    if (body.length < 360 || body.split(/\n{2,}/).length < 3) {
-      throw new Error("Не удалось подготовить полноценный пост из трёх содержательных абзацев: в календаре недостаточно подтверждённых сведений. Попробуй выбрать другой праздник или повторить позже." +
+    if (!isQualityHolidayPostBody(body)) {
+      throw new Error("Текст не прошёл редакторскую проверку: бот не смог написать связную статью из трёх абзацев без обрывков и повторов. Черновик не отправлен. Попробуй повторить позже." +
         (textAiError ? " Ошибка текстовой модели: " + textAiError.slice(0, 100) : ""));
     }
     imagePrompt = "";
