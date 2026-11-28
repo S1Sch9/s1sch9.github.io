@@ -10,6 +10,7 @@ const sample = {
 
 assert.equal(modelText({ response: sample }), JSON.stringify(sample));
 assert.equal(modelText({ choices: [{ message: { content: JSON.stringify(sample) } }] }), JSON.stringify(sample));
+assert.equal(modelText({ choices: [{ message: { content: "Текст статьи", refusal: null } }], usage: { completion_tokens: 20 } }), "Текст статьи");
 assert.equal(modelText({ choices: [{ message: { content: [{ type: "text", text: JSON.stringify(sample) }] } }] }), JSON.stringify(sample));
 assert.equal(modelText({ output: [{ content: [{ type: "output_text", text: JSON.stringify(sample) }] }] }), JSON.stringify(sample));
 assert.equal(modelText(JSON.stringify(sample)), JSON.stringify(sample));
@@ -104,6 +105,8 @@ assert.ok(daily.includes("holidayPostQualityIssue(lastAiCandidate)"));
 assert.ok(daily.includes("verifiedSourceDetails.length < 850"));
 assert.ok(daily.includes("Последняя проверка:"));
 assert.ok(daily.includes("Ты профессиональный русскоязычный редактор познавательного издания"));
+assert.equal((daily.match(/chat_template_kwargs: \{ enable_thinking: false, clear_thinking: true \}/g) || []).length, 3, "Gemma 4 reasoning must be disabled for article, rewrite and illustration text calls");
+assert.ok(daily.includes("Текстовая модель вернула пустой ответ."));
 assert.ok(!daily.includes("const sentenceList = sourceText.match"));
 assert.ok(!daily.includes("kept.join(\" \"));"));
 
