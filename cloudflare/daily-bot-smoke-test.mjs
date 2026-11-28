@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { buildHolidayIllustrationPrompt, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText } from "./daily-holidays.js";
+import { buildHolidayIllustrationPrompt, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, isQualityHolidayPostBody } from "./daily-holidays.js";
 
 const sample = {
   selected_index: 1,
@@ -20,6 +20,31 @@ const cleanHolidayText = cleanHolidaySourceText(pollutedHolidayText);
 assert.match(cleanHolidayText, /правах детей/);
 assert.match(cleanHolidayText, /счастливого детства/);
 assert.doesNotMatch(cleanHolidayText, /лунного цикла|информер|почту|подтверждения|Адрес страницы|calend.ru/i);
+
+const articleFixture = `
+<div class="timeline"><p>Всемирный день сострадания</p><p>День работника свеклосахарной отрасли России</p></div>
+<div class="block content"><div class="maintext" itemprop="articleBody">
+<p>Всемирный день сострадания отмечается 28 ноября и связан с идеей милосердия ко всему живому.</p>
+<p>Инициатором учреждения праздника стал индийский поэт и общественный деятель Притиш Нанди.</p>
+<p>Главная идея дня связана с ахимсой — принципом ненанесения вреда людям, животным и растениям.</p>
+<p><img src="photo.jpg"><br><sup>Подпись к фотографии и лицензия Shutterstock</sup></p>
+<p>Впервые праздник отмечался в 2012 году в Мумбаи при участии Далай-ламы XIV и международных активистов.</p>
+<p>Сегодня сторонники этой идеи говорят о мире, любви и взаимопонимании, а также поддерживают волонтёрство и благотворительность.</p>
+</div><p class="bigLink">Другие праздники в разделе</p></div>
+<footer><p>День памяти всех жертв применения химического оружия</p></footer>`;
+const articleParagraphs = holidayArticleParagraphs(articleFixture);
+assert.equal(articleParagraphs.length, 5);
+assert.ok(articleParagraphs.every(value => !/свеклосахарной|химического оружия|Shutterstock/i.test(value)));
+assert.match(articleParagraphs.join(" "), /Притиш Нанди/);
+assert.match(articleParagraphs.join(" "), /ахимсой/);
+
+const qualityPost = [
+  "Всемирный день сострадания появился по инициативе индийского поэта и общественного деятеля Притиша Нанди. Впервые его отметили в 2012 году в Мумбаи, собрав людей, которым близка идея бережного отношения ко всему живому.",
+  "В основе праздника лежит ахимса — древний принцип ненасилия, который призывает не причинять вреда ни людям, ни животным, ни природе. Эта идея встречается в разных духовных традициях, а её влияние заметно и в философии Махатмы Ганди.",
+  "Сегодня сострадание понимают не только как сочувствие, но и как готовность действовать: поддержать человека, помочь животному или поучаствовать в добром деле. Именно из таких небольших поступков складывается общество, в котором больше уважения, заботы и взаимопонимания."
+].join("\\n\\n");
+assert.ok(isQualityHolidayPostBody(qualityPost));
+assert.ok(!isQualityHolidayPostBody("Обрывок.\\n\\nДень работника свеклосахарной отрасли.\\n\\nФото: Shutterstock."));
 
 const pollutedTitle = normalizeHolidayTitle("Всемирный день ребенка /holidays/0/0/106/ Именины Елизавета, Валерий. День работника налоговых органов Российской Федерации");
 assert.equal(pollutedTitle, "Всемирный день ребенка");
@@ -67,9 +92,11 @@ const social = fs.readFileSync(new URL("./social-publisher.js", import.meta.url)
 assert.ok(daily.includes('generator: "search"'));
 assert.ok(daily.includes('gsrlimit: "8"'));
 assert.ok(daily.includes('item.extract.length >= 280'));
-assert.ok(daily.includes("bestAiBody.length < 360 || bestAiBody.split(/\\n{2,}/).length < 3"));
-assert.ok(daily.includes("именно ТРИ самостоятельных абзаца"));
-assert.ok(!daily.includes("Напиши полный текст двумя абзацами"));
+assert.ok(daily.includes("isQualityHolidayPostBody(bestAiBody)"));
+assert.ok(daily.includes("holidayArticleParagraphs(detailHtml)"));
+assert.ok(daily.includes("НАПИШИ НОВЫЙ, СВЯЗНЫЙ И ИНТЕРЕСНЫЙ ТЕКСТ"));
+assert.ok(!daily.includes("const sentenceList = sourceText.match"));
+assert.ok(!daily.includes("kept.join(\" \"));"));
 
 
 for (const phrase of [
@@ -179,7 +206,8 @@ assert.ok(daily.includes("fitTelegramCaptionBody(body, bodyLimit)"));
 assert.ok(daily.includes('(draftMode === "text" ? 3900 : 1000) - fixedCaptionLength'));
 assert.match(daily, /тр[её]х самостоятельных, содержательных абзацев/i);
 assert.ok(daily.includes("return paragraphs.join"));
-assert.ok(daily.includes("body.length < 360 || body.split"));
+assert.ok(daily.includes("if (!isQualityHolidayPostBody(body))"));
+assert.ok(daily.includes("Черновик не отправлен"));
 assert.ok(daily.includes("В канал ничего не публиковалось."));
 assert.ok(daily.includes("A slow unrelated social-photo job"));
 assert.ok(daily.includes("manual_draft_status_message_id"));
