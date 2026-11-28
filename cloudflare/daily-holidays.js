@@ -856,7 +856,8 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       } catch (error) {
         console.warn("Could not expand holiday text from its source page:", error && error.message ? error.message : "unknown error");
       }
-      const uniqueSourceParts = [...new Set(sourceParts.map(part => cleanHolidaySourceText(part)).filter(Boolean))];\n      const sourceText = cleanHolidaySourceText(uniqueSourceParts.join(" ")).slice(0, 900);
+      const uniqueSourceParts = [...new Set(sourceParts.map(part => cleanHolidaySourceText(part)).filter(Boolean))];
+      const sourceText = cleanHolidaySourceText(uniqueSourceParts.join(" ")).slice(0, 900);
       if (sourceText.length >= 80) {
         const sentences = sourceText.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [sourceText];
         const midpoint = Math.ceil(sentences.length / 2);
