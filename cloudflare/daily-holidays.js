@@ -873,37 +873,61 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       } catch (error) {
         console.warn("Could not expand holiday text from its source page:", error && error.message ? error.message : "unknown error");
       }
-      const uniqueSourceParts = [...new Set(sourceParts.map(part => cleanHolidaySourceText(part)).filter(Boolean))];
-      const sourceText = cleanHolidaySourceText(uniqueSourceParts.join(" ")).slice(0, 1800);
-      if (sourceText.length >= 80) {
-        // Never paste raw source fragments together: ask the model to turn them
-        // into one readable editorial text, preserving only verifiable facts.
+      // Keep short factual source sentences too: the old source cleaner could
+      // discard every sentence and leave the draft with no usable material.
+      const sourceJunk = /читать далее|поделиться|комментар|реклама|подпис|войдите|зарегистр|cookie|javascript|на вашу почту|папку спам/i;
+      const sourceSeen = new Set();
+      const uniqueSourceParts = sourceParts.map(part => plain(part))
+        .map(part => part.replace(/\\s+/g, " ").trim())
+        .filter(part => part.length >= 12 && !sourceJunk.test(part))
+        .filter(part => {
+          const key = part.normalize("NFKC").toLocaleLowerCase("ru").replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+          if (!key || sourceSeen.has(key)) return false;
+          sourceSeen.add(key);
+          return true;
+        });
+      const sourceText = uniqueSourceParts.join(" ").slice(0, 1800);
+      if (sourceText.length >= 40) {
+        // First try to turn verified source material into a polished editorial text.
         try {
           const rewritten = await withTimeout(env.AI.run(TEXT_MODEL, {
             messages: [
               {
                 role: "system",
-                content: "Ты литературный редактор. Преврати исходные сведения в цельный, естественный и интересный текст на русском. Не повторяй мысли, не добавляй фактов от себя. Если сведений мало, напиши короче, но связно. Верни только два коротких абзаца."
+                content: "Ты литературный редактор школьного познавательного канала. Напиши из исходных сведений связный, естественный и интересный текст на русском. Не повторяй мысли, не добавляй фактов от себя. Если фактов мало, не растягивай текст. Верни только готовый текст."
               },
               {
                 role: "user",
-                content: "Праздник: " + chosen.title + "\n\nПроверенные исходные сведения:\n" + sourceText +
-                  "\n\nСоставь 2 абзаца общим объёмом около 400–600 символов. Первый объясняет суть праздника, второй раскрывает одну конкретную подробность. Никаких заголовков, приветствий и пожеланий."
+                content: "Праздник: " + chosen.title + "\n\nПроверенные сведения:\n" + sourceText +
+                  "\n\nСделай 1–2 коротких абзаца: сначала объясни суть, затем добавь интересную подробность, только если она есть в источнике. Не добавляй заголовок, приветствие или пожелание."
               }
             ],
             max_tokens: 600,
             temperature: 0.2
           }), AI_TIMEOUT_MS, "Редактура текста праздника");
           const rewrittenBody = cleanHolidayPostBody(modelText(rewritten));
-          if (rewrittenBody.length >= 120) body = rewrittenBody;
+          if (rewrittenBody.length >= 40) body = rewrittenBody;
         } catch (error) {
           console.warn("Holiday source rewrite failed:", error && error.message ? error.message : "unknown error");
         }
+        // A model outage must not destroy a valid source-backed draft.
+        if (body.length < 40) {
+          const sentenceList = sourceText.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [sourceText];
+          const kept = [];
+          const seen = new Set();
+          for (const sentence of sentenceList) {
+            const key = sentence.normalize("NFKC").toLocaleLowerCase("ru").replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+            if (key.length < 8 || seen.has(key)) continue;
+            seen.add(key);
+            kept.push(sentence.trim());
+          }
+          body = kept.join(" ").slice(0, 900).trim();
+        }
       }
     }
-    if (body.length < 120) {
-      throw new Error("Не удалось получить достаточно сведений о выбранном празднике из календаря." +
-        (textAiError ? " " + textAiError.slice(0, 100) : ""));
+    if (body.length < 40) {
+      throw new Error("В календаре недостаточно доступных фактов для этого праздника. Попробуй выбрать другой праздник или повторить позже." +
+        (textAiError ? " Ошибка текстовой модели: " + textAiError.slice(0, 100) : ""));
     }
     imagePrompt = "";
     if (draftMode !== "text") {
