@@ -921,7 +921,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     body = "";
     let bestAiBody = "";
     let textAiError = "";
-    for (let attempt = 0; attempt < 3 && bestAiBody.length < 180; attempt++) {
+    for (let attempt = 0; attempt < 3 && (bestAiBody.length < 360 || bestAiBody.split(/\n{2,}/).length < 3); attempt++) {
       try {
         const bodyAnswer = await withTimeout(env.AI.run(TEXT_MODEL, {
           messages: [
@@ -929,7 +929,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
               role: "system",
               content: "Ты редактор познавательного школьного канала. Создавай полноценный, естественный и содержательный текст. Строго соблюдай структуру из трёх отдельных абзацев: 1) происхождение и история; 2) интересные факты и традиции; 3) значение праздника сегодня. Между абзацами обязательна пустая строка. Не дублируй факты, не заполняй объём водой и не выдумывай сведения. Не своди пост к двум-трём предложениям."
             },
-            { role: "user", content: bodyPrompt + (attempt ? "\nНапиши полный текст двумя абзацами. Не обрывай предложения." : "") }
+            { role: "user", content: bodyPrompt + (attempt ? "\nПовтори ответ полностью: нужны именно ТРИ самостоятельных абзаца, по 2–3 законченных предложения в каждом, с пустой строкой между абзацами. Не сокращай текст и не обрывай предложения." : "") }
           ],
           max_tokens: 700,
           temperature: attempt ? 0.1 : 0.2
