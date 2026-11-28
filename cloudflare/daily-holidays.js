@@ -933,7 +933,21 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
             seen.add(key);
             kept.push(sentence.trim());
           }
-          body = kept.join(" ").slice(0, 900).trim();
+          // Preserve source-backed material as three visibly separate blocks.
+          // The previous fallback flattened every sentence into one paragraph,
+          // which guaranteed failure of the three-paragraph validation below.
+          if (kept.length >= 3) {
+            const paragraphs = [];
+            for (let group = 0; group < 3; group++) {
+              const start = Math.floor(group * kept.length / 3);
+              const end = Math.floor((group + 1) * kept.length / 3);
+              const paragraph = kept.slice(start, end).join(" ").trim();
+              if (paragraph) paragraphs.push(paragraph);
+            }
+            body = paragraphs.join("\n\n");
+          } else {
+            body = kept.join(" ").trim();
+          }
         }
       }
     }
