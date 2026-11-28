@@ -331,7 +331,7 @@ export function fitTelegramCaptionBody(value, maxLength) {
   const sentenceEnd = Math.max(clipped.lastIndexOf(". "), clipped.lastIndexOf("! "), clipped.lastIndexOf("? "));
   if (sentenceEnd >= Math.floor(limit * 0.55)) return clipped.slice(0, sentenceEnd + 1).trim();
   const wordEnd = clipped.lastIndexOf(" ");
-  return clipped.slice(0, wordEnd > 0 ? wordEnd : limit).trim().replace(/[,:;—-]+$/, "");
+  return clipped.slice(0, wordEnd > 0 ? wordEnd : limit).trim().replace(/[,:;—-]+$/, "") + "…";
 }
 
 export function modelText(result) {
