@@ -971,7 +971,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     if (body.length < 80) throw new Error("Название праздника и обязательный шаблон не помещаются в подпись Telegram. Черновик не отправлен.");
     postParts[3] = body;
     const post = postParts.join("\n\n");
-    if (post.length > 1000) throw new Error("Не удалось безопасно сократить текст до лимита Telegram. Черновик не отправлен.");
+    if (post.length > (draftMode === "text" ? 3900 : 1000)) throw new Error("Не удалось безопасно сократить текст до лимита Telegram. Черновик не отправлен.");
     const postHtml = [
       escapeHtml("Доброе утро! ☀️"),
       escapeHtml("Наша ежедневная рубрика «Праздник каждый день»!"),
