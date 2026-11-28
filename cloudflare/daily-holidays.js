@@ -292,32 +292,20 @@ export function cleanHolidayPostBody(value) {
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'").replace(/&mdash;/gi, "—").replace(/&ndash;/gi, "–")
-    .replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").trim();
+    .replace(/[ \\t]+/g, " ").replace(/ *\\n */g, "\n").trim();
   const seen = new Set();
-  const paragraphs = raw.split(/\n{2,}/).map(paragraph => {
+  const paragraphs = raw.split(/\\n{2,}/).map(paragraph => {
     const sentences = paragraph.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [paragraph];
     const unique = [];
     for (const sentence of sentences) {
-      const normalized = sentence.normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim().toLocaleLowerCase("ru");
+      const normalized = sentence.normalize("NFKC").replace(/[^\\p{L}\\p{N}]+/gu, " ").replace(/\\s+/g, " ").trim().toLocaleLowerCase("ru");
       if (!normalized || seen.has(normalized)) continue;
       seen.add(normalized);
       unique.push(sentence.trim());
     }
-    return unique.join(" ").replace(/\s+/g, " ").trim();
+    return unique.join(" ").replace(/\\s+/g, " ").trim();
   }).filter(Boolean);
-  // Some model responses repeat a complete paragraph without preserving a blank line.
-  // Remove repeated sentence runs even when punctuation/spacing differs slightly.
-  const output = paragraphs.join("\n\n");
-  const sentenceList = output.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [output];
-  const finalSeen = new Set();
-  const finalSentences = [];
-  for (const sentence of sentenceList) {
-    const normalized = sentence.normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim().toLocaleLowerCase("ru");
-    if (!normalized || finalSeen.has(normalized)) continue;
-    finalSeen.add(normalized);
-    finalSentences.push(sentence.trim());
-  }
-  return finalSentences.join(" ").replace(/\s+/g, " ").trim();
+  return paragraphs.join("\\n\\n");
 }
 
 export function normalizeHolidayTitle(value) {
@@ -821,9 +809,11 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       "ВЫБРАННЫЙ ПРАЗДНИК (тема текста): " + chosen.title,
       "ИСХОДНЫЕ СВЕДЕНИЯ: " + chosen.description,
       "Пиши исключительно об этом празднике. Не пересказывай название другими словами в каждом предложении и не повторяй одну мысль.",
-      "Сделай 2 небольших абзаца, всего примерно 450–650 символов. Текст должен читаться как единый интересный рассказ, а не как набор энциклопедических справок.",
-      "Абзац 1: естественно объясни, что это за день, с чем он связан и почему его отмечают.",
-      "Абзац 2: добавь конкретную интересную подробность, традицию, историю или смысл праздника — только если это прямо подтверждается исходными сведениями. Заверши мысль плавно.",
+      "Сделай полноценный пост из ТРЁХ самостоятельных, содержательных абзацев, ориентир 650–850 символов. Не превращай его в короткую справку. Каждый абзац должен раскрывать отдельную часть темы.",
+      "Абзац 1 — ПРОИСХОЖДЕНИЕ: расскажи, откуда появился праздник, когда и кем/в честь чего он был учреждён, либо как сформировалась традиция. Используй только подтверждённые сведения; если точной истории в источнике нет, честно объясни происхождение без выдумки.",
+      "Абзац 2 — ИНТЕРЕСНЫЕ ФАКТЫ И ТРАДИЦИИ: приведи конкретные особенности празднования, традиции, события или любопытные детали. Это должен быть отдельный познавательный блок, а не повтор первого абзаца.",
+      "Абзац 3 — ЗНАЧЕНИЕ СЕГОДНЯ: объясни, что этот день означает сейчас, кому и почему он важен, какую идею помогает сохранить. Сделай естественный переход к доброму заключению.",
+      "Абзацы должны быть визуально разделены пустой строкой. В каждом — 2–3 законченных предложения. Не заполняй объём водой: если фактов недостаточно, лучше сообщи меньше, но не выдумывай.
       "Стиль: живой, ясный, доброжелательный и грамотный; предложения разной длины, без канцелярита, пафоса и искусственных фраз.",
       "ВАЖНО: не начинай оба абзаца названием праздника; не повторяй факты; не добавляй общие фразы вроде «этот день напоминает нам» без конкретного смысла; не выдумывай даты, имена, традиции и исторические сведения.",
       "Верни только два готовых абзаца. Без заголовка, даты, приветствия, пожелания, подписи, ссылок, хэштегов и эмодзи."
@@ -837,7 +827,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
           messages: [
             {
               role: "system",
-              content: "Ты редактор познавательного школьного канала. Создавай естественный, связный и интересный текст, который приятно читать. Не дублируй предложения и факты, не заполняй объём общими фразами. Строго держись источника и выбранного праздника. Два законченных абзаца, только готовый текст."
+              content: "Ты редактор познавательного школьного канала. Создавай полноценный, естественный и содержательный текст. Строго соблюдай структуру из трёх отдельных абзацев: 1) происхождение и история; 2) интересные факты и традиции; 3) значение праздника сегодня. Между абзацами обязательна пустая строка. Не дублируй факты, не заполняй объём водой и не выдумывай сведения. Не своди пост к двум-трём предложениям."
             },
             { role: "user", content: bodyPrompt + (attempt ? "\\nНапиши полный текст двумя абзацами. Не обрывай предложения." : "") }
           ],
@@ -899,19 +889,19 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
               {
                 role: "user",
                 content: "Праздник: " + chosen.title + "\n\nПроверенные сведения:\n" + sourceText +
-                  "\n\nСделай 1–2 коротких абзаца: сначала объясни суть, затем добавь интересную подробность, только если она есть в источнике. Не добавляй заголовок, приветствие или пожелание."
+                  "\n\nСделай полноценный текст из ТРЁХ отдельных абзацев: (1) происхождение и история праздника; (2) конкретные интересные факты и традиции; (3) значение праздника сегодня. Каждый абзац — 2–3 законченных предложения, между ними пустая строка. Ориентир 650–850 символов, но ни одного выдуманного факта. Если в источнике нет конкретики для какого-либо блока, не придумывай её — честно раскрой подтверждённый смысл праздника. Не добавляй заголовок, приветствие или пожелание."
               }
             ],
             max_tokens: 600,
             temperature: 0.2
           }), AI_TIMEOUT_MS, "Редактура текста праздника");
           const rewrittenBody = cleanHolidayPostBody(modelText(rewritten));
-          if (rewrittenBody.length >= 40) body = rewrittenBody;
+          if (rewrittenBody.length >= 360 && rewrittenBody.split(/\n{2,}/).length >= 3) body = rewrittenBody;
         } catch (error) {
           console.warn("Holiday source rewrite failed:", error && error.message ? error.message : "unknown error");
         }
         // A model outage must not destroy a valid source-backed draft.
-        if (body.length < 40) {
+        if (body.length < 360) {
           const sentenceList = sourceText.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [sourceText];
           const kept = [];
           const seen = new Set();
@@ -925,8 +915,8 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         }
       }
     }
-    if (body.length < 40) {
-      throw new Error("В календаре недостаточно доступных фактов для этого праздника. Попробуй выбрать другой праздник или повторить позже." +
+    if (body.length < 360 || body.split(/\n{2,}/).length < 3) {
+      throw new Error("Не удалось подготовить полноценный пост из трёх содержательных абзацев: в календаре недостаточно подтверждённых сведений. Попробуй выбрать другой праздник или повторить позже." +
         (textAiError ? " Ошибка текстовой модели: " + textAiError.slice(0, 100) : ""));
     }
     imagePrompt = "";
@@ -976,7 +966,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     const fixedCaptionLength = postParts.reduce((total, part) => total + part.length, 0) + (postParts.length - 1) * 2;
     // Telegram photo captions are limited to 1024 characters. Keep a safety margin
     // and shorten only the explanatory body, never the approved greeting or footer.
-    const bodyLimit = Math.max(0, 1000 - fixedCaptionLength);
+    const bodyLimit = Math.max(0, (draftMode === "text" ? 3900 : 1000) - fixedCaptionLength);
     body = fitTelegramCaptionBody(body, bodyLimit);
     if (body.length < 80) throw new Error("Название праздника и обязательный шаблон не помещаются в подпись Telegram. Черновик не отправлен.");
     postParts[3] = body;
