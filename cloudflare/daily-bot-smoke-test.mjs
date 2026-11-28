@@ -101,6 +101,8 @@ assert.ok(daily.includes("ИСТОЧНИКИ И ФАКТЫ ДЛЯ РАБОТЫ")
 assert.ok(daily.includes("НЕОЖИДАННЫЕ ДЕТАЛИ"));
 assert.ok(daily.includes("ПРЕДЫДУЩИЙ ВАРИАНТ НЕ ПРИНЯТ"));
 assert.ok(daily.includes("holidayPostQualityIssue(lastAiCandidate)"));
+assert.ok(daily.includes("verifiedSourceDetails.length < 850"));
+assert.ok(daily.includes("Последняя проверка:"));
 assert.ok(daily.includes("Ты профессиональный русскоязычный редактор познавательного издания"));
 assert.ok(!daily.includes("const sentenceList = sourceText.match"));
 assert.ok(!daily.includes("kept.join(\" \"));"));
