@@ -849,36 +849,38 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       throw new Error("Не удалось получить достаточно сведений о выбранном празднике из календаря." +
         (textAiError ? " " + textAiError.slice(0, 100) : ""));
     }
-    let imageOnlyAnswer = null;
-    try {
-      imageOnlyAnswer = await withTimeout(env.AI.run(TEXT_MODEL, {
-        messages: [
-          {
-            role: "system",
-            content: "You are an expert editorial illustrator. Return ONLY one concrete, recognizable visual subject or short scene in 1–2 short English sentences for the exact holiday. Use a real object, person, animal or action. No generic celebration, style, background, text or logos."
-          },
-          {
-            role: "user",
-            content: "EXACT HOLIDAY TITLE: " + chosen.title + "\nCALENDAR DESCRIPTION: " + chosen.description + "\nAPPROVED POST TEXT: " + body + "\nDescribe the most recognizable literal scene for THIS holiday only. Do not reuse a generic symbol."
-          }
-        ],
-        max_tokens: 180,
-        temperature: 0.15
-      }), AI_TIMEOUT_MS, "Создание тематического описания иллюстрации");
-    } catch (error) {
-      // A transient text-model failure must not block a draft when verified calendar context exists.
-      console.warn("Holiday illustration subject AI failed; using source-based fallback:",
-        error && error.message ? error.message : "unknown error");
-    }
-    imagePrompt = String(modelText(imageOnlyAnswer) || "").trim()
-      .replace(/^["']+|["']+$/g, "")
-      .replace(/\s+/g, " ")
-      .slice(0, 420);
-    if (imagePrompt.length < 25) {
-      imagePrompt = fallbackHolidayIllustrationSubject(chosen.title, chosen.description);
-    }
-    if (imagePrompt.length < 25) {
-      throw new Error("Не удалось сформировать описание иллюстрации даже из проверенных сведений календаря.");
+    imagePrompt = "";
+    if (draftMode !== "text") {
+      let imageOnlyAnswer = null;
+      try {
+        imageOnlyAnswer = await withTimeout(env.AI.run(TEXT_MODEL, {
+          messages: [
+            {
+              role: "system",
+              content: "You are an expert editorial illustrator. Return ONLY one concrete, recognizable visual subject or short scene in 1–2 short English sentences for the exact holiday. Use a real object, person, animal or action. No generic celebration, style, background, text or logos."
+            },
+            {
+              role: "user",
+              content: "EXACT HOLIDAY TITLE: " + chosen.title + "\nCALENDAR DESCRIPTION: " + chosen.description + "\nAPPROVED POST TEXT: " + body + "\nDescribe the most recognizable literal scene for THIS holiday only. Do not reuse a generic symbol."
+            }
+          ],
+          max_tokens: 180,
+          temperature: 0.15
+        }), AI_TIMEOUT_MS, "Создание тематического описания иллюстрации");
+      } catch (error) {
+        console.warn("Holiday illustration subject AI failed; using source-based fallback:",
+          error && error.message ? error.message : "unknown error");
+      }
+      imagePrompt = String(modelText(imageOnlyAnswer) || "").trim()
+        .replace(/^["']+|["']+$/g, "")
+        .replace(/\s+/g, " ")
+        .slice(0, 420);
+      if (imagePrompt.length < 25) {
+        imagePrompt = fallbackHolidayIllustrationSubject(chosen.title, chosen.description);
+      }
+      if (imagePrompt.length < 25) {
+        throw new Error("Не удалось сформировать описание иллюстрации даже из проверенных сведений календаря.");
+      }
     }
     const dateForPost = new Intl.DateTimeFormat("ru-RU", {
       timeZone: "Europe/Moscow", day: "numeric", month: "long"
