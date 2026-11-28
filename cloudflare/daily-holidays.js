@@ -845,7 +845,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     // AI may occasionally return a short/truncated answer. In that case use
     // the calendar's own description (and, if needed, the holiday detail page)
     // rather than discarding an otherwise valid draft or inventing facts.
-    if (body.length < 180 && !/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(chosen.title)) {
+    if (body.length < 360 && !/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(chosen.title)) {
       let sourceParts = [chosen.description, manualHoliday && manualHoliday.sourceDetails || ""];
       try {
         const detailResponse = await fetchWithTimeout(chosen.url, {
