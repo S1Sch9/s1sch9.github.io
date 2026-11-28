@@ -1074,12 +1074,12 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     const fixedCaptionLength = postParts.reduce((total, part) => total + part.length, 0) + (postParts.length - 1) * 2;
     // Telegram photo captions are limited to 1024 characters. Keep a safety margin
     // and shorten only the explanatory body, never the approved greeting or footer.
-    const bodyLimit = Math.max(0, (draftMode === "text" ? 3900 : 1000) - fixedCaptionLength);
+    const bodyLimit = Math.max(0, (draftMode === "text" ? 3900 : 850) - fixedCaptionLength);
     body = fitTelegramCaptionBody(body, bodyLimit);
     if (body.length < 80) throw new Error("Название праздника и обязательный шаблон не помещаются в подпись Telegram. Черновик не отправлен.");
     postParts[3] = body;
     const post = postParts.join("\n\n");
-    if (post.length > (draftMode === "text" ? 3900 : 1000)) throw new Error("Не удалось безопасно сократить текст до лимита Telegram. Черновик не отправлен.");
+    if (post.length > (draftMode === "text" ? 3900 : 850)) throw new Error("Не удалось безопасно сократить текст до лимита Telegram. Черновик не отправлен.");
     const postHtml = [
       escapeHtml("Доброе утро! ☀️"),
       escapeHtml("Наша ежедневная рубрика «Праздник каждый день»!"),
