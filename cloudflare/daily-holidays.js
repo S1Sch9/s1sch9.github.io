@@ -914,6 +914,8 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       const keyboard = { inline_keyboard: [
         [{ text: "✅ Опубликовать сейчас", callback_data: "publish:" + date }],
         [{ text: "🕒 Выложить позже", callback_data: "schedule:" + date }],
+        [{ text: "📋 Скопировать текст", callback_data: "copy:" + date }],
+        [{ text: "📋 Скопировать текст", callback_data: "copy:" + date }],
         [{ text: "✖️ Отклонить", callback_data: "skip:" + date }]
       ] };
       stage = "telegram-sendMessage";
@@ -1093,7 +1095,7 @@ async function callback(env, item, adminId) {
     await showHolidayChoices(env, adminId, date);
     return;
   }
-  const match = String(q.data || "").match(/^(publish|skip|schedule|redoimage):(\d{4}-\d{2}-\d{2})$/);
+  const match = String(q.data || "").match(/^(publish|skip|schedule|redoimage|copy):(\d{4}-\d{2}-\d{2})$/);
   if (!match) {
     await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Неизвестное действие." });
     return;
@@ -1106,6 +1108,21 @@ async function callback(env, item, adminId) {
   }
   if (action === "publish" && row.published_at) {
     await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "На эту дату публикация уже была размещена. Новый черновик создан, но повторно публиковать его нельзя.", show_alert: true });
+    return;
+  }
+  if (action === "copy") {
+    const sourceText = String(q.message.text || q.message.caption || "");
+    if (!sourceText.trim()) {
+      await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Не нашёл текст в черновике.", show_alert: true });
+      return;
+    }
+    await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Отправляю отдельное сообщение для копирования." });
+    await tg(env, "sendMessage", {
+      chat_id: adminId,
+      text: sourceText,
+      entities: q.message.entities || q.message.caption_entities || undefined,
+      disable_web_page_preview: true
+    });
     return;
   }
   if (action === "schedule") {
@@ -1145,6 +1162,7 @@ async function callback(env, item, adminId) {
       form.append("reply_markup", JSON.stringify({ inline_keyboard: [
         [{ text: "✅ Опубликовать сейчас", callback_data: "publish:" + date }],
         [{ text: "🕒 Выложить позже", callback_data: "schedule:" + date }],
+        [{ text: "📋 Скопировать текст", callback_data: "copy:" + date }],
         [{ text: "🔄 Переделать картинку", callback_data: "redoimage:" + date }],
         [{ text: "✖️ Отклонить", callback_data: "skip:" + date }]
       ] }));
