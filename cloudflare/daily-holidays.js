@@ -294,17 +294,30 @@ export function cleanHolidayPostBody(value) {
     .replace(/&#39;|&apos;/gi, "'").replace(/&mdash;/gi, "—").replace(/&ndash;/gi, "–")
     .replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").trim();
   const seen = new Set();
-  return raw.split(/\n{2,}/).map(paragraph => {
+  const paragraphs = raw.split(/\n{2,}/).map(paragraph => {
     const sentences = paragraph.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [paragraph];
     const unique = [];
     for (const sentence of sentences) {
-      const normalized = sentence.replace(/\s+/g, " ").trim().toLocaleLowerCase("ru");
+      const normalized = sentence.normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim().toLocaleLowerCase("ru");
       if (!normalized || seen.has(normalized)) continue;
       seen.add(normalized);
       unique.push(sentence.trim());
     }
     return unique.join(" ").replace(/\s+/g, " ").trim();
-  }).filter(Boolean).join("\n\n").trim();
+  }).filter(Boolean);
+  // Some model responses repeat a complete paragraph without preserving a blank line.
+  // Remove repeated sentence runs even when punctuation/spacing differs slightly.
+  const output = paragraphs.join("\n\n");
+  const sentenceList = output.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [output];
+  const finalSeen = new Set();
+  const finalSentences = [];
+  for (const sentence of sentenceList) {
+    const normalized = sentence.normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim().toLocaleLowerCase("ru");
+    if (!normalized || finalSeen.has(normalized)) continue;
+    finalSeen.add(normalized);
+    finalSentences.push(sentence.trim());
+  }
+  return finalSentences.join(" ").replace(/\s+/g, " ").trim();
 }
 
 export function normalizeHolidayTitle(value) {
