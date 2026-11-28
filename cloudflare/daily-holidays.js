@@ -974,6 +974,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
             },
             { role: "user", content: bodyPrompt + retryNote }
           ],
+          chat_template_kwargs: { enable_thinking: false, clear_thinking: true },
           max_tokens: 1100,
           temperature: attempt === 0 ? 0.55 : attempt === 1 ? 0.65 : 0.5
         }), AI_TIMEOUT_MS, "Текстовая AI-модель");
@@ -1009,6 +1010,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
                 "\n\nПодготовь три абзаца объёмом 650–850 символов. Структура: 1) суть и подтверждённое происхождение; если происхождение не указано — объясни основную идею без выдуманной истории; 2) две-три наиболее любопытные конкретные детали с объяснением их связи; 3) современное значение и содержательный вывод. В каждом абзаце 2–3 законченных предложения. Каждый абзац должен сообщать новую информацию. Пиши хорошим литературным русским, без канцелярита, повторов и одинаковых зачинов. Только подтверждённые сведения. Верни только три абзаца."
               }
             ],
+            chat_template_kwargs: { enable_thinking: false, clear_thinking: true },
             max_tokens: 850,
             temperature: 0.3
           }), AI_TIMEOUT_MS, "Редактура текста праздника");
@@ -1021,7 +1023,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     }
     if (!isQualityHolidayPostBody(body)) {
       throw new Error("Текст не прошёл редакторскую проверку: бот не смог написать связную статью из трёх абзацев без обрывков и повторов. Черновик не отправлен. " +
-        (holidayPostQualityIssue(lastAiCandidate) ? "Последняя проверка: " + holidayPostQualityIssue(lastAiCandidate) + ". " : "") +
+        (lastAiCandidate ? "Последняя проверка: " + holidayPostQualityIssue(lastAiCandidate) + ". " : "Текстовая модель вернула пустой ответ. ") +
         (textAiError ? "Ошибка текстовой модели: " + textAiError.slice(0, 100) : "Попробуй повторить позже."));
     }
     imagePrompt = "";
@@ -1039,6 +1041,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
               content: "EXACT HOLIDAY TITLE: " + chosen.title + "\nCALENDAR DESCRIPTION: " + chosen.description + "\nAPPROVED POST TEXT: " + body + "\nDescribe the most recognizable literal scene for THIS holiday only. Do not reuse a generic symbol."
             }
           ],
+          chat_template_kwargs: { enable_thinking: false, clear_thinking: true },
           max_tokens: 180,
           temperature: 0.15
         }), AI_TIMEOUT_MS, "Создание тематического описания иллюстрации");
