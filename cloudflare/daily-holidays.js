@@ -200,6 +200,45 @@ async function candidatesFor(date) {
 }
 
 
+async function sendHolidayChoicesFromStored(env, adminId, date, choices) {
+  const rows = [];
+  for (let n = 0; n < choices.length; n += 2) {
+    const row = [{ text: (n + 1) + ". " + choices[n].title.slice(0, 48), callback_data: "holidaypick:" + date + ":" + n }];
+    if (choices[n + 1]) row.push({ text: (n + 2) + ". " + choices[n + 1].title.slice(0, 48), callback_data: "holidaypick:" + date + ":" + (n + 1) });
+    rows.push(row);
+  }
+  rows.push([{ text: "↩️ Отмена", callback_data: "holidaycancel:" + date }]);
+  const dateLabel = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", day: "numeric", month: "long", year: "numeric" })
+    .format(new Date(date + "T12:00:00+03:00"));
+  await tg(env, "sendMessage", {
+    chat_id: adminId,
+    text: "📅 Праздники на " + dateLabel + "\n\nВыбери, о каком именно празднике подготовить пост. Бот не будет выбирать за тебя:",
+    reply_markup: { inline_keyboard: rows }
+  });
+}
+
+async function holidaySourceDetails(item) {
+  let detailText = cleanHolidaySourceText(item.description || "");
+  try {
+    const response = await fetchWithTimeout(item.url, {
+      headers: { "Accept": "text/html", "Accept-Language": "ru-RU,ru;q=0.9" }
+    }, REQUEST_TIMEOUT_MS, "Страница праздника");
+    if (response.ok) {
+      const html = await response.text();
+      const meta = html.match(/<meta[^>]+(?:name|property)=["'](?:description|og:description)["'][^>]+content=["']([^"']+)["']/i);
+      const paragraphs = Array.from(html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
+        .map(m => cleanHolidaySourceText(plain(m[1])))
+        .filter(p => p.length >= 40 && !/читать далее|поделиться|комментар|реклама|подпис|войдите|зарегистр/i.test(p))
+        .slice(0, 6);
+      const expanded = cleanHolidaySourceText([meta ? plain(meta[1]) : "", ...paragraphs].join(" "));
+      if (expanded.length > detailText.length) detailText = expanded;
+    }
+  } catch (error) {
+    console.warn("Holiday details preview source failed:", error && error.message ? error.message : "unknown error");
+  }
+  return detailText.slice(0, 900);
+}
+
 async function showHolidayChoices(env, adminId, date) {
   await tables(env);
   if (!validIsoDate(date)) {
@@ -225,20 +264,7 @@ async function showHolidayChoices(env, adminId, date) {
     if (!safe.length) throw new Error("На эту дату календарь не нашёл подходящих праздников для школьной рубрики.");
     await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
       .bind("holiday_choices:" + date, JSON.stringify(safe)).run();
-    const rows = [];
-    for (let n = 0; n < safe.length; n += 2) {
-      const row = [{ text: (n + 1) + ". " + safe[n].title.slice(0, 48), callback_data: "holidaypick:" + date + ":" + n }];
-      if (safe[n + 1]) row.push({ text: (n + 2) + ". " + safe[n + 1].title.slice(0, 48), callback_data: "holidaypick:" + date + ":" + (n + 1) });
-      rows.push(row);
-    }
-    rows.push([{ text: "↩️ Отмена", callback_data: "holidaycancel:" + date }]);
-    const dateLabel = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", day: "numeric", month: "long", year: "numeric" })
-      .format(new Date(date + "T12:00:00+03:00"));
-    await tg(env, "sendMessage", {
-      chat_id: adminId,
-      text: "📅 Праздники на " + dateLabel + "\n\nВыбери, о каком именно празднике подготовить пост. Бот не будет выбирать за тебя:",
-      reply_markup: { inline_keyboard: rows }
-    });
+    await sendHolidayChoicesFromStored(env, adminId, date, safe);
   } catch (error) {
     await tg(env, "sendMessage", {
       chat_id: adminId,
@@ -791,18 +817,19 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     // the calendar's own description (and, if needed, the holiday detail page)
     // rather than discarding an otherwise valid draft or inventing facts.
     if (body.length < 180 && !/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(chosen.title)) {
-      let sourceParts = [chosen.description];
+      let sourceParts = [chosen.description, manualHoliday && manualHoliday.sourceDetails || ""];
       try {
         const detailResponse = await fetchWithTimeout(chosen.url, {
           headers: { "Accept": "text/html", "Accept-Language": "ru-RU,ru;q=0.9" }
         }, REQUEST_TIMEOUT_MS, "Страница выбранного праздника");
         if (detailResponse.ok) {
           const detailHtml = await detailResponse.text();
+          const meta = detailHtml.match(/<meta[^>]+(?:name|property)=["'](?:description|og:description)["'][^>]+content=["']([^"']+)["']/i);
           const paragraphs = Array.from(detailHtml.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
-            .map(match => plain(match[1]))
-            .filter(value => value.length >= 45 && !/читать далее|поделиться|комментар|реклама/i.test(value))
+            .map(match => cleanHolidaySourceText(plain(match[1])))
+            .filter(value => value.length >= 45 && !/читать далее|поделиться|комментар|реклама|подпис|войдите|зарегистр/i.test(value))
             .slice(0, 8);
-          if (paragraphs.join(" ").length > sourceParts.join(" ").length) sourceParts = paragraphs;
+          sourceParts = [chosen.description, manualHoliday && manualHoliday.sourceDetails || "", meta ? plain(meta[1]) : "", ...paragraphs];
         }
       } catch (error) {
         console.warn("Could not expand holiday text from its source page:", error && error.message ? error.message : "unknown error");
@@ -969,12 +996,54 @@ async function callback(env, item, adminId) {
       await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Список устарел. Выбери дату заново.", show_alert: true });
       return;
     }
+    const sourceDetails = await holidaySourceDetails(selected);
+    const preview = sourceDetails || "На календаре есть только краткое описание. Можно открыть первоисточник по ссылке ниже и убедиться, что праздник выбран верно.";
     await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
-      .bind("manual_holiday:" + date, JSON.stringify(selected)).run();
+      .bind("manual_holiday:" + date, JSON.stringify({ ...selected, sourceDetails })).run();
+    await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Открываю подробности праздника." });
+    const dateLabel = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", day: "numeric", month: "long", year: "numeric" })
+      .format(new Date(date + "T12:00:00+03:00"));
+    await tg(env, "sendMessage", {
+      chat_id: adminId,
+      text: "🔎 ПРОВЕРЬ ВЫБОР\n\n📅 " + dateLabel + "\n🎉 " + selected.title + "\n\n" + preview + "\n\nИсточник: " + selected.url + "\n\nПодтвердить именно этот праздник и начать подготовку?",
+      reply_markup: { inline_keyboard: [
+        [{ text: "✅ Да, этот праздник", callback_data: "holidayconfirm:" + date }],
+        [{ text: "↩️ Выбрать другой", callback_data: "holidayback:" + date }],
+        [{ text: "✖️ Отмена", callback_data: "holidaycancel:" + date }]
+      ] }
+    });
+    return;
+  }
+  const holidayConfirm = String(q.data || "").match(/^holidayconfirm:(\d{4}-\d{2}-\d{2})$/);
+  if (holidayConfirm) {
+    const date = holidayConfirm[1];
+    const stored = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = ?").bind("manual_holiday:" + date).first();
+    let selected = null;
+    try { selected = JSON.parse(String(stored && stored.value || "null")); } catch {}
+    if (!selected || !selected.title || !selected.url) {
+      await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Выбор устарел. Выбери праздник заново.", show_alert: true });
+      await showHolidayChoices(env, adminId, date);
+      return;
+    }
     await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("holiday_choices:" + date).run();
-    await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Выбран праздник: " + selected.title.slice(0, 80) });
-    await tg(env, "sendMessage", { chat_id: adminId, text: "✅ Ты выбрал: " + selected.title + "\nГотовлю пост именно об этом празднике." });
+    await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Подтверждено. Запускаю подготовку." });
+    await tg(env, "sendMessage", { chat_id: adminId, text: "✅ Подтвержден праздник: " + selected.title + "\nТеперь готовлю пост строго об этом событии." });
     await queueManualDraft(env, adminId, date);
+    return;
+  }
+  const holidayBack = String(q.data || "").match(/^holidayback:(\d{4}-\d{2}-\d{2})$/);
+  if (holidayBack) {
+    const date = holidayBack[1];
+    const stored = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = ?").bind("holiday_choices:" + date).first();
+    let choices = [];
+    try { choices = JSON.parse(String(stored && stored.value || "[]")); } catch {}
+    if (!Array.isArray(choices) || !choices.length) {
+      await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Список устарел. Загружаю заново." });
+      await showHolidayChoices(env, adminId, date);
+    } else {
+      await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Выбирай другой праздник." });
+      await sendHolidayChoicesFromStored(env, adminId, date, choices);
+    }
     return;
   }
   const holidayCancel = String(q.data || "").match(/^holidaycancel:(\d{4}-\d{2}-\d{2})$/);
