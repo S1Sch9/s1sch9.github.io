@@ -923,6 +923,9 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       const sent = await tg(env, "sendMessage", { chat_id: String(env.TELEGRAM_ADMIN_ID), text: postHtml, parse_mode: "HTML", reply_markup: keyboard, disable_web_page_preview: true });
       await env.DB.prepare("UPDATE daily_holiday_drafts SET message_id = ?, status = 'pending', holiday_title = ?, source_url = ? WHERE date = ?")
         .bind(sent.message_id, chosen.title, chosen.url, date).run();
+      await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+        .bind("text_photo_wait:" + date).run();
+      await tg(env, "sendMessage", { chat_id: String(env.TELEGRAM_ADMIN_ID), text: "📷 Если хочешь добавить фотографию к этому текстовому посту, просто отправь её сюда следующим сообщением. Я прикреплю её к черновику и обновлю предпросмотр. Можно оставить пост только текстовым — кнопки публикации уже доступны.", reply_markup: dailyMenuMarkup() });
       return { ok: true, title: chosen.title, mode: "text" };
     }
 
@@ -1320,10 +1323,29 @@ async function processUpdate(env, item, adminId) {
     return;
   }
   if (msg.photo) {
-    await tg(env, "sendMessage", {
-      chat_id: adminId,
-      text: "📷 Фото получил! Чтобы бесплатно вставить его в карточку с белым фоном, пришли изображение как ФАЙЛ в формате PNG с прозрачностью (скрепка → Файл). Обычное фото с фоном автоматически вырезать без платного сервиса не получится."
-    });
+    const photoDraft = await env.DB.prepare("SELECT date, message_id FROM daily_holiday_drafts WHERE status = 'pending' AND chat_id = ? AND message_id IS NOT NULL ORDER BY created_at DESC LIMIT 1").bind(adminId).first();
+    const waiting = photoDraft && await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = ?").bind("text_photo_wait:" + photoDraft.date).first();
+    if (photoDraft && waiting && waiting.value === "1") {
+      const captionRow = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = ?").bind("caption:" + photoDraft.date).first();
+      const photo = msg.photo[msg.photo.length - 1];
+      if (!captionRow || !captionRow.value || !photo || !photo.file_id) {
+        await tg(env, "sendMessage", { chat_id: adminId, text: "⚠️ Не удалось прикрепить фото. Текстовый черновик остался без изменений." });
+        return;
+      }
+      const keyboard = { inline_keyboard: [
+        [{ text: "✅ Опубликовать сейчас", callback_data: "publish:" + photoDraft.date }],
+        [{ text: "🕒 Выложить позже", callback_data: "schedule:" + photoDraft.date }],
+        [{ text: "📋 Скопировать текст", callback_data: "copy:" + photoDraft.date }],
+        [{ text: "✖️ Отклонить", callback_data: "skip:" + photoDraft.date }]
+      ] };
+      const sent = await tg(env, "sendPhoto", { chat_id: adminId, photo: photo.file_id, caption: captionRow.value, parse_mode: "HTML", reply_markup: keyboard });
+      await env.DB.prepare("UPDATE daily_holiday_drafts SET message_id = ? WHERE date = ? AND status = 'pending'").bind(sent.message_id, photoDraft.date).run();
+      await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("text_photo_wait:" + photoDraft.date).run();
+      try { await tg(env, "editMessageReplyMarkup", { chat_id: adminId, message_id: photoDraft.message_id, reply_markup: { inline_keyboard: [] } }); } catch {}
+      await tg(env, "sendMessage", { chat_id: adminId, text: "✅ Фото прикреплено! Предпросмотр обновлён. Проверь пост — в канал он попадёт только после твоего подтверждения.", reply_markup: dailyMenuMarkup() });
+      return;
+    }
+    await tg(env, "sendMessage", { chat_id: adminId, text: "📷 Фото получил! Чтобы прикрепить его к посту, сначала создай черновик в режиме «Только текст ПКД»." });
     return;
   }
   const incomingText = String(msg.text || "").trim();
