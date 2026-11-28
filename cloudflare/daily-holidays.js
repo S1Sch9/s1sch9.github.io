@@ -863,8 +863,8 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         const first = sentences.slice(0, midpoint).join(" ").trim();
         const second = sentences.slice(midpoint).join(" ").trim();
         body = second
-          ? first + "\\n\\n" + second
-          : first + "\\n\\n" + "Этот праздник помогает обратить внимание на его тему и узнать больше о её значении.";
+          ? first + "\n\n" + second
+          : first + "\n\n" + "Этот праздник помогает обратить внимание на его тему и узнать больше о её значении.";
       }
     }
     if (body.length < 120) {
