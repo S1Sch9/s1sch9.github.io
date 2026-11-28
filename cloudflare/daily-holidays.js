@@ -917,7 +917,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       if (detailResponse.ok) {
         const detailHtml = await detailResponse.text();
         const articleParagraphs = holidayArticleParagraphs(detailHtml);
-        const expanded = [chosen.description, ...articleParagraphs].filter(Boolean).join("\n\n");
+        const expanded = articleParagraphs.filter(Boolean).join("\n\n");
         if (expanded.length > verifiedSourceDetails.length) verifiedSourceDetails = expanded;
       }
     } catch (error) {
