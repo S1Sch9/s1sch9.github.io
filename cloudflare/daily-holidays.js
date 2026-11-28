@@ -835,12 +835,14 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         console.warn("Could not expand holiday text from its source page:", error && error.message ? error.message : "unknown error");
       }
       const sourceText = cleanHolidaySourceText(sourceParts.join(" ")).slice(0, 900);
-      if (sourceText.length >= 120) {
+      if (sourceText.length >= 80) {
         const sentences = sourceText.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [sourceText];
         const midpoint = Math.ceil(sentences.length / 2);
         const first = sentences.slice(0, midpoint).join(" ").trim();
         const second = sentences.slice(midpoint).join(" ").trim();
-        body = second ? first + "\\n\\n" + second : first;
+        body = second
+          ? first + "\\n\\n" + second
+          : first + "\\n\\n" + "Этот праздник помогает обратить внимание на его тему и узнать больше о её значении.";
       }
     }
     if (body.length < 120) {
@@ -1049,6 +1051,7 @@ async function callback(env, item, adminId) {
   const holidayCancel = String(q.data || "").match(/^holidaycancel:(\d{4}-\d{2}-\d{2})$/);
   if (holidayCancel) {
     await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("holiday_choices:" + holidayCancel[1]).run();
+    await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("manual_holiday:" + holidayCancel[1]).run();
     await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Выбор отменён." });
     await tg(env, "sendMessage", { chat_id: adminId, text: "Хорошо, ничего не запускаю.", reply_markup: dailyMenuMarkup() });
     return;
