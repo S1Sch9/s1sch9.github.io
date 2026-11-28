@@ -159,9 +159,11 @@ async function queueManualDraft(env, adminId, date) {
     });
     return { ok: false, reason: "busy" };
   }
+  const modeRow = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = 'manual_draft_mode'").first();
+  const draftMode = String(modeRow && modeRow.value || "image");
   const statusMessage = await tg(env, "sendMessage", {
     chat_id: adminId,
-    text: "⚙️ Бот работает · «Праздник каждый день»\n\n▰▱▱▱▱▱▱▱▱▱ 5%\n📅 Запускаю подготовку черновика на " + formatHolidayDate(date) + "…\n\nЯ буду обновлять это сообщение по мере выполнения. В канал пост попадёт только после твоего нажатия «Опубликовать».",
+    text: "⚙️ Бот работает · «Праздник каждый день»\n\n▰▱▱▱▱▱▱▱▱▱ 5%\n📅 Запускаю " + (draftMode === "text" ? "текстовый " : "") + "черновик на " + formatHolidayDate(date) + "…\n\nЯ буду обновлять это сообщение по мере выполнения. В канал пост попадёт только после твоего нажатия «Опубликовать».",
     reply_markup: dailyMenuMarkup()
   });
   if (statusMessage && statusMessage.message_id) {
@@ -676,7 +678,7 @@ function escapeHtml(value) {
   return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
-async function makeDraft(env, force = false, requestedDate = null, onProgress = null, manualHoliday = null) {
+async function makeDraft(env, force = false, requestedDate = null, onProgress = null, manualHoliday = null, draftMode = "image") {
   if (!env.SOVETTG_BOT_TOKEN || !env.TELEGRAM_ADMIN_ID || !env.AI || !env.DB) {
     return { ok: false, stage: "configuration", error: "Не настроены обязательные параметры Worker." };
   }
@@ -877,6 +879,20 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       escapeHtml("Желаем вам отличного дня! 😊"),
       '👉 <a href="https://s1sch9.github.io/">С1Шк9.Сайт</a> | <a href="https://t.me/dvizhenieschool9">TGK</a> | <a href="https://max.ru/join/R9RTsj6Z4VcAem7B3TH7kAKDHbU3Wkm5WuoYiXOxteI">MAX</a>'
     ].join("\n\n");
+    if (draftMode === "text") {
+      const keyboard = { inline_keyboard: [
+        [{ text: "✅ Опубликовать сейчас", callback_data: "publish:" + date }],
+        [{ text: "🕒 Выложить позже", callback_data: "schedule:" + date }],
+        [{ text: "✖️ Отклонить", callback_data: "skip:" + date }]
+      ] };
+      stage = "telegram-sendMessage";
+      if (onProgress) await onProgress(stage);
+      const sent = await tg(env, "sendMessage", { chat_id: String(env.TELEGRAM_ADMIN_ID), text: postHtml, parse_mode: "HTML", reply_markup: keyboard, disable_web_page_preview: true });
+      await env.DB.prepare("UPDATE daily_holiday_drafts SET message_id = ?, status = 'pending', holiday_title = ?, source_url = ? WHERE date = ?")
+        .bind(sent.message_id, chosen.title, chosen.url, date).run();
+      return { ok: true, title: chosen.title, mode: "text" };
+    }
+
 
     stage = "image-ai";
     if (onProgress) await onProgress(stage);
@@ -966,6 +982,17 @@ async function callback(env, item, adminId) {
     await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("holiday_choices:" + holidayCancel[1]).run();
     await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Выбор отменён." });
     await tg(env, "sendMessage", { chat_id: adminId, text: "Хорошо, ничего не запускаю.", reply_markup: dailyMenuMarkup() });
+    return;
+  }
+  const draftModeChoice = String(q.data || "").match(/^draftmode:(image|text)$/);
+  if (draftModeChoice) {
+    await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES ('manual_draft_mode', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(draftModeChoice[1]).run();
+    await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: draftModeChoice[1] === "text" ? "Текстовый режим ПКД." : "Режим с картинкой." });
+    await tg(env, "sendMessage", { chat_id: adminId, text: "На какую дату подготовить публикацию?", reply_markup: { inline_keyboard: [
+      [{ text: "Сегодня", callback_data: "draft:today" }, { text: "Завтра", callback_data: "draft:tomorrow" }],
+      [{ text: "📅 Указать другую дату", callback_data: "draft:custom" }],
+      [{ text: "↩️ Отмена", callback_data: "draft:cancel" }]
+    ] } });
     return;
   }
   const draftChoice = String(q.data || "").match(/^draft:(today|tomorrow|custom|cancel)$/);
@@ -1293,10 +1320,10 @@ async function processUpdate(env, item, adminId) {
   if (text === "📝 создать черновик") {
     await tg(env, "sendMessage", {
       chat_id: adminId,
-      text: "На какую дату подготовить публикацию?",
+      text: "Выбери формат черновика:",
       reply_markup: {
         inline_keyboard: [
-          [{ text: "Сегодня", callback_data: "draft:today" }, { text: "Завтра", callback_data: "draft:tomorrow" }],
+          [{ text: "🖼️ С картинкой", callback_data: "draftmode:image" }, { text: "✍️ Только текст ПКД", callback_data: "draftmode:text" }],
           [{ text: "📅 Указать другую дату", callback_data: "draft:custom" }],
           [{ text: "↩️ Отмена", callback_data: "draft:cancel" }]
         ]
@@ -1487,7 +1514,8 @@ export async function runDailyHolidayCron(controller, env) {
         "text-ai": { percent: 28, label: "✍️ Выбираю подходящий праздник и пишу текст…" },
         "image-ai": { percent: 52, label: "🎨 Создаю тематическую иллюстрацию…" },
         "template-render": { percent: 78, label: "🖼 Собираю фирменное изображение…" },
-        "telegram-sendPhoto": { percent: 92, label: "📨 Отправляю готовый черновик тебе в Telegram…" }
+        "telegram-sendPhoto": { percent: 92, label: "📨 Отправляю готовый черновик тебе в Telegram…" },
+        "telegram-sendMessage": { percent: 92, label: "📨 Отправляю текстовый черновик тебе в Telegram…" }
       };
       const updateStatus = async (message, percent = null) => {
         if (!statusMessageId) return false;
@@ -1519,9 +1547,9 @@ export async function runDailyHolidayCron(controller, env) {
         result = await makeDraft(env, true, requestedDate, async stage => {
           const step = progressText[stage] || { percent: 15, label: "⏳ Выполняю следующий этап…" };
           await updateStatus(step.label, step.percent);
-        }, manualHoliday);
+        }, manualHoliday, draftMode);
         const message = result && result.ok
-          ? "✅ Черновик готов и отправлен выше. Проверь текст и картинку — в канал он попадёт только после нажатия «Опубликовать»."
+          ? "✅ Черновик готов и отправлен выше. Проверь публикацию — в канал она попадёт только после нажатия «Опубликовать»."
           : result && result.stage === "already-processed"
             ? "ℹ️ Черновик на выбранную дату уже обработан. Повторная отправка не выполнялась."
             : "⚠️ Не удалось подготовить черновик" + (result && result.stage ? " на этапе «" + result.stage + "»" : "") + ": " + String(result && result.error || "неизвестная ошибка").slice(0, 220) + "\nВ канал ничего не публиковалось.";
