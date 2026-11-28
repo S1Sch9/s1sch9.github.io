@@ -1544,6 +1544,8 @@ export async function runDailyHolidayCron(controller, env) {
         const chosenRow = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = ?").bind("manual_holiday:" + requestedDate).first();
         let manualHoliday = null;
         try { manualHoliday = JSON.parse(String(chosenRow && chosenRow.value || "null")); } catch {}
+        const modeRow = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = 'manual_draft_mode'").first();
+        const draftMode = String(modeRow && modeRow.value || "image");
         result = await makeDraft(env, true, requestedDate, async stage => {
           const step = progressText[stage] || { percent: 15, label: "⏳ Выполняю следующий этап…" };
           await updateStatus(step.label, step.percent);
@@ -1563,6 +1565,7 @@ export async function runDailyHolidayCron(controller, env) {
         await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_requested' AND value = ?").bind(processingValue).run();
         await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_status_message_id'").run();
         await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("manual_holiday:" + requestedDate).run();
+        await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_mode'").run();
       }
     }
   }
