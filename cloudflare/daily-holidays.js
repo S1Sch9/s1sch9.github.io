@@ -197,7 +197,7 @@ export function holidayArticleParagraphs(html) {
 
 export function isQualityHolidayPostBody(value) {
   const body = cleanHolidayPostBody(value);
-  const paragraphs = body.split(/\n{2,}/).filter(Boolean);
+  const paragraphs = body.split(/\n+/).map(value => value.trim()).filter(Boolean);
   if (paragraphs.length !== 3 || body.length < 520 || body.length > 1100) return false;
   const banned = /\.\.\.а также еще|адрес страницы|именины|день работника|по лицензии|фото:|calend\.ru|cookie|регистрация|подписывайтесь|\/?holidays?\//i;
   if (banned.test(body)) return false;
@@ -398,7 +398,7 @@ export function cleanHolidayPostBody(value) {
     .replace(/&#39;|&apos;/gi, "'").replace(/&mdash;/gi, "—").replace(/&ndash;/gi, "–")
     .replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").trim();
   const seen = new Set();
-  const paragraphs = raw.split(/\n{2,}/).map(paragraph => {
+  const paragraphs = raw.split(/\n+/).map(paragraph => {
     const sentences = paragraph.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [paragraph];
     const unique = [];
     for (const sentence of sentences) {
