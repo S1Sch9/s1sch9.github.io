@@ -10,12 +10,7 @@
   "theme_color": "#3d000d",
   "icons": [
     {
-      "src": "apple-touch-icon.png?v=20261130-holiday",
-      "sizes": "180x180",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
+      {
       "src": "official-logo.svg?v=20261130-holiday",
       "sizes": "any",
       "type": "image/svg+xml",
