@@ -10,7 +10,6 @@
   "theme_color": "#3d000d",
   "icons": [
     {
-      {
       "src": "official-logo.svg?v=20261130-season2",
       "sizes": "any",
       "type": "image/svg+xml",
