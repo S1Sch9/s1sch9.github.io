@@ -140,10 +140,31 @@ html[data-s1-game-theme="dark"] .top-bar .field-caption{color:#d2b9c1}
 html[data-s1-game-theme="dark"] .canvas-wrapper{background:linear-gradient(155deg,#64243B 0%,#42182C 42%,#281321 72%,#160D14 100%);border-color:rgba(240,200,105,.2);box-shadow:0 14px 34px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.08)}
 </style>
 <meta name="referrer" content="no-referrer">
+<style id="s1-game-winter-snow">
+html[data-s1-game-season="winter"] .app-container{
+ isolation:isolate;
+ background:
+  radial-gradient(ellipse at 8% 8%,rgba(190,218,233,.24),transparent 30%),
+  radial-gradient(ellipse at 92% 78%,rgba(190,218,233,.18),transparent 34%),
+  var(--bg)!important;
+}
+html[data-s1-game-season="winter"] .screen{z-index:1}
+.s1-game-snow{display:none;position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:strict}
+html[data-s1-game-season="winter"] .s1-game-snow{display:block}
+.s1-game-snowflake{position:absolute;top:-12px;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.96) 0 25%,rgba(220,239,250,.35) 45%,transparent 72%);opacity:var(--alpha);animation:s1GameSnowFall var(--duration) linear var(--delay) infinite;filter:drop-shadow(0 0 2px rgba(173,209,229,.5))}
+.s1-game-snowflake:before,.s1-game-snowflake:after{content:"";position:absolute;left:50%;top:50%;height:100%;width:1px;background:rgba(255,255,255,.85);transform:translate(-50%,-50%) rotate(45deg)}
+.s1-game-snowflake:after{transform:translate(-50%,-50%) rotate(-45deg)}
+@keyframes s1GameSnowFall{0%{transform:translate3d(0,-2vh,0) rotate(0)}50%{transform:translate3d(var(--drift),48vh,0) rotate(150deg)}100%{transform:translate3d(calc(var(--drift)*-.5),104vh,0) rotate(300deg)}}
+html[data-s1-game-season="winter"] .logo-container{border-color:rgba(211,232,243,.8);box-shadow:0 10px 26px rgba(61,0,13,.2),0 0 0 3px rgba(213,233,244,.12),inset 0 1px rgba(255,255,255,.2)}
+html[data-s1-game-season="winter"] .logo-container:before{content:"❄  ✧  ❄";position:absolute;top:-13px;right:13px;color:#c4dce9;font-size:12px;letter-spacing:5px;text-shadow:0 1px 5px rgba(137,176,197,.25);pointer-events:none}
+html[data-s1-game-theme="dark"][data-s1-game-season="winter"] .app-container{background:radial-gradient(ellipse at 8% 8%,rgba(127,166,190,.13),transparent 32%),radial-gradient(ellipse at 92% 78%,rgba(127,166,190,.1),transparent 34%),var(--bg)!important}
+@media(prefers-reduced-motion:reduce){.s1-game-snowflake{animation:none!important;display:none!important}}
+</style>
 </head>
 <body>
 
 <div class="app-container">
+    <div class="s1-game-snow" aria-hidden="true"></div>
 
     <div id="menu-screen" class="screen active">
         <div class="logo-container" aria-label="Символика школы и Движения Первых">
@@ -828,6 +849,35 @@ html[data-s1-game-theme="dark"] .canvas-wrapper{background:linear-gradient(155de
         }
         gameOverScreen.style.display = 'flex';
     }
+</script>
+<script id="s1-game-winter-theme">
+(function(){
+ const root=document.documentElement;
+ const layer=document.querySelector(".s1-game-snow");
+ function setSeason(value){
+  const winter=value==="winter";
+  root.dataset.s1GameSeason=winter?"winter":"base";
+  if(!winter||!layer)return;
+  if(layer.childElementCount)return;
+  for(let i=0;i<20;i++){
+   const flake=document.createElement("span");
+   flake.className="s1-game-snowflake";
+   flake.style.setProperty("--x",((i*43+11)%100)+"%");
+   flake.style.setProperty("--size",(i%4===0?2.5:4+(i%3)*1.3)+"px");
+   flake.style.setProperty("--alpha",(.28+(i%5)*.09).toFixed(2));
+   flake.style.setProperty("--duration",(7+(i*5)%7)+"s");
+   flake.style.setProperty("--delay",(-((i*7)%23))+"s");
+   flake.style.setProperty("--drift",(((i*17)%35)-17)+"px");
+   layer.appendChild(flake);
+  }
+ }
+ window.addEventListener("message",event=>{
+  if(event.data&&event.data.type==="s1-season")setSeason(event.data.season);
+ });
+ fetch("https://still-frog-ce4c.school9ideasandsuggestions.workers.dev/api/site-theme",{cache:"no-store"})
+  .then(r=>r.ok?r.json():null).then(data=>setSeason(data&&data.theme==="winter"?"winter":"base"))
+  .catch(()=>setSeason("base"));
+})();
 </script>
 <!-- Tower of Firsts: isometric XYZ build -->
 <style id="s1-game-disable-longpress">
