@@ -5499,6 +5499,7 @@ html[data-s1-theme="dark"] #pn:has(.team-profile) .team-profile-hero{
   const flake=document.createElement("i");
   flake.className="s1-light-snowflake";
   flake.style.setProperty("--x",((i*47+13)%100)+"%");
+  flake.style.setProperty("--y",((i*29+3)%100)+"%");
   flake.style.setProperty("--size",(i%4===0?2.5:3.2+(i%3)*.65)+"px");
   flake.style.setProperty("--opacity",(.42+(i%4)*.1).toFixed(2));
   flake.style.setProperty("--duration",(14+(i*7)%9)+"s");
@@ -6174,6 +6175,32 @@ html[data-s1-theme="dark"][data-s1-season="winter"] .sh .pn.more-panel .more-men
 html[data-s1-season="winter"] .sh .pn.more-panel .more-menu-item i:after{
  content:none!important;
  display:none!important;
+}
+</style>
+
+
+<style id="s1-cross-device-layout-guard-20261201">
+/* Снег привязан к документу: при прокрутке уходит вместе с содержимым,
+   не перекрывает шапку, нижнюю навигацию, загрузчик и открытые окна. */
+.s1-light-snow{
+  position:absolute!important;
+  inset:0!important;
+  z-index:3!important;
+  overflow:hidden!important;
+  pointer-events:none!important;
+  contain:layout paint!important;
+}
+.s1-light-snowflake{top:var(--y,-8px)!important}
+
+/* На широких экранах inset растягивает панели до краёв viewport,
+   не включая ширину вертикального скроллбара, как это делает 100vw. */
+#sh.sh{width:auto!important}
+#sh.sh .pn.more-panel,
+#sh.sh .pn.s1-settings-panel.more-panel{width:auto!important}
+
+/* Фоновый снежный узор тоже движется вместе со страницей. */
+html[data-s1-season="winter"] body:before{
+  position:absolute!important;
 }
 </style>
 
