@@ -2730,7 +2730,7 @@ const C = {
   appealsApi: "https://still-frog-ce4c.school9ideasandsuggestions.workers.dev/api/appeals",
   tg: "https://t.me/dvizhenieschool9",
   max: "https://max.ru/join/R9RTsj6Z4VcAem7B3TH7kAKDHbU3Wkm5WuoYiXOxteI",
-  game: "game.html?v=20261116-camera-focus-v2",
+  game: "game.html?v=20261201-winter-unified-fix",
   newsCsv: "",
   teamCsv: "",
   logo: "official-logo.svg?v=20261201-original"
@@ -3514,7 +3514,7 @@ $("#form").addEventListener("submit", async e => {
   }
 });
 function closeGame(){ $("#gm").classList.remove("on"); $("#gf").src = "about:blank"; }
-$("#play").onclick = () => { if (!C.game) return alert("Игра скоро появится"); $("#gf").src = C.game; $("#gm").classList.add("on"); };
+$("#play").onclick = () => { if (!C.game) return alert("Игра скоро появится"); const frame=$("#gf"), modal=$("#gm"); modal.classList.add("on"); frame.src = new URL(C.game, document.baseURI).href; };
 const shareSite = () => { const u = location.href.split("#")[0];
   navigator.share ? navigator.share({title: document.title, url: u}).catch(() => {}) : navigator.clipboard?.writeText(u).then(() => alert("Ссылка скопирована")); };
 $("#share").onclick = shareSite;
@@ -6051,4 +6051,30 @@ html[data-s1-theme="dark"] .site-search-trigger{
 .s1-light-snowflake{position:absolute;top:-8px;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:#fff;opacity:var(--opacity);box-shadow:0 1px 3px rgba(48,35,40,.28),0 0 5px rgba(255,255,255,.55);will-change:transform;animation:s1LightSnowFall var(--duration) linear var(--delay) infinite}
 @keyframes s1LightSnowFall{from{transform:translate3d(0,-2vh,0)}to{transform:translate3d(var(--drift),105vh,0)}}
 @media(prefers-reduced-motion:reduce){.s1-light-snow{display:none!important}}
+</style>
+
+<style id="s1-winter-unified-settings-polish">
+html[data-s1-season="winter"] .sh .pn.more-panel,html[data-s1-season="winter"] .sh .pn.s1-settings-panel{background:radial-gradient(ellipse at 100% 0%,rgba(240,200,105,.12),transparent 34%),radial-gradient(ellipse at 0% 100%,rgba(161,0,31,.055),transparent 32%),linear-gradient(180deg,#fff 0%,#fffdfd 100%)!important}
+html[data-s1-season="winter"] .sh .pn.more-panel:before,html[data-s1-season="winter"] .sh .pn.more-panel:after{display:none!important;content:none!important;animation:none!important}
+.sh .pn.s1-settings-panel{border-top:2px solid rgba(161,0,31,.12)!important;border-radius:25px 25px 0 0!important;box-shadow:0 -12px 40px rgba(61,0,13,.12)!important}
+.sh .pn.s1-settings-panel .s1-settings-heading{padding-bottom:17px!important;border-bottom:1px solid #f0e2e5!important}
+.sh .pn.s1-settings-panel .s1-settings-heading-copy>span{color:#a1001f!important;letter-spacing:1.2px!important}
+.sh .pn.s1-settings-panel .s1-settings-heading-copy h3{color:#3d000d!important;font-size:28px!important;letter-spacing:-.8px!important}
+.sh .pn.s1-settings-panel .s1-settings-heading-copy p,.sh .pn.s1-settings-panel .s1-setting-title small,.sh .pn.s1-settings-panel .s1-switch-copy small{color:#8a747b!important}
+.sh .pn.s1-settings-panel .s1-setting-group{margin-bottom:20px!important}
+.sh .pn.s1-settings-panel .s1-setting-title b,.sh .pn.s1-settings-panel .s1-switch-copy b{color:#3d000d!important}
+.sh .pn.s1-settings-panel .s1-switch-row{min-height:72px!important;padding:13px 14px!important;border:1px solid #f0e1e4!important;border-radius:17px!important;background:linear-gradient(145deg,#fff 0%,#fffafb 100%)!important;box-shadow:0 5px 16px rgba(61,0,13,.045)!important}
+.sh .pn.s1-settings-panel .s1-switch-symbol{background:linear-gradient(145deg,#fff0f2,#f8e4e8)!important;color:#a1001f!important;border:1px solid #f2dce1!important;border-radius:13px!important}
+.sh .pn.s1-settings-panel .s1-switch{background:#d9cbd0!important}.sh .pn.s1-settings-panel .s1-switch.is-on{background:#a1001f!important}
+.sh .pn.s1-settings-panel .s1-text-size-options{display:grid!important;grid-template-columns:1fr 1fr!important;gap:9px!important}
+.sh .pn.s1-settings-panel .s1-text-size-options button{min-height:44px!important;padding:10px 12px!important;border:1px solid #efdee2!important;border-radius:13px!important;background:#fff!important;color:#684c55!important;font:700 13px Onest,system-ui,sans-serif!important;box-shadow:0 3px 10px rgba(61,0,13,.035)!important}
+.sh .pn.s1-settings-panel .s1-text-size-options button.is-selected{border-color:#a1001f!important;background:#fff3f5!important;color:#8e0020!important;box-shadow:inset 0 0 0 1px rgba(161,0,31,.12)!important}
+.sh .pn.s1-settings-panel .s1-reset-button{color:#9b1734!important;font-weight:800!important;padding:9px 0!important}
+html[data-s1-theme="dark"] .sh .pn.s1-settings-panel{background:radial-gradient(ellipse at 100% 0%,rgba(240,200,105,.08),transparent 34%),#1e171d!important;border-top-color:rgba(240,200,105,.2)!important}
+html[data-s1-theme="dark"] .sh .pn.s1-settings-panel .s1-settings-heading{border-color:#44333c!important}
+html[data-s1-theme="dark"] .sh .pn.s1-settings-panel .s1-settings-heading-copy h3,html[data-s1-theme="dark"] .sh .pn.s1-settings-panel .s1-setting-title b,html[data-s1-theme="dark"] .sh .pn.s1-settings-panel .s1-switch-copy b{color:#f7edf1!important}
+html[data-s1-theme="dark"] .sh .pn.s1-settings-panel .s1-settings-heading-copy p,html[data-s1-theme="dark"] .sh .pn.s1-settings-panel .s1-setting-title small,html[data-s1-theme="dark"] .sh .pn.s1-settings-panel .s1-switch-copy small{color:#c6b6bd!important}
+html[data-s1-theme="dark"] .sh .pn.s1-settings-panel .s1-switch-row{background:linear-gradient(145deg,#2b2027,#241a21)!important;border-color:#493640!important}
+html[data-s1-theme="dark"] .sh .pn.s1-settings-panel .s1-text-size-options button{background:#2a2027!important;border-color:#493640!important;color:#e8dbe0!important}
+html[data-s1-theme="dark"] .sh .pn.s1-settings-panel .s1-text-size-options button.is-selected{background:#43232e!important;border-color:#c45a75!important;color:#ffe4ea!important}
 </style>
