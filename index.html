@@ -2344,26 +2344,18 @@ html[data-s1-season="winter"] nav#bottomNav{
 </style>
 
 <style id="s1-winter-snow-motion-2026">
-/* Небольшие снежинки поверх страницы — только визуальный слой, не перехватывает касания. */
+/* Тихий снег: маленькие мягкие хлопья вместо крупных символов. */
 html[data-s1-season="winter"] .s1-winter-snow{position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none}
-.s1-winter-snowflake{position:absolute;top:-28px;left:var(--x);color:#fff;font-size:var(--size);line-height:1;opacity:var(--alpha);text-shadow:0 1px 5px rgba(111,157,184,.32);animation:s1SnowDrift var(--duration) linear var(--delay) infinite;will-change:transform}
-@keyframes s1SnowDrift{
- 0%{transform:translate3d(0,-5vh,0) rotate(0deg)}
- 50%{transform:translate3d(var(--drift),48vh,0) rotate(150deg)}
- 100%{transform:translate3d(calc(var(--drift) * -.45),110vh,0) rotate(310deg)}
-}
-/* Нить гирлянды чуть откликается на прокрутку и плавно успокаивается. */
-@keyframes s1GarlandGentleSway{
- 0%,100%{transform:rotate(calc(-.22deg + var(--scroll-sway,0deg))) translateY(0)}
- 50%{transform:rotate(calc(.28deg + var(--scroll-sway,0deg))) translateY(1px)}
-}
-html[data-s1-season="winter"] .winter-garland{--scroll-sway:0deg}
-/* Маленькие снежные шапочки только на нескольких главных действиях. */
-.s1-winter-snow-cap{display:none!important;position:absolute!important;z-index:4!important;top:-2px!important;left:12px!important;display:block!important;width:48px!important;height:10px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:8px 8px 5px 5px!important;background:radial-gradient(ellipse at 18% 100%,#fff 0 46%,transparent 49%),radial-gradient(ellipse at 53% 100%,#f8fdff 0 52%,transparent 55%),radial-gradient(ellipse at 86% 100%,#fff 0 44%,transparent 47%)!important;box-shadow:0 2px 3px rgba(113,153,174,.14)!important;pointer-events:none!important}
+.s1-winter-snowflake{position:absolute;top:-12px;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 0 5px rgba(173,211,232,.55);opacity:var(--alpha);animation:s1SnowDrift var(--duration) linear var(--delay) infinite;will-change:transform}
+@keyframes s1SnowDrift{0%{transform:translate3d(0,-3vh,0)}50%{transform:translate3d(var(--drift),48vh,0)}100%{transform:translate3d(calc(var(--drift) * -.5),106vh,0)}}
+/* Отдельная HTML-обёртка даёт надёжное покачивание гирлянды на iOS. */
+html[data-s1-season="winter"] .winter-garland-sway{position:absolute;left:0;top:calc(100% - 1px);width:100%;height:56px;z-index:4;pointer-events:none;transform-origin:50% 0;transform:rotate(0deg);transition:transform .42s cubic-bezier(.2,.72,.28,1)}
+html[data-s1-season="winter"] .winter-garland-sway .winter-garland{position:relative!important;left:auto!important;top:auto!important;width:100%;height:100%;display:block!important;transform:none!important;animation:none!important}
+@media(max-width:600px){html[data-s1-season="winter"] .winter-garland-sway{height:52px}}
+/* Снежная кромка остаётся только на выбранных главных кнопках. */
+.s1-winter-snow-cap{display:none!important;position:absolute!important;z-index:4!important;top:-2px!important;left:12px!important;width:48px!important;height:10px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:8px 8px 5px 5px!important;background:radial-gradient(ellipse at 18% 100%,#fff 0 46%,transparent 49%),radial-gradient(ellipse at 53% 100%,#f8fdff 0 52%,transparent 55%),radial-gradient(ellipse at 86% 100%,#fff 0 44%,transparent 47%)!important;box-shadow:0 2px 3px rgba(113,153,174,.14)!important;pointer-events:none!important}
 html[data-s1-season="winter"] .s1-winter-snow-cap{display:block!important}
-html[data-s1-season="winter"] .home-appeal,
-html[data-s1-season="winter"] .home-shortcut,
-html[data-s1-season="winter"] .game .btn{position:relative}
+html[data-s1-season="winter"] .home-appeal,html[data-s1-season="winter"] .home-shortcut,html[data-s1-season="winter"] .game .btn{position:relative}
 @media(prefers-reduced-motion:reduce){.s1-winter-snowflake{animation:none!important;display:none!important}}
 </style>
 
@@ -2414,7 +2406,7 @@ html[data-s1-season="winter"] .game .btn{position:relative}
     <path class="s1-ribbon-glint" d="M520 1010 C650 790 790 690 930 755 S1130 910 1360 635" />
   </g>
 </svg>
-<div class="bar"><img class="brand-logo" src="IMG_5047.jpeg?v=20261202-winter" alt="Логотип Совета Первых школы №9"><div class="brand-name"><strong>СОВЕТ ПЕРВЫХ ШКОЛЫ ДЕВЯТЬ</strong></div><button class="site-search-trigger" id="siteSearchTrigger" type="button" aria-label="Поиск по сайту" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path></svg></button><button class="site-settings-trigger" id="siteSettingsTrigger" type="button" aria-label="Открыть настройки" title="Настройки" onclick="openSiteSettings()"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12.22 2h-.44a2 2 0 0 0-1.99 1.72l-.11.82a2 2 0 0 1-1 1.73l-.7.4a2 2 0 0 1-1.99.01l-.7-.4a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.7.4a2 2 0 0 1 1 1.73v.8a2 2 0 0 1-1 1.73l-.7.4a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.7-.4a2 2 0 0 1 1.99.01l.7.4a2 2 0 0 1 1 1.73l.11.82A2 2 0 0 0 11.78 22h.44a2 2 0 0 0 1.99-1.72l.11-.82a2 2 0 0 1 1-1.73l.7-.4a2 2 0 0 1 1.99-.01l.7.4a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.7-.4a2 2 0 0 1-1-1.73v-.8a2 2 0 0 1 1-1.73l.7-.4a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.7.4a2 2 0 0 1-1.99-.01l-.7-.4a2 2 0 0 1-1-1.73l-.11-.82A2 2 0 0 0 12.22 2Z"/><circle cx="12" cy="12" r="3"/></svg></button><svg class="winter-garland" id="winterGarland" aria-hidden="true" focusable="false" viewBox="0 0 1200 90" preserveAspectRatio="none">
+<div class="bar"><img class="brand-logo" src="IMG_5047.jpeg?v=20261202-winter" alt="Логотип Совета Первых школы №9"><div class="brand-name"><strong>СОВЕТ ПЕРВЫХ ШКОЛЫ ДЕВЯТЬ</strong></div><button class="site-search-trigger" id="siteSearchTrigger" type="button" aria-label="Поиск по сайту" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path></svg></button><button class="site-settings-trigger" id="siteSettingsTrigger" type="button" aria-label="Открыть настройки" title="Настройки" onclick="openSiteSettings()"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12.22 2h-.44a2 2 0 0 0-1.99 1.72l-.11.82a2 2 0 0 1-1 1.73l-.7.4a2 2 0 0 1-1.99.01l-.7-.4a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.7.4a2 2 0 0 1 1 1.73v.8a2 2 0 0 1-1 1.73l-.7.4a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.7-.4a2 2 0 0 1 1.99.01l.7.4a2 2 0 0 1 1 1.73l.11.82A2 2 0 0 0 11.78 22h.44a2 2 0 0 0 1.99-1.72l.11-.82a2 2 0 0 1 1-1.73l.7-.4a2 2 0 0 1 1.99-.01l.7.4a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.7-.4a2 2 0 0 1-1-1.73v-.8a2 2 0 0 1 1-1.73l.7-.4a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.7.4a2 2 0 0 1-1.99-.01l-.7-.4a2 2 0 0 1-1-1.73l-.11-.82A2 2 0 0 0 12.22 2Z"/><circle cx="12" cy="12" r="3"/></svg></button><div class="winter-garland-sway" id="winterGarland"><svg class="winter-garland" aria-hidden="true" focusable="false" viewBox="0 0 1200 90" preserveAspectRatio="none">
  <defs>
   <filter id="winterGlow" x="-250%" y="-250%" width="600%" height="600%">
    <feGaussianBlur stdDeviation="3.2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
@@ -2426,7 +2418,7 @@ html[data-s1-season="winter"] .game .btn{position:relative}
  <path class="wire-highlight" id="winterWireHighlight" d="M0 8 Q600 56 1200 8"/>
  <g id="winterSockets"><circle class="socket" cx="100" cy="20.0" r="3.1"/><circle class="socket" cx="220" cy="27.5" r="3.1"/><circle class="socket" cx="340" cy="33.5" r="3.1"/><circle class="socket" cx="460" cy="37.5" r="3.1"/><circle class="socket" cx="580" cy="39.5" r="3.1"/><circle class="socket" cx="700" cy="39.5" r="3.1"/><circle class="socket" cx="820" cy="37.5" r="3.1"/><circle class="socket" cx="940" cy="33.5" r="3.1"/><circle class="socket" cx="1060" cy="27.5" r="3.1"/><circle class="socket" cx="1160" cy="20.5" r="3.1"/></g><g id="winterBulbs"><circle class="bulb red" cx="100" cy="28.5" r="6.6"/><circle class="glass" cx="98" cy="26.3" r="2.1"/><circle class="bulb gold" cx="220" cy="36.0" r="6.6"/><circle class="glass" cx="218" cy="33.8" r="2.1"/><circle class="bulb green" cx="340" cy="42.0" r="6.6"/><circle class="glass" cx="338" cy="39.8" r="2.1"/><circle class="bulb blue" cx="460" cy="46.0" r="6.6"/><circle class="glass" cx="458" cy="43.8" r="2.1"/><circle class="bulb gold" cx="580" cy="48.0" r="6.6"/><circle class="glass" cx="578" cy="45.8" r="2.1"/><circle class="bulb red" cx="700" cy="48.0" r="6.6"/><circle class="glass" cx="698" cy="45.8" r="2.1"/><circle class="bulb blue" cx="820" cy="46.0" r="6.6"/><circle class="glass" cx="818" cy="43.8" r="2.1"/><circle class="bulb green" cx="940" cy="42.0" r="6.6"/><circle class="glass" cx="938" cy="39.8" r="2.1"/><circle class="bulb gold" cx="1060" cy="36.0" r="6.6"/><circle class="glass" cx="1058" cy="33.8" r="2.1"/><circle class="bulb red" cx="1160" cy="29.0" r="6.6"/><circle class="glass" cx="1158" cy="26.8" r="2.1"/></g>
  <g class="winter-tinsel" aria-hidden="true"><path d="M0 13 Q140 58 270 15 T540 15 T810 15 T1080 15 T1200 12" fill="none" stroke="#d8c28c" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="2 7"/></g>
-</svg></div>
+</svg></div></div>
 <div class="site-search-panel" id="siteSearchPanel" hidden><div class="site-search-head"><label for="siteSearchInput">Поиск по всему сайту</label><button type="button" id="siteSearchClose" aria-label="Закрыть поиск">×</button></div><input id="siteSearchInput" type="search" placeholder="Новости, мероприятия, люди, ссылки…" autocomplete="off"><div id="siteSearchResults" class="site-search-results"><p class="note">Начни вводить запрос — найдём нужное.</p></div><button type="button" id="siteInstallHelp" class="site-install-help">Как добавить сайт на экран телефона</button></div>
 <div id="siteToast" class="site-toast" role="status" aria-live="polite"></div>
 <div id="connectionStatus" class="connection-status" role="status" aria-live="polite" hidden></div>
@@ -5315,17 +5307,15 @@ html[data-s1-theme="dark"] #pn:has(.team-profile) .team-profile-hero{
   const snow=document.createElement("div");
   snow.className="s1-winter-snow";
   snow.setAttribute("aria-hidden","true");
-  const flakes=["❄","❅","✧","❆","❄","·"];
-  for(let i=0;i<24;i++){
+  for(let i=0;i<16;i++){
    const f=document.createElement("span");
    f.className="s1-winter-snowflake";
-   f.textContent=flakes[i%flakes.length];
-   f.style.setProperty("--x",((i*41+7)%100)+"%");
-   f.style.setProperty("--size",(8+(i*7)%8)+"px");
-   f.style.setProperty("--alpha",(.28+((i*13)%38)/100).toFixed(2));
-   f.style.setProperty("--duration",(15+(i*11)%13)+"s");
-   f.style.setProperty("--delay",(-((i*7)%25))+"s");
-   f.style.setProperty("--drift",(((i*17)%65)-32)+"px");
+   f.style.setProperty("--x",((i*37+9)%100)+"%");
+   f.style.setProperty("--size",(2+(i*5)%3)+"px");
+   f.style.setProperty("--alpha",(.24+((i*11)%34)/100).toFixed(2));
+   f.style.setProperty("--duration",(19+(i*7)%14)+"s");
+   f.style.setProperty("--delay",(-((i*9)%28))+"s");
+   f.style.setProperty("--drift",(((i*13)%45)-22)+"px");
    snow.appendChild(f);
   }
   document.body.appendChild(snow);
@@ -5341,10 +5331,11 @@ html[data-s1-theme="dark"] #pn:has(.team-profile) .team-profile-hero{
    let lastY=window.scrollY||0,resetTimer=0;
    window.addEventListener("scroll",function(){
     const y=window.scrollY||0,delta=y-lastY;lastY=y;
-    const sway=Math.max(-.55,Math.min(.55,delta*.018));
-    garland.style.setProperty("--scroll-sway",sway.toFixed(2)+"deg");
+    if(Math.abs(delta)<.5)return;
+    const angle=Math.max(-1.15,Math.min(1.15,delta*.045));
+    garland.style.transform="rotate("+angle.toFixed(2)+"deg)";
     clearTimeout(resetTimer);
-    resetTimer=setTimeout(()=>garland.style.setProperty("--scroll-sway","0deg"),150);
+    resetTimer=setTimeout(()=>{garland.style.transform="rotate(0deg)"},230);
    },{passive:true});
   }
   const syncSeason=()=>{snow.style.display=root.dataset.s1Season==="winter"?"block":"none"};
