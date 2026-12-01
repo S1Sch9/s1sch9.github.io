@@ -1,4 +1,4 @@
-const CACHE_NAME = "s1sch9-shell-v18-comments-context";
+const CACHE_NAME = "s1sch9-shell-v19-section-animations";
 const APP_SHELL = [
   "./",
   "./index.html",
