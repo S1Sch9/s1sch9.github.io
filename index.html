@@ -6207,5 +6207,12 @@ html[data-s1-season="winter"] .sh .pn.more-panel .more-menu-item i:after{
 
 
 
+
+<style id="s1-comments-panel-background-fix">
+/* Фон панели обсуждения всегда соответствует оболочке комментариев, независимо от того, откуда открыли комментарии. */
+#sh.sh .pn.news-comments-panel{background:#fff!important;color:var(--ink)!important}
+html[data-s1-theme="dark"] #sh.sh .pn.news-comments-panel{background:#1c191e!important;color:var(--s1-text)!important}
+html[data-s1-season="winter"][data-s1-theme="light"] #sh.sh .pn.news-comments-panel{background:radial-gradient(ellipse at 100% 0%,rgba(240,200,105,.09),transparent 34%),radial-gradient(ellipse at 0% 100%,rgba(161,0,31,.045),transparent 32%),#fffdfd!important}
+</style>
 </body>
 </html>
