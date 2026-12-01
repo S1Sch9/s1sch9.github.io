@@ -222,8 +222,10 @@ assert.ok(daily.includes('caption: shortCaption, parse_mode: "HTML", reply_marku
 assert.ok(daily.includes("const bodyBudget = 1000 - fixedCaptionLength"));
 assert.ok(daily.includes("if (isQualityHolidayPostBody(candidate) && candidate.length <= bodyBudget) compactBody = candidate"));
 assert.ok(daily.includes("Never clip a sentence or paragraph"));
-assert.ok(daily.includes('media: { type: "photo", media: photo.file_id, caption: captionRow.value, parse_mode: "HTML" }'));
-assert.ok(daily.includes('await tg(env, "editMessageMedia", {'));
+assert.ok(daily.includes('photo: photo.file_id,'));
+assert.ok(daily.includes('caption: captionRow.value,'));
+assert.ok(daily.includes('await tg(env, "sendPhoto", {'));
+assert.ok(daily.includes('await tg(env, "deleteMessage", { chat_id: adminId, message_id: photoDraft.message_id }'));
 assert.ok(daily.includes('await tg(env, "copyMessage", { chat_id: CHANNEL, from_chat_id: adminId, message_id: fullTextMessageId })'));
 assert.ok(daily.includes('await tg(env, "copyMessage", { chat_id: CHANNEL, from_chat_id: String(draft.chat_id), message_id: fullTextMessageId })'));
 assert.ok(daily.includes("text: postHtml, parse_mode: \"HTML\", disable_web_page_preview: true"));
