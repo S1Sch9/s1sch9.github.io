@@ -6179,30 +6179,7 @@ html[data-s1-season="winter"] .sh .pn.more-panel .more-menu-item i:after{
 </style>
 
 
-<style id="s1-cross-device-layout-guard-20261201">
-/* Снег привязан к документу: при прокрутке уходит вместе с содержимым,
-   не перекрывает шапку, нижнюю навигацию, загрузчик и открытые окна. */
-.s1-light-snow{
-  position:absolute!important;
-  inset:0!important;
-  z-index:3!important;
-  overflow:hidden!important;
-  pointer-events:none!important;
-  contain:layout paint!important;
-}
-.s1-light-snowflake{top:var(--y,-8px)!important}
 
-/* На широких экранах inset растягивает панели до краёв viewport,
-   не включая ширину вертикального скроллбара, как это делает 100vw. */
-#sh.sh{width:auto!important}
-#sh.sh .pn.more-panel,
-#sh.sh .pn.s1-settings-panel.more-panel{width:auto!important}
-
-/* Фоновый снежный узор тоже движется вместе со страницей. */
-html[data-s1-season="winter"] body:before{
-  position:absolute!important;
-}
-</style>
 
 </body>
 </html>
