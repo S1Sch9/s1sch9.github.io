@@ -10,9 +10,15 @@
   "theme_color": "#3d000d",
   "icons": [
     {
-      "src": "IMG_5047.jpeg?v=20261202-winter",
+      "src": "official-logo.svg?v=20261201-original",
       "sizes": "any",
-      "type": "image/jpeg",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "apple-touch-icon.png?v=20261201-original",
+      "sizes": "any",
+      "type": "image/png",
       "purpose": "any"
     }
   ],
@@ -20,4 +26,4 @@
     "education",
     "social"
   ]
-}
+}\n
