@@ -1,8 +1,8 @@
-const CACHE_NAME = "s1sch9-shell-v8-winter";
+const CACHE_NAME = "s1sch9-shell-v9-seasonal-icons";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./manifest.json",
+  "./manifest.json",\n  "./manifest-winter.json",\n  "./IMG_5047.jpeg",
   "./official-logo.svg",
   "./apple-touch-icon.png",
   "./favicon.png"
