@@ -6,7 +6,9 @@
 <link rel="preload" as="image" href="IMG_5047.jpeg?v=20261202-winter" fetchpriority="high">
 <meta name="theme-color" content="#3d000d">
 <style id="s1-season-first-paint-gate">
-html:not([data-s1-brand-ready="1"]) body{visibility:hidden!important}
+/* Пока критическая тема и логотип не готовы, оставляем видимым существующий экран загрузки. */
+html:not([data-s1-brand-ready="1"]) body>*:not(#s1-page-loader){visibility:hidden!important}
+html:not([data-s1-brand-ready="1"]) #s1-page-loader{visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 </style>
 
 <title>Совет Первых школы №9</title>
@@ -2569,15 +2571,33 @@ html[data-s1-season="winter"] .s1-winter-front-snow{--s1-scroll-gust:0px}
 </div>
 <script>
 (function(){
- const loader=document.getElementById("s1-page-loader");if(!loader)return;
- const started=Date.now();let finished=false;
- function hide(){
-  if(finished)return;finished=true;
+ const loader=document.getElementById("s1-page-loader");
+ if(!loader)return;
+ const started=Date.now();
+ let pageLoaded=document.readyState==="complete";
+ let brandingReady=document.documentElement.dataset.s1BrandReady==="1";
+ let finished=false;
+ function maybeHide(){
+  if(finished||!pageLoaded||!brandingReady)return;
+  finished=true;
   const wait=Math.max(0,1050-(Date.now()-started));
-  setTimeout(()=>{loader.classList.add("is-leaving");setTimeout(()=>loader.remove(),620);},wait);
+  setTimeout(()=>{
+   if(!loader.isConnected)return;
+   loader.classList.add("is-leaving");
+   setTimeout(()=>loader.remove(),620);
+  },wait);
  }
- window.addEventListener("load",hide,{once:true});
- setTimeout(hide,6500);
+ window.addEventListener("load",()=>{pageLoaded=true;maybeHide();},{once:true});
+ const observer=new MutationObserver(()=>{
+  if(document.documentElement.dataset.s1BrandReady==="1"){
+   brandingReady=true;
+   observer.disconnect();
+   maybeHide();
+  }
+ });
+ observer.observe(document.documentElement,{attributes:true,attributeFilter:["data-s1-brand-ready"]});
+ if(brandingReady)observer.disconnect();
+ maybeHide();
 })();
 </script>
 <svg id="s1-floating-ribbons" aria-hidden="true" focusable="false" style="visibility:hidden" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice">
