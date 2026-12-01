@@ -5513,9 +5513,6 @@ html[data-s1-theme="dark"] #pn:has(.team-profile) .team-profile-hero{
 })();
 </script>
 
-</body>
-</html>
-
 
 <style id="s1-news-feed-like-visibility">
 /* Make likes clearly visible on the all-news cards, not only in the opened story. */
@@ -6078,3 +6075,37 @@ html[data-s1-theme="dark"] .sh .pn.s1-settings-panel .s1-switch-row{background:l
 html[data-s1-theme="dark"] .sh .pn.s1-settings-panel .s1-text-size-options button{background:#2a2027!important;border-color:#493640!important;color:#e8dbe0!important}
 html[data-s1-theme="dark"] .sh .pn.s1-settings-panel .s1-text-size-options button.is-selected{background:#43232e!important;border-color:#c45a75!important;color:#ffe4ea!important}
 </style>
+<style id="s1-final-overlay-and-winter-cleanup">
+/* Full-screen panels are opaque from the first frame: the page beneath cannot bleed through. */
+#sh.sh{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:30000!important;isolation:isolate!important;overflow:hidden!important}
+#sh.sh.on{display:block!important}
+#sh.sh .bg{position:fixed!important;inset:0!important;z-index:0!important;background:rgba(35,0,10,.48)!important;backdrop-filter:blur(4px)!important;-webkit-backdrop-filter:blur(4px)!important}
+#sh.sh .pn{z-index:1!important}
+#sh.sh .pn.more-panel,#sh.sh .pn.s1-settings-panel.more-panel{
+ position:fixed!important;inset:0!important;top:0!important;right:0!important;bottom:0!important;left:0!important;
+ width:100vw!important;max-width:none!important;height:100vh!important;height:100dvh!important;max-height:none!important;
+ margin:0!important;border:0!important;border-radius:0!important;overflow-x:hidden!important;overflow-y:auto!important;
+ opacity:1!important;background:#fffdfd!important;
+ padding:calc(18px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom))!important;
+ animation:s1OpaqueFullScreenIn .24s cubic-bezier(.22,.75,.25,1) both!important;
+}
+@keyframes s1OpaqueFullScreenIn{from{transform:translate3d(0,12px,0)}to{transform:translate3d(0,0,0)}}
+#sh.sh.on .pn.more-panel>:not(.grip):not(.sh-close){animation:s1OpaquePanelContent .22s ease-out both!important}
+@keyframes s1OpaquePanelContent{from{opacity:.98;transform:translate3d(0,4px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+#sh.sh .pn.more-panel .grip{display:none!important}
+#sh.sh .pn.more-panel .more-menu-heading{padding-top:calc(7px + env(safe-area-inset-top))!important}
+#sh.sh .pn.s1-settings-panel.more-panel{border-top:0!important;box-shadow:none!important}
+html[data-s1-theme="dark"] #sh.sh .pn.more-panel,html[data-s1-theme="dark"] #sh.sh .pn.s1-settings-panel.more-panel{background:#1e171d!important}
+html[data-s1-theme="dark"][data-s1-season="winter"] #sh.sh .pn.more-panel,html[data-s1-theme="dark"][data-s1-season="winter"] #sh.sh .pn.s1-settings-panel.more-panel{background:radial-gradient(ellipse at 100% 0%,rgba(240,200,105,.08),transparent 34%),#1e171d!important}
+html[data-s1-season="winter"] #sh.sh .pn.more-panel,html[data-s1-season="winter"] #sh.sh .pn.s1-settings-panel.more-panel{background:radial-gradient(ellipse at 100% 0%,rgba(240,200,105,.12),transparent 34%),radial-gradient(ellipse at 0% 100%,rgba(161,0,31,.055),transparent 32%),#fffdfd!important}
+html[data-s1-season="winter"] .s1-winter-snow,html[data-s1-season="winter"] .s1-winter-front-snow,html[data-s1-season="winter"] .s1-winter-front-flake,html[data-s1-season="winter"] .s1-winter-site-snow,html[data-s1-season="winter"] .s1-loader-snow-dot{display:none!important}
+html[data-s1-season="winter"] .s1-winter-snowflake{display:none!important}
+.s1-light-snow{bottom:calc(88px + env(safe-area-inset-bottom))!important;z-index:9999!important}
+.winter-garland .bulb.blue{fill:#a1001f!important}
+.winter-garland .bulb.green{fill:#f0c869!important}
+.winter-decor .bauble.blue{display:none!important}
+.winter-decor .bauble.green{background:radial-gradient(circle at 30% 23%,#fff,transparent 16%),radial-gradient(circle at 35% 30%,#d98b9c,#8f1733 60%,#3d000d)!important}
+@media(prefers-reduced-motion:reduce){#sh.sh .pn.more-panel,#sh.sh .pn.s1-settings-panel.more-panel,#sh.sh.on .pn.more-panel>:not(.grip):not(.sh-close){animation:none!important;transform:none!important}}
+</style>
+</body>
+</html>
