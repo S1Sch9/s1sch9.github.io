@@ -2440,7 +2440,9 @@ html[data-s1-season="winter"] .sh .pn.more-panel:before{
   radial-gradient(circle at 17% 83%,rgba(174,207,225,.42) 0 1px,transparent 1.8px),
   radial-gradient(circle at 83% 72%,rgba(174,207,225,.4) 0 1px,transparent 1.8px);
  background-size:37px 43px,49px 57px,61px 69px,73px 81px;
+ animation:s1PanelSnowDrift 12s linear infinite;
 }
+@keyframes s1PanelSnowDrift{from{transform:translateY(-12px)}to{transform:translateY(30px)}}
 html[data-s1-season="winter"] .sh .pn.more-panel:after{
  content:"❄";position:absolute;top:calc(16px + env(safe-area-inset-top));right:68px;z-index:0;
  color:rgba(151,187,207,.2);font-size:48px;line-height:1;pointer-events:none;
