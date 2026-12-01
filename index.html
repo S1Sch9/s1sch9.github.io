@@ -6432,30 +6432,5 @@ section.on .news-feed-card,section.on .day-event-card,section.on .team-card,sect
  section.on,section.on .section-heading,section.on .rv,section.on .news-feed-card,section.on .day-event-card,section.on .team-card,section.on .home-shortcut{animation:none!important;filter:none!important;transform:none!important;will-change:auto!important}
 }
 </style>
-<style id="s1-home-shortcuts-right-edge-fade-20261202">
-/* «Все разделы»: край следующей страницы остаётся виден, но мягко растворяется в правом поле сайта. */
-#home .home-shortcuts-viewport{
-  position:relative!important;
-  isolation:isolate!important;
-}
-#home .home-shortcuts-viewport::after{
-  content:""!important;
-  position:absolute!important;
-  z-index:4!important;
-  top:0!important;
-  right:0!important;
-  bottom:0!important;
-  width:42px!important;
-  display:block!important;
-  pointer-events:none!important;
-  background:linear-gradient(90deg,transparent 0%,color-mix(in srgb,var(--bg) 58%,transparent) 58%,var(--bg) 100%)!important;
-}
-@media(max-width:380px){
-  #home .home-shortcuts-viewport::after{width:34px!important}
-}
-@media(prefers-reduced-motion:reduce){
-  #home .home-shortcuts-viewport::after{transition:none!important}
-}
-</style>
 </body>
 </html>
