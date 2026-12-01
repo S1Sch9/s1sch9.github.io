@@ -1,4 +1,4 @@
-const CACHE_NAME = "s1sch9-shell-v6";
+const CACHE_NAME = "s1sch9-shell-v7-winter";
 const APP_SHELL = [
   "./",
   "./index.html",
