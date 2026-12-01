@@ -5779,4 +5779,16 @@ h1:after{content:"  ✧";font-size:.52em;color:#d4b05c;vertical-align:middle;opa
 section.on h1{position:relative}
 @media(prefers-reduced-motion:no-preference){.bar:after{animation:winter-lights 5.6s ease-in-out infinite alternate}@keyframes winter-lights{0%{filter:saturate(.85);background-position:0 0}100%{filter:saturate(1.2);background-position:70px 0}}body:after{animation:s1-winter-float 8s ease-in-out infinite}}
 @media(prefers-reduced-motion:reduce){.bar:after{animation:none}}
+
+/* extra little holiday touches */
+.hero{background-image:linear-gradient(150deg,#b3002a,var(--deep)),radial-gradient(circle at 85% 20%,rgba(255,255,255,.25),transparent 25%);}
+.hero .hero-brand,.hero p,.hero h1{position:relative}
+.hero .hero-brand:before{content:"❄";position:absolute;left:-12px;bottom:-13px;color:rgba(255,255,255,.32);font-size:19px;transform:rotate(-12deg)}
+.hero .hero-brand:after{content:"✧  ❄  ✦";position:absolute;right:4px;top:-10px;color:rgba(255,255,255,.36);font-size:12px;letter-spacing:5px;pointer-events:none}
+button,.btn{transition:transform .18s ease,box-shadow .18s ease}
+button:active,.btn:active{transform:scale(.975)}
+.card{position:relative}
+.card:after{content:"✧";position:absolute;top:10px;right:12px;color:rgba(198,160,82,.35);font-size:12px;pointer-events:none}
+nav, .bottom-nav{background-image:linear-gradient(90deg,rgba(161,0,31,.02),rgba(214,173,87,.045),rgba(60,125,98,.035))}
+@media(prefers-reduced-motion:no-preference){.hero .hero-brand:before{animation:winter-sway 5s ease-in-out infinite alternate}@keyframes winter-sway{to{transform:rotate(12deg) translateY(-2px)}}}
 </style>
