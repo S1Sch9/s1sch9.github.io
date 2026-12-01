@@ -3507,7 +3507,7 @@ function getPublicEventKind(event){
  if(/экскурси|поездк/.test(title))return "Экскурсия";
  if(/встреча|собрание|заседание/.test(title))return "Встреча";
  if(/праздник|день знаний|новый год|рождеств/.test(title))return "Праздник";
- if(/(^|[^а-яё])день([^а-яё]|$)/i.test(title))return "Памятная дата";
+ if(/(^|[^а-яё])день([^а-яё]|$)/i.test(title))return "Тематический день";
  return "Мероприятие";
 }
 function renderPublicEvents(){
@@ -3588,7 +3588,7 @@ function normalizeKnownEventCategory(event){
   [/^день государственного герба российской федерации$/,"Тематический день"],
   [/^международный день инвалидов$/,"Тематический день"],
   [/^международный день без интернета$/,"Тематический день"],
-  [/^день добровольца \(волонтера\) в россии$/,"Тематический день"]
+  [/^день добровольца \(волонтера\) в россии$/,"Праздник"]
  ];
  const match=rules.find(([pattern])=>pattern.test(title));
  return match?match[1]:String(event?.category||event?.type||"Мероприятие").trim()||"Мероприятие";
