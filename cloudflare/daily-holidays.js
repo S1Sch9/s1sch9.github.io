@@ -1097,6 +1097,8 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       await env.DB.prepare("UPDATE daily_holiday_drafts SET message_id = ?, status = 'pending', holiday_title = ?, source_url = ? WHERE date = ?")
         .bind(sent.message_id, chosen.title, chosen.url, date).run();
       await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+        .bind("full_text_message:" + date, String(sent.message_id)).run();
+      await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
         .bind("caption:" + date, postHtml).run();
       await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value")
         .bind("text_photo_wait:" + date).run();
@@ -1157,6 +1159,8 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       .bind(sent.result.message_id, chosen.title, chosen.url, date).run();
     await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
       .bind("caption:" + date, postHtml).run();
+    await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+      .bind("full_text_message:" + date, String(fullPostSent.message_id)).run();
     if (queuedIllustration) {
       await env.DB.prepare("DELETE FROM daily_holiday_assets WHERE key = 'next_illustration'").run();
     }
@@ -1373,6 +1377,11 @@ async function callback(env, item, adminId) {
   }
   try {
     await tg(env, "copyMessage", { chat_id: CHANNEL, from_chat_id: adminId, message_id: row.message_id });
+    const fullTextRow = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = ?").bind("full_text_message:" + date).first();
+    const fullTextMessageId = Number(fullTextRow && fullTextRow.value || 0);
+    if (fullTextMessageId && fullTextMessageId !== Number(row.message_id)) {
+      await tg(env, "copyMessage", { chat_id: CHANNEL, from_chat_id: adminId, message_id: fullTextMessageId });
+    }
     await env.DB.prepare("UPDATE daily_holiday_drafts SET status = 'published', published_at = COALESCE(published_at, ?), scheduled_publish_at = NULL WHERE date = ?").bind(Math.floor(Date.now() / 1000), date).run();
   } catch (error) {
     await env.DB.prepare("UPDATE daily_holiday_drafts SET status = 'pending' WHERE date = ? AND status = 'publishing'").bind(date).run();
@@ -1466,7 +1475,11 @@ async function saveCustomIllustrationFromTelegram(env, msg, adminId) {
       const form = new FormData();
       form.append("chat_id", adminId);
       form.append("photo", new Blob([rendered], { type: "image/png" }), "holiday-" + pending.date + "-custom.png");
-      form.append("caption", captionRow.value);
+      const shortCaption = [
+        escapeHtml("☀️ Праздник каждый день"),
+        escapeHtml(dateLabel + "\\n" + (pending.holiday_title || "Праздник"))
+      ].join("\\n\\n");
+      form.append("caption", shortCaption);
       form.append("parse_mode", "HTML");
       form.append("reply_markup", JSON.stringify({ inline_keyboard: [
         [{ text: "✅ Опубликовать сейчас", callback_data: "publish:" + pending.date }],
@@ -1522,7 +1535,12 @@ async function processUpdate(env, item, adminId) {
         [{ text: "📋 Скопировать текст", callback_data: "copy:" + photoDraft.date }],
         [{ text: "✖️ Отклонить", callback_data: "skip:" + photoDraft.date }]
       ] };
-      const sent = await tg(env, "sendPhoto", { chat_id: adminId, photo: photo.file_id, caption: captionRow.value, parse_mode: "HTML", reply_markup: keyboard });
+      const titleRow = await env.DB.prepare("SELECT holiday_title FROM daily_holiday_drafts WHERE date = ?").bind(photoDraft.date).first();
+      const shortCaption = [
+        escapeHtml("☀️ Праздник каждый день"),
+        escapeHtml(formatHolidayDate(photoDraft.date) + "\\n" + String(titleRow && titleRow.holiday_title || "Праздник"))
+      ].join("\\n\\n");
+      const sent = await tg(env, "sendPhoto", { chat_id: adminId, photo: photo.file_id, caption: shortCaption, parse_mode: "HTML", reply_markup: keyboard });
       await env.DB.prepare("UPDATE daily_holiday_drafts SET message_id = ? WHERE date = ? AND status = 'pending'").bind(sent.message_id, photoDraft.date).run();
       await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("text_photo_wait:" + photoDraft.date).run();
       try { await tg(env, "editMessageReplyMarkup", { chat_id: adminId, message_id: photoDraft.message_id, reply_markup: { inline_keyboard: [] } }); } catch {}
@@ -1882,6 +1900,11 @@ export async function runDailyHolidayCron(controller, env) {
     if (!lock.meta || !lock.meta.changes) continue;
     try {
       await tg(env, "copyMessage", { chat_id: CHANNEL, from_chat_id: String(draft.chat_id), message_id: draft.message_id });
+      const fullTextRow = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = ?").bind("full_text_message:" + draft.date).first();
+      const fullTextMessageId = Number(fullTextRow && fullTextRow.value || 0);
+      if (fullTextMessageId && fullTextMessageId !== Number(draft.message_id)) {
+        await tg(env, "copyMessage", { chat_id: CHANNEL, from_chat_id: String(draft.chat_id), message_id: fullTextMessageId });
+      }
       await env.DB.prepare("UPDATE daily_holiday_drafts SET status = 'published', published_at = ?, scheduled_publish_at = NULL WHERE date = ? AND status = 'publishing'").bind(nowSeconds, draft.date).run();
       const publishedTime = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(nowSeconds * 1000));
       await tg(env, "sendMessage", { chat_id: String(env.TELEGRAM_ADMIN_ID), text: "📣 Готово! Одобренный пост на " + formatHolidayDate(draft.date) + " опубликован в канале в " + publishedTime + " по Москве." });
