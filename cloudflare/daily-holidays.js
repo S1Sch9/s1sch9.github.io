@@ -1089,7 +1089,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
           const editorialTarget = Math.max(520, bodyBudget - 35 - attempt * 35);
           try {
             const previousResult = compactIssue
-              ? "\\n\\nПРЕДЫДУЩИЙ ВАРИАНТ НЕ ПОДОШЁЛ: " + compactIssue +
+              ? "\n\nПРЕДЫДУЩИЙ ВАРИАНТ НЕ ПОДОШЁЛ: " + compactIssue +
                 ". На этот раз обязательно уложись в " + editorialTarget + " символов, включая пробелы. Не превышай указанную длину."
               : "";
             const answer = await withTimeout(env.AI.run(TEXT_MODEL, {
@@ -1100,8 +1100,8 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
                 },
                 {
                   role: "user",
-                  content: "Тема: " + chosen.title + "\\n\\nИСХОДНАЯ СТАТЬЯ:\\n" + body +
-                    "\\n\\nЗадача: перепиши статью целиком, целевой максимум — " + editorialTarget +
+                  content: "Тема: " + chosen.title + "\n\nИСХОДНАЯ СТАТЬЯ:\n" + body +
+                    "\n\nЗадача: перепиши статью целиком, целевой максимум — " + editorialTarget +
                     " символов с пробелами (абсолютный предел — " + bodyBudget + "). " +
                     "Сначала мысленно проверь длину и при необходимости ещё сократи второстепенные пояснения, сохранив конкретные факты. " +
                     "Обязательно: ровно три абзаца; в каждом 2–3 законченных предложения; сохранить фактическую суть и важные детали; не добавлять новых фактов; убрать только повторы и второстепенные формулировки; никаких обрывков, многоточий вместо продолжения или незаконченных фраз. Верни только три готовых абзаца." + previousResult
