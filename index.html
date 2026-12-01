@@ -2992,6 +2992,8 @@ function openSh(h){
   updateS1VisualHeight();$("#sh").classList.add("on");s1ApplyTextScale($("#pn"));
 }
 function closeSh(){
+  /* Закрытие карточки новости сбрасывает временный возврат из комментариев. */
+  newsDetailReturnHtml=null;
   const rulesCue=$("#appealRulesScrollCue");if(rulesCue)rulesCue.remove();
   const active=document.activeElement;if(active&&$("#pn").contains(active))active.blur();
   $("#sh").classList.remove("on");$("#sh").style.top="";$("#sh").style.height="";$("#sh").style.bottom="";
@@ -3266,6 +3268,7 @@ function drawNews(){
   if(latestRoot)latestRoot.innerHTML=latest?'<div class="home-feature-heading"><div><b>Последняя новость</b></div><a href="#news">Все новости</a></div><article role="button" tabindex="0" aria-label="Открыть последнюю новость" class="home-latest" data-k="0"><div class="home-feature-copy"><span class="home-feature-date home-latest-date">'+esc(latest.d||"НОВОСТЬ")+'</span><b>'+esc(latest.t)+'</b>'+(teaser(latest)?'<span>'+esc(teaser(latest))+'</span>':'')+'<a class="home-latest-link" href="#news">Смотреть в ленте <span aria-hidden="true">→</span></a></div></article>':'';
   const openNewsCard=b=>{
     const n=NEWS[Number(b.dataset.k)];if(!n)return;
+    newsDetailReturnHtml=null;
     openSh('<div class="news-detail-content"><span class="chip">'+esc(n.d)+'</span><h3 class="news-detail-title">'+esc(n.t)+'</h3>'+(n.x?'<p class="news-detail-text">'+esc(n.x)+'</p>':'')+mediaMarkup(n)+'</div><div class="news-detail-dock" data-news-social="'+esc(newsSocialId(n))+'"><button type="button" class="news-like" data-news-like aria-label="Поставить лайк"><span class="news-dock-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.1-8.8 10-8.8 10s-8.8-4.9-8.8-10A4.8 4.8 0 0 1 12 6.2a4.8 4.8 0 0 1 8.8 2.6Z"/></svg></span><span data-like-count>…</span></button><button type="button" class="news-comments-jump" data-comments-jump aria-label="Открыть комментарии"><span class="news-dock-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4H12a8 8 0 0 1 8 7.5Z"/><path d="M8 11h8M8 14h5"/></svg></span><span class="news-comments-label">Комментарии</span><span class="news-dock-count" data-comment-count></span></button></div>');
     loadNewsSocial(newsSocialId(n));
   };
@@ -3336,17 +3339,32 @@ function newsCommentName(){return (localStorage.getItem("s1sch9_comment_name")||
 let newsDetailReturnHtml=null;
 function closeNewsComments(){
   document.querySelectorAll("#pn [data-comment-reply-form], #pn .news-comment-reply-form").forEach(form=>form.remove());
-  if(!newsDetailReturnHtml){closeSh();return;}
-  const html=newsDetailReturnHtml;newsDetailReturnHtml=null;
+  const html=newsDetailReturnHtml;
+  newsDetailReturnHtml=null;
+  if(!html){closeSh();return;}
   openSh(html);
   const root=$("#pn [data-news-social]");if(root)loadNewsSocial(root.dataset.newsSocial);
 }
 function openNewsComments(newsId){
   const current=$("#pn");
-  if(current&&current.innerHTML.includes("news-detail-content")){const snapshot=current.cloneNode(true);snapshot.querySelectorAll(".grip,.sh-close").forEach(node=>node.remove());newsDetailReturnHtml=snapshot.innerHTML;}
+  const openedFromDetail=!!(current&&current.classList.contains("news-detail-panel")&&current.querySelector(".news-detail-content"));
+  const detailSnapshot=openedFromDetail?current.innerHTML.replace(/<div class="grip"><\/div>/g,"").replace(/<button class="sh-close"[^>]*>[\s\S]*?<\/button>/g,""):null;
+  /* Не переносим снимок предыдущей новости в обсуждение, открытое из ленты. */
+  newsDetailReturnHtml=detailSnapshot;
   const name=newsCommentName();
-  openSh('<div class="news-comments-modal" data-news-social="'+esc(newsId)+'"><div class="news-comments-head"><div><small>ОБСУЖДЕНИЕ НОВОСТИ</small><h3>Комментарии</h3></div><button type="button" class="news-comments-back" onclick="closeNewsComments()" aria-label="Закрыть комментарии и вернуться к новости" title="Вернуться к новости">×</button></div><div class="news-comments-name-tools"><div class="news-comments-name-caption"><span>Ваше имя в комментариях</span><b data-name-current>'+esc(name)+'</b></div><button type="button" class="news-comment-name" data-name-toggle aria-expanded="false">Изменить имя</button></div><div class="news-comments-name-row"><input class="news-comment-name-edit" data-name-edit maxlength="32" value="'+esc(name)+'" placeholder="Введите имя" aria-label="Новое имя для комментариев"><span class="news-comments-name-help">Это имя будут видеть другие участники обсуждения</span></div><div class="news-comments-list" data-comments-list><p class="note">Загружаем комментарии…</p></div><div class="news-comments-compose"><form data-comment-form><div class="news-comment-compose-row"><textarea name="message" maxlength="600" minlength="2" required placeholder="Написать комментарий…" aria-label="Текст комментария"></textarea><button class="btn" type="submit" aria-label="Отправить комментарий">↑</button></div><p class="news-comment-compose-hint">Общайтесь уважительно — комментарии видны всем</p><p class="note" data-comment-status role="status"></p></form></div></div>');
-  $("#pn").classList.add("news-comments-panel");
+  const commentsMarkup='<div class="news-comments-modal" data-news-social="'+esc(newsId)+'"><div class="news-comments-head"><div><small>ОБСУЖДЕНИЕ НОВОСТИ</small><h3>Комментарии</h3></div><button type="button" class="news-comments-back" onclick="closeNewsComments()" aria-label="Закрыть комментарии и вернуться к новости" title="Вернуться к новости">×</button></div><div class="news-comments-name-tools"><div class="news-comments-name-caption"><span>Ваше имя в комментариях</span><b data-name-current>'+esc(name)+'</b></div><button type="button" class="news-comment-name" data-name-toggle aria-expanded="false">Изменить имя</button></div><div class="news-comments-name-row"><input class="news-comment-name-edit" data-name-edit maxlength="32" value="'+esc(name)+'" placeholder="Введите имя" aria-label="Новое имя для комментариев"><span class="news-comments-name-help">Это имя будут видеть другие участники обсуждения</span></div><div class="news-comments-list" data-comments-list><p class="note">Загружаем комментарии…</p></div><div class="news-comments-compose"><form data-comment-form><div class="news-comment-compose-row"><textarea name="message" maxlength="600" minlength="2" required placeholder="Написать комментарий…" aria-label="Текст комментария"></textarea><button class="btn" type="submit" aria-label="Отправить комментарий">↑</button></div><p class="news-comment-compose-hint">Общайтесь уважительно — комментарии видны всем</p><p class="note" data-comment-status role="status"></p></form></div></div>';
+  if(openedFromDetail){
+    /* Оставляем открытую новость под панелью обсуждения, а не заменяем её страницей ленты. */
+    openSh(detailSnapshot);
+    const panel=$("#pn");
+    const modal=document.createElement("div");
+    modal.innerHTML=commentsMarkup;
+    panel.appendChild(modal.firstElementChild);
+    panel.classList.add("news-comments-panel","news-comments-over-detail");
+  }else{
+    openSh(commentsMarkup);
+    $("#pn").classList.add("news-comments-panel");
+  }
   loadNewsSocial(newsId,true);
 }
 document.addEventListener("focusin",e=>{if(!e.target.matches("#pn input,#pn textarea"))return;requestAnimationFrame(()=>{requestAnimationFrame(()=>{if(e.target.isConnected)e.target.scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"})})})});
@@ -6359,6 +6377,37 @@ html[data-s1-theme="dark"] #homeUpcoming.home-upcoming{
     margin-left:-17px!important;margin-right:-17px!important;
     padding-left:17px!important;padding-right:17px!important;
   }
+}
+</style>
+
+<style id="s1-comments-over-detail-layer-20261202">
+/* При переходе из открытой новости обсуждение располагается поверх неё, сохраняя контекст. */
+#sh.sh .pn.news-comments-over-detail{position:relative!important;isolation:isolate!important}
+#sh.sh .pn.news-comments-over-detail>.news-detail-content,
+#sh.sh .pn.news-comments-over-detail>.news-detail-dock{
+  filter:blur(1.5px)!important;
+  opacity:.30!important;
+  pointer-events:none!important;
+}
+#sh.sh .pn.news-comments-over-detail>.news-comments-modal{
+  position:absolute!important;
+  z-index:12!important;
+  inset:0!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  width:100%!important;
+  min-width:0!important;
+  height:100%!important;
+  margin:0!important;
+  padding:14px 22px calc(10px + env(safe-area-inset-bottom))!important;
+  border-radius:28px 28px 0 0!important;
+  background:rgba(255,255,255,.965)!important;
+  -webkit-backdrop-filter:blur(18px)!important;
+  backdrop-filter:blur(18px)!important;
+}
+html[data-s1-theme="dark"] #sh.sh .pn.news-comments-over-detail>.news-comments-modal{
+  background:rgba(28,25,30,.97)!important;
 }
 </style>
 </body>
