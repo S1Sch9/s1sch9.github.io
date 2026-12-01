@@ -2320,8 +2320,8 @@ html[data-s1-season="winter"] .home-appeal,html[data-s1-season="winter"] .home-s
 
 <style id="s1-winter-snow-motion-2026">
 /* Тихий снег: маленькие мягкие хлопья вместо крупных символов. */
-html[data-s1-season="winter"] .s1-winter-snow{position:fixed;inset:0;z-index:31;overflow:hidden;pointer-events:none;contain:strict}
-.s1-winter-snowflake{position:absolute;top:-12px;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 0 4px rgba(173,211,232,.52),0 0 8px rgba(220,239,250,.22);opacity:var(--alpha);animation:s1SnowDrift var(--duration) linear var(--delay) infinite;will-change:transform}
+html[data-s1-season="winter"] .s1-winter-snow{display:block!important;visibility:visible!important;position:fixed;inset:0;z-index:99990;overflow:hidden;pointer-events:none;contain:strict}
+.s1-winter-snowflake{position:absolute;top:-12px;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:rgba(218,237,248,.98);box-shadow:0 0 4px rgba(100,153,184,.72),0 0 9px rgba(176,216,237,.72);opacity:var(--alpha);animation:s1SnowDrift var(--duration) linear var(--delay) infinite;will-change:transform}
 .s1-winter-snowflake:nth-child(5n){border-radius:1px;background:rgba(255,255,255,.88);box-shadow:0 0 5px rgba(202,226,240,.7);transform:rotate(45deg)}
 .s1-winter-snowflake:nth-child(7n){filter:blur(.35px)}
 @keyframes s1SnowDrift{0%{transform:translate3d(0,-3vh,0)}50%{transform:translate3d(var(--drift),48vh,0)}100%{transform:translate3d(calc(var(--drift) * -.5),106vh,0)}}
@@ -2374,8 +2374,8 @@ html[data-s1-season="winter"] .winter-garland-sway .winter-garland{
 /* На фоне сочетаются мелкие белые точки и отдельные шестилучевые снежинки. */
 html[data-s1-season="winter"] .s1-winter-snow-crystal{
  position:absolute;top:-28px;left:var(--x);font-family:Arial,sans-serif;
- font-size:var(--size);line-height:1;color:rgba(255,255,255,.96);
- opacity:var(--alpha);text-shadow:0 0 5px rgba(173,211,232,.62),0 0 11px rgba(220,239,250,.32);
+ font-size:var(--size);line-height:1;color:#c5e1f1;font-weight:400;
+ opacity:var(--alpha);text-shadow:0 0 2px rgba(91,143,174,.9),0 0 7px rgba(137,190,218,.8),0 0 13px rgba(190,224,242,.72);
  animation:s1SnowDrift var(--duration) linear var(--delay) infinite;
  rotate:var(--spin);will-change:transform;pointer-events:none;
 }
@@ -2400,8 +2400,8 @@ html[data-s1-season="winter"] .s1-winter-snowflake{
 }
 .s1-loader-snow-crystal{
  font-family:Arial,sans-serif;font-size:var(--size);line-height:1;
- color:rgba(255,255,255,.98);
- text-shadow:0 0 2px rgba(108,150,176,.85),0 0 8px rgba(154,194,216,.7);
+ color:#c3dfef;
+ text-shadow:0 0 2px rgba(76,127,158,.95),0 0 8px rgba(116,174,204,.9),0 0 14px rgba(180,218,237,.8);
  opacity:.95;rotate:var(--spin);
 }
 @media(prefers-reduced-motion:reduce){
@@ -5359,25 +5359,25 @@ html[data-s1-theme="dark"] #pn:has(.team-profile) .team-profile-hero{
   snow.setAttribute("aria-hidden","true");
   /* Снег остаётся отдельным прозрачным слоем поверх любого открытого раздела. */
   /* Мелкие снежные точки — лёгкий дальний снег. */
-  for(let i=0;i<34;i++){
+  for(let i=0;i<48;i++){
    const f=document.createElement("span");
    f.className="s1-winter-snowflake";
    f.style.setProperty("--x",((i*37+9)%100)+"%");
-   f.style.setProperty("--size",(2+(i*7)%4)+"px");
-   f.style.setProperty("--alpha",(.32+((i*11)%42)/100).toFixed(2));
+   f.style.setProperty("--size",(3+(i*7)%4)+"px");
+   f.style.setProperty("--alpha",(.62+((i*11)%34)/100).toFixed(2));
    f.style.setProperty("--duration",(17+(i*7)%15)+"s");
    f.style.setProperty("--delay",(-((i*9)%31))+"s");
    f.style.setProperty("--drift",(((i*13)%51)-25)+"px");
    snow.appendChild(f);
   }
   /* Отдельные настоящие снежинки, чтобы они читались именно как снежинки. */
-  for(let i=0;i<13;i++){
+  for(let i=0;i<22;i++){
    const flake=document.createElement("span");
    flake.className="s1-winter-snow-crystal";
-   flake.textContent="❄";
+   flake.textContent=i%3===0?"❅":"❄";
    flake.style.setProperty("--x",((i*61+17)%97)+"%");
-   flake.style.setProperty("--size",(12+(i*5)%9)+"px");
-   flake.style.setProperty("--alpha",(.48+((i*7)%35)/100).toFixed(2));
+   flake.style.setProperty("--size",(18+(i*5)%10)+"px");
+   flake.style.setProperty("--alpha",(.72+((i*7)%25)/100).toFixed(2));
    flake.style.setProperty("--duration",(20+(i*3)%13)+"s");
    flake.style.setProperty("--delay",(-((i*11)%29))+"s");
    flake.style.setProperty("--drift",(((i*17)%61)-30)+"px");
