@@ -87,7 +87,7 @@ jobs:
       - name: Install Chromium for cross-device layout tests
         run: |
           npm install --prefix /tmp/s1sch9-playwright --no-save playwright@1.58.2
-          /tmp/s1sch9-playwright/node_modules/.bin/playwright install --with-deps chromium
+          /tmp/s1sch9-playwright/node_modules/.bin/playwright install chromium
       - name: Test responsive layout and navigation icons
         env:
           PLAYWRIGHT_MODULE: /tmp/s1sch9-playwright/node_modules/playwright
