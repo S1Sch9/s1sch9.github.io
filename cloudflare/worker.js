@@ -528,7 +528,7 @@ export default {
       try {
         await ensureSiteSettings(env);
         const row = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'season'").first();
-        return json({ theme: row?.value === "winter" ? "winter" : "base" }, 200, headers);
+        return json({ theme: row?.value === "base" ? "base" : "winter" }, 200, headers);
       } catch { return json({ error: "Не удалось загрузить оформление." }, 500, headers); }
     }
     if (url.pathname === "/api/admin/site-theme" && request.method === "POST") {
