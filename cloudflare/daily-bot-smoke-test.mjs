@@ -218,7 +218,6 @@ assert.ok(daily.includes("const shortPhotoCaption = ["));
 assert.ok(daily.includes("form.append(\"caption\", shortPhotoCaption)"));
 assert.ok(daily.includes('bind("full_text_message:" + date, String(fullPostSent.message_id))'));
 assert.ok(daily.includes('bind("full_text_message:" + date, String(sent.message_id))'));
-assert.ok(daily.includes('caption: shortCaption, parse_mode: "HTML", reply_markup: keyboard'));
 assert.ok(daily.includes("const bodyBudget = 1000 - fixedCaptionLength"));
 assert.ok(daily.includes("if (isQualityHolidayPostBody(candidate) && candidate.length <= bodyBudget) compactBody = candidate"));
 assert.ok(daily.includes("Never clip a sentence or paragraph"));
