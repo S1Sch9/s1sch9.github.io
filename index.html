@@ -2369,6 +2369,46 @@ html[data-s1-season="winter"] .winter-garland-sway .winter-garland{
 /* Декоративные снежные шапочки на карточках выключены во всех разделах. */
 .s1-winter-site-snow{display:none!important}
 </style>
+
+<style id="s1-winter-real-snow-and-loader">
+/* На фоне сочетаются мелкие белые точки и отдельные шестилучевые снежинки. */
+html[data-s1-season="winter"] .s1-winter-snow-crystal{
+ position:absolute;top:-28px;left:var(--x);font-family:Arial,sans-serif;
+ font-size:var(--size);line-height:1;color:rgba(255,255,255,.96);
+ opacity:var(--alpha);text-shadow:0 0 5px rgba(173,211,232,.62),0 0 11px rgba(220,239,250,.32);
+ animation:s1SnowDrift var(--duration) linear var(--delay) infinite;
+ rotate:var(--spin);will-change:transform;pointer-events:none;
+}
+html[data-s1-season="winter"] .s1-winter-snowflake{
+ box-shadow:0 0 4px rgba(173,211,232,.55),0 0 8px rgba(220,239,250,.3);
+}
+/* Такой же снег на заставке, но немного крупнее и заметнее на белом фоне. */
+.s1-loader-snow{
+ position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+}
+.s1-loader-content{z-index:1}
+.s1-loader-snow-dot,.s1-loader-snow-crystal{
+ position:absolute;top:-18px;left:var(--x);display:block;pointer-events:none;
+ animation:s1SnowDrift var(--duration) linear var(--delay) infinite;
+ will-change:transform;
+}
+.s1-loader-snow-dot{
+ width:var(--size);height:var(--size);border-radius:50%;
+ background:rgba(255,255,255,.98);
+ box-shadow:0 0 4px rgba(133,174,197,.5),0 0 9px rgba(177,211,230,.3);
+ opacity:.9;
+}
+.s1-loader-snow-crystal{
+ font-family:Arial,sans-serif;font-size:var(--size);line-height:1;
+ color:rgba(255,255,255,.98);
+ text-shadow:0 0 2px rgba(108,150,176,.85),0 0 8px rgba(154,194,216,.7);
+ opacity:.95;rotate:var(--spin);
+}
+@media(prefers-reduced-motion:reduce){
+ .s1-winter-snow-crystal,.s1-loader-snow-dot,.s1-loader-snow-crystal{animation:none!important;display:none!important}
+}
+</style>
+
 </head>
 <body>
 <div class="winter-decor" aria-hidden="true"><span class="bauble b1"></span><span class="bauble gold b2"></span><span class="bauble green b3"></span><span class="bauble blue b4"></span><span class="bauble gold b5"></span><span class="sparkles"></span><span class="winter-sprig sprig-left" aria-hidden="true"></span><span class="winter-sprig sprig-right" aria-hidden="true"></span><span class="winter-starfield" aria-hidden="true"></span></div>
@@ -5318,18 +5358,65 @@ html[data-s1-theme="dark"] #pn:has(.team-profile) .team-profile-hero{
   snow.className="s1-winter-snow";
   snow.setAttribute("aria-hidden","true");
   /* Снег остаётся отдельным прозрачным слоем поверх любого открытого раздела. */
-  for(let i=0;i<26;i++){
+  /* Мелкие снежные точки — лёгкий дальний снег. */
+  for(let i=0;i<34;i++){
    const f=document.createElement("span");
    f.className="s1-winter-snowflake";
    f.style.setProperty("--x",((i*37+9)%100)+"%");
    f.style.setProperty("--size",(2+(i*7)%4)+"px");
-   f.style.setProperty("--alpha",(.28+((i*11)%35)/100).toFixed(2));
+   f.style.setProperty("--alpha",(.32+((i*11)%42)/100).toFixed(2));
    f.style.setProperty("--duration",(17+(i*7)%15)+"s");
    f.style.setProperty("--delay",(-((i*9)%31))+"s");
    f.style.setProperty("--drift",(((i*13)%51)-25)+"px");
    snow.appendChild(f);
   }
+  /* Отдельные настоящие снежинки, чтобы они читались именно как снежинки. */
+  for(let i=0;i<13;i++){
+   const flake=document.createElement("span");
+   flake.className="s1-winter-snow-crystal";
+   flake.textContent="❄";
+   flake.style.setProperty("--x",((i*61+17)%97)+"%");
+   flake.style.setProperty("--size",(12+(i*5)%9)+"px");
+   flake.style.setProperty("--alpha",(.48+((i*7)%35)/100).toFixed(2));
+   flake.style.setProperty("--duration",(20+(i*3)%13)+"s");
+   flake.style.setProperty("--delay",(-((i*11)%29))+"s");
+   flake.style.setProperty("--drift",(((i*17)%61)-30)+"px");
+   flake.style.setProperty("--spin",(i%2===0?"24deg":"-24deg"));
+   snow.appendChild(flake);
+  }
   document.body.appendChild(snow);
+
+  /* Экран загрузки получает свой независимый снежный слой поверх фона. */
+  const loader=document.getElementById("s1-page-loader");
+  let loaderSnow=null;
+  if(loader){
+   loaderSnow=document.createElement("div");
+   loaderSnow.className="s1-loader-snow";
+   loaderSnow.setAttribute("aria-hidden","true");
+   for(let i=0;i<20;i++){
+    const dot=document.createElement("span");
+    dot.className="s1-loader-snow-dot";
+    dot.style.setProperty("--x",((i*43+7)%100)+"%");
+    dot.style.setProperty("--size",(2+(i*3)%3)+"px");
+    dot.style.setProperty("--duration",(12+(i*5)%10)+"s");
+    dot.style.setProperty("--delay",(-((i*7)%18))+"s");
+    dot.style.setProperty("--drift",(((i*11)%35)-17)+"px");
+    loaderSnow.appendChild(dot);
+   }
+   for(let i=0;i<9;i++){
+    const crystal=document.createElement("span");
+    crystal.className="s1-loader-snow-crystal";
+    crystal.textContent="❄";
+    crystal.style.setProperty("--x",((i*67+13)%96)+"%");
+    crystal.style.setProperty("--size",(13+(i*4)%8)+"px");
+    crystal.style.setProperty("--duration",(14+(i*3)%9)+"s");
+    crystal.style.setProperty("--delay",(-((i*5)%17))+"s");
+    crystal.style.setProperty("--drift",(((i*13)%41)-20)+"px");
+    crystal.style.setProperty("--spin",i%2===0?"22deg":"-22deg");
+    loaderSnow.appendChild(crystal);
+   }
+   loader.prepend(loaderSnow);
+  }
 
   /* На красной плашке оставляем прежний выразительный снег; в остальных местах — маленькие шапочки. */
   const appeal=document.querySelector(".home-appeal");
@@ -5347,7 +5434,11 @@ html[data-s1-theme="dark"] #pn:has(.team-profile) .team-profile-hero{
 
   /* Снежные шапочки на карточках и разделах удалены: снег идёт только в воздухе. */
 
-  const syncSeason=()=>{snow.style.display=root.dataset.s1Season==="winter"?"block":"none"};
+  const syncSeason=()=>{
+   const winter=root.dataset.s1Season==="winter";
+   snow.style.display=winter?"block":"none";
+   if(loaderSnow)loaderSnow.style.display=winter?"block":"none";
+  };
   syncSeason();
   new MutationObserver(syncSeason).observe(root,{attributes:true,attributeFilter:["data-s1-season"]});
  }
