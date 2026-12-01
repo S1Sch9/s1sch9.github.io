@@ -2288,7 +2288,7 @@ html[data-s1-season="winter"] .winter-decor{display:block}
 .winter-decor .sparkles{position:absolute;inset:0;color:#9bc9df;opacity:.24;font-size:17px}.winter-decor .sparkles:before{content:"✧     ❄                         ✦                 ❄       ✧";position:absolute;left:0;right:0;top:180px;white-space:pre-wrap;line-height:210px;letter-spacing:16px;text-align:center}
 html[data-s1-season="winter"] .bar,html[data-s1-season="winter"] main,html[data-s1-season="winter"] footer{position:relative;z-index:1}
 html[data-s1-season="winter"] .bar{z-index:30}
-html[data-s1-season="winter"] body:before{content:"";position:fixed;inset:-220px 0 0;z-index:0;pointer-events:none;opacity:.55;background-image:radial-gradient(2px 2px at 20px 30px,#fff 50%,transparent 100%),radial-gradient(2px 2px at 90px 120px,rgba(126,185,211,.8) 50%,transparent 100%),radial-gradient(3px 3px at 160px 70px,#fff 50%,transparent 100%),radial-gradient(1.5px 1.5px at 220px 180px,#fff 50%,transparent 100%);background-size:240px 220px;animation:winterSnowfall 16s linear infinite}
+html[data-s1-season="winter"] body:before{content:"";position:fixed;inset:-220px 0 0;z-index:0;pointer-events:none;opacity:.24;background-image:radial-gradient(1.5px 1.5px at 20px 30px,rgba(255,255,255,.82) 50%,transparent 100%),radial-gradient(1.2px 1.2px at 90px 120px,rgba(255,255,255,.58) 50%,transparent 100%),radial-gradient(2px 2px at 160px 70px,rgba(255,255,255,.72) 50%,transparent 100%),radial-gradient(1px 1px at 220px 180px,rgba(255,255,255,.62) 50%,transparent 100%);background-size:260px 240px;animation:winterSnowfall 24s linear infinite}
 @keyframes winterSnowfall{from{transform:translate3d(0,-10px,0)}to{transform:translate3d(45px,220px,0)}}
 html[data-s1-season="winter"] .home-hero-flip:before{content:"✧  ❄  ✦";position:absolute;top:12px;right:14px;color:rgba(255,255,255,.58);font-size:13px;letter-spacing:5px;pointer-events:none;z-index:2}
 html[data-s1-season="winter"] .home-hero-flip:after{content:"❄";position:absolute;bottom:15px;left:15px;color:rgba(255,255,255,.24);font-size:24px;pointer-events:none;z-index:2}
@@ -2355,8 +2355,12 @@ html[data-s1-season="winter"] .home-appeal,html[data-s1-season="winter"] .home-s
 
 <style id="s1-winter-snow-motion-2026">
 /* Почти незаметный снег: крошечные белые точки медленно движутся в глубине фона. */
-html[data-s1-season="winter"] .s1-winter-snow{display:block!important;visibility:visible!important;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:strict;opacity:.42}
-.s1-winter-snowflake{position:absolute;top:-8px;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 0 1px rgba(255,255,255,.28);opacity:var(--alpha);animation:s1SnowDrift var(--duration) linear var(--delay) infinite;will-change:transform}
+html[data-s1-season="winter"] .s1-winter-snow{display:block!important;visibility:visible!important;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:strict;opacity:.26}
+.s1-winter-snowflake{position:absolute;top:-8px;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:rgba(255,255,255,.9);box-shadow:none;opacity:var(--alpha);animation:s1SnowDrift var(--duration) linear var(--delay) infinite;will-change:transform}
+.s1-winter-front-snow{display:none;position:fixed;inset:0;z-index:31;overflow:hidden;pointer-events:none;contain:strict}
+html[data-s1-season="winter"] .s1-winter-front-snow{display:block}
+.s1-winter-front-flake{position:absolute;top:-28px;left:var(--x);color:rgba(255,255,255,.78);font-family:Arial,sans-serif;font-size:var(--size);line-height:1;text-shadow:0 1px 3px rgba(70,70,70,.16);opacity:var(--alpha);animation:s1FrontSnowDrift var(--duration) linear var(--delay) infinite;will-change:transform}
+@keyframes s1FrontSnowDrift{0%{transform:translate3d(0,-4vh,0) rotate(0deg)}50%{transform:translate3d(var(--drift),48vh,0) rotate(100deg)}100%{transform:translate3d(calc(var(--drift) * -.55),108vh,0) rotate(210deg)}}
 @keyframes s1SnowDrift{0%{transform:translate3d(0,-3vh,0)}50%{transform:translate3d(var(--drift),48vh,0)}100%{transform:translate3d(calc(var(--drift) * -.5),106vh,0)}}
 /* Отдельная HTML-обёртка даёт надёжное покачивание гирлянды на iOS. */
 html[data-s1-season="winter"] .winter-garland-sway{position:absolute;left:14px;right:14px;top:calc(100% - 4px);width:auto;height:39px;z-index:4;pointer-events:none;transform-origin:50% 0;transform:rotate(0deg);transition:transform .42s cubic-bezier(.2,.72,.28,1);filter:drop-shadow(0 2px 2px rgba(49,62,38,.12))}
@@ -2408,7 +2412,7 @@ html[data-s1-season="winter"] .winter-garland-sway .winter-garland{
 .s1-loader-snow{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
 .s1-loader-content{z-index:1}
 .s1-loader-snow-dot{position:absolute;top:-8px;left:var(--x);display:block;width:var(--size);height:var(--size);border-radius:50%;background:rgba(255,255,255,.92);opacity:var(--alpha);pointer-events:none;animation:s1SnowDrift var(--duration) linear var(--delay) infinite;will-change:transform}
-@media(prefers-reduced-motion:reduce){.s1-winter-snowflake,.s1-loader-snow-dot{animation:none!important;display:none!important}}
+@media(prefers-reduced-motion:reduce){.s1-winter-snowflake,.s1-loader-snow-dot,.s1-winter-front-flake{animation:none!important;display:none!important}}
 </style>
 
 </head>
@@ -5394,6 +5398,24 @@ html[data-s1-theme="dark"] #pn:has(.team-profile) .team-profile-hero{
    snow.appendChild(f);
   }
   document.body.appendChild(snow);
+
+  /* Более чёткие белые снежинки проходят поверх интерфейса; слой не перехватывает касания. */
+  const frontSnow=document.createElement("div");
+  frontSnow.className="s1-winter-front-snow";
+  frontSnow.setAttribute("aria-hidden","true");
+  for(let i=0;i<11;i++){
+   const flake=document.createElement("span");
+   flake.className="s1-winter-front-flake";
+   flake.textContent="❄";
+   flake.style.setProperty("--x",((i*37+9)%100)+"%");
+   flake.style.setProperty("--size",(9+(i%4)*2)+"px");
+   flake.style.setProperty("--alpha",(.28+(i%4)*.08).toFixed(2));
+   flake.style.setProperty("--duration",(34+(i*7)%18)+"s");
+   flake.style.setProperty("--delay",(-((i*13)%43))+"s");
+   flake.style.setProperty("--drift",(((i*17)%43)-21)+"px");
+   frontSnow.appendChild(flake);
+  }
+  document.body.appendChild(frontSnow);
 
   /* Экран загрузки получает свой независимый снежный слой поверх фона. */
   const loader=document.getElementById("s1-page-loader");
