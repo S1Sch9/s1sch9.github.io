@@ -216,6 +216,11 @@ assert.ok(daily.includes("const TEXT_MODEL = \"@cf/google/gemma-4-26b-a4b-it\"")
 assert.ok(daily.includes("AI_TIMEOUT_MS = 60000"));
 assert.ok(daily.includes("const shortPhotoCaption = ["));
 assert.ok(daily.includes("form.append(\"caption\", shortPhotoCaption)"));
+assert.ok(daily.includes('bind("full_text_message:" + date, String(fullPostSent.message_id))'));
+assert.ok(daily.includes('bind("full_text_message:" + date, String(sent.message_id))'));
+assert.ok(daily.includes('caption: shortCaption, parse_mode: "HTML", reply_markup: keyboard'));
+assert.ok(daily.includes('await tg(env, "copyMessage", { chat_id: CHANNEL, from_chat_id: adminId, message_id: fullTextMessageId })'));
+assert.ok(daily.includes('await tg(env, "copyMessage", { chat_id: CHANNEL, from_chat_id: String(draft.chat_id), message_id: fullTextMessageId })'));
 assert.ok(daily.includes("text: postHtml, parse_mode: \"HTML\", disable_web_page_preview: true"));
 assert.ok(daily.includes("escapeHtml(body)"));
 assert.ok(daily.includes("renderHolidayTemplate(null, dateForImage, chosen.title, illustrationDataUrl, body)"));
