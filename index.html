@@ -2342,6 +2342,30 @@ html[data-s1-season="winter"] nav#bottomNav{
  html[data-s1-season="winter"] .winter-garland .bulb{animation:none!important;transform:none!important}
 }
 </style>
+
+<style id="s1-winter-snow-motion-2026">
+/* Небольшие снежинки поверх страницы — только визуальный слой, не перехватывает касания. */
+html[data-s1-season="winter"] .s1-winter-snow{position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none}
+.s1-winter-snowflake{position:absolute;top:-28px;left:var(--x);color:#fff;font-size:var(--size);line-height:1;opacity:var(--alpha);text-shadow:0 1px 5px rgba(111,157,184,.32);animation:s1SnowDrift var(--duration) linear var(--delay) infinite;will-change:transform}
+@keyframes s1SnowDrift{
+ 0%{transform:translate3d(0,-5vh,0) rotate(0deg)}
+ 50%{transform:translate3d(var(--drift),48vh,0) rotate(150deg)}
+ 100%{transform:translate3d(calc(var(--drift) * -.45),110vh,0) rotate(310deg)}
+}
+/* Нить гирлянды чуть откликается на прокрутку и плавно успокаивается. */
+@keyframes s1GarlandGentleSway{
+ 0%,100%{transform:rotate(calc(-.22deg + var(--scroll-sway,0deg))) translateY(0)}
+ 50%{transform:rotate(calc(.28deg + var(--scroll-sway,0deg))) translateY(1px)}
+}
+html[data-s1-season="winter"] .winter-garland{--scroll-sway:0deg}
+/* Маленькие снежные шапочки только на нескольких главных действиях. */
+.s1-winter-snow-cap{position:absolute!important;z-index:4!important;top:-2px!important;left:12px!important;display:block!important;width:48px!important;height:10px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:8px 8px 5px 5px!important;background:radial-gradient(ellipse at 18% 100%,#fff 0 46%,transparent 49%),radial-gradient(ellipse at 53% 100%,#f8fdff 0 52%,transparent 55%),radial-gradient(ellipse at 86% 100%,#fff 0 44%,transparent 47%)!important;box-shadow:0 2px 3px rgba(113,153,174,.14)!important;pointer-events:none!important}
+html[data-s1-season="winter"] .home-appeal,
+html[data-s1-season="winter"] .home-shortcut,
+html[data-s1-season="winter"] .game .btn{position:relative}
+@media(prefers-reduced-motion:reduce){.s1-winter-snowflake{animation:none!important;display:none!important}}
+</style>
+
 </head>
 <body>
 <div class="winter-decor" aria-hidden="true"><span class="bauble b1"></span><span class="bauble gold b2"></span><span class="bauble green b3"></span><span class="bauble blue b4"></span><span class="bauble gold b5"></span><span class="sparkles"></span><span class="winter-sprig sprig-left" aria-hidden="true"></span><span class="winter-sprig sprig-right" aria-hidden="true"></span><span class="winter-starfield" aria-hidden="true"></span></div>
@@ -5279,6 +5303,57 @@ html[data-s1-theme="dark"] #pn:has(.team-profile) .team-profile-hero{
 
 
 
+
+
+<script id="s1-winter-snow-and-scroll-sway">
+(function(){
+ function initWinterMotion(){
+  if(window.__s1WinterMotionReady)return;
+  window.__s1WinterMotionReady=true;
+  const root=document.documentElement;
+  const snow=document.createElement("div");
+  snow.className="s1-winter-snow";
+  snow.setAttribute("aria-hidden","true");
+  const flakes=["❄","❅","✧","❆","❄","·"];
+  for(let i=0;i<24;i++){
+   const f=document.createElement("span");
+   f.className="s1-winter-snowflake";
+   f.textContent=flakes[i%flakes.length];
+   f.style.setProperty("--x",((i*41+7)%100)+"%");
+   f.style.setProperty("--size",(8+(i*7)%8)+"px");
+   f.style.setProperty("--alpha",(.28+((i*13)%38)/100).toFixed(2));
+   f.style.setProperty("--duration",(15+(i*11)%13)+"s");
+   f.style.setProperty("--delay",(-((i*7)%25))+"s");
+   f.style.setProperty("--drift",(((i*17)%65)-32)+"px");
+   snow.appendChild(f);
+  }
+  document.body.appendChild(snow);
+  document.querySelectorAll(".home-appeal,.home-shortcut,.game .btn").forEach(el=>{
+   if(el.querySelector(".s1-winter-snow-cap"))return;
+   const cap=document.createElement("span");
+   cap.className="s1-winter-snow-cap";
+   cap.setAttribute("aria-hidden","true");
+   el.appendChild(cap);
+  });
+  const garland=document.getElementById("winterGarland");
+  if(garland){
+   let lastY=window.scrollY||0,resetTimer=0;
+   window.addEventListener("scroll",function(){
+    const y=window.scrollY||0,delta=y-lastY;lastY=y;
+    const sway=Math.max(-.55,Math.min(.55,delta*.018));
+    garland.style.setProperty("--scroll-sway",sway.toFixed(2)+"deg");
+    clearTimeout(resetTimer);
+    resetTimer=setTimeout(()=>garland.style.setProperty("--scroll-sway","0deg"),150);
+   },{passive:true});
+  }
+  const syncSeason=()=>{snow.style.display=root.dataset.s1Season==="winter"?"block":"none"};
+  syncSeason();
+  new MutationObserver(syncSeason).observe(root,{attributes:true,attributeFilter:["data-s1-season"]});
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initWinterMotion,{once:true});
+ else initWinterMotion();
+})();
+</script>
 
 </body>
 </html>
