@@ -2302,45 +2302,19 @@ html[data-s1-theme="dark"][data-s1-season="winter"] body{background-image:radial
 @media(prefers-reduced-motion:reduce){.winter-garland .bulb,html[data-s1-season="winter"] body:before{animation:none!important}}
 </style>
 <script>(function(){const themeUrl="https://still-frog-ce4c.school9ideasandsuggestions.workers.dev/api/site-theme";fetch(themeUrl,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{document.documentElement.dataset.s1Season=d&&d.theme==="winter"?"winter":"base"}).catch(()=>{document.documentElement.dataset.s1Season="base"});})();</script>
-<style id="s1-winter-garland-calm-fix">
-/* Спокойная гирлянда: лёгкое движение всей нити, без постоянной физической симуляции. */
-html[data-s1-season="winter"] .winter-garland{
- display:block!important;
- transform-origin:50% 0;
- animation:s1GarlandGentleSway 7.5s ease-in-out infinite;
- will-change:transform;
-}
-@keyframes s1GarlandGentleSway{
- 0%,100%{transform:rotate(-.22deg) translateY(0)}
- 50%{transform:rotate(.28deg) translateY(1px)}
-}
+<style id="s1-winter-garland-physics">
+html[data-s1-season="winter"] .winter-garland-sway{position:absolute!important;left:0!important;right:0!important;top:calc(100% - 1px)!important;width:100%!important;height:56px!important;z-index:4!important;pointer-events:none!important;transform-origin:50% 0!important;will-change:transform;filter:drop-shadow(0 3px 4px rgba(80,35,20,.14))}
+html[data-s1-season="winter"] .winter-garland-sway .winter-garland{display:block!important;position:relative!important;left:auto!important;top:auto!important;width:100%!important;height:100%!important;overflow:visible!important;transform:none!important;animation:none!important}
 html[data-s1-season="winter"] .winter-garland .bulb{animation:s1GarlandSoftGlow 3.8s ease-in-out infinite alternate}
 html[data-s1-season="winter"] .winter-garland .bulb:nth-child(3n){animation-delay:-1.4s}
-@keyframes s1GarlandSoftGlow{
- from{opacity:.88;filter:drop-shadow(0 0 2px rgba(255,220,130,.18))}
- to{opacity:1;filter:drop-shadow(0 0 5px rgba(255,220,130,.42))}
-}
-/* Важно: сезонное оформление не должно переопределять fixed у нижней навигации. */
-html[data-s1-season="winter"] body>nav,
-html[data-s1-season="winter"] nav[aria-label],
-html[data-s1-season="winter"] nav#bottomNav{
- position:fixed!important;
- z-index:60!important;
-}
-@media(max-width:420px){
- html[data-s1-season="winter"] body>nav,
- html[data-s1-season="winter"] nav[aria-label],
- html[data-s1-season="winter"] nav#bottomNav{
-  left:50%!important;right:auto!important;
-  width:calc(100% - 20px)!important;max-width:616px!important;
-  transform:translateX(-50%)!important;
-  bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
- }
-}
-@media(prefers-reduced-motion:reduce){
- html[data-s1-season="winter"] .winter-garland,
- html[data-s1-season="winter"] .winter-garland .bulb{animation:none!important;transform:none!important}
-}
+@keyframes s1GarlandSoftGlow{from{opacity:.88;filter:drop-shadow(0 0 2px rgba(255,220,130,.18))}to{opacity:1;filter:drop-shadow(0 0 5px rgba(255,220,130,.42))}}
+@media(max-width:600px){html[data-s1-season="winter"] .winter-garland-sway{height:52px!important}}
+/* Несколько небольших сугробов с неровным краем, а не белые полосы. */
+.s1-winter-snowdrift{position:absolute!important;z-index:5!important;top:-7px!important;left:12px!important;width:68px!important;height:19px!important;display:block!important;pointer-events:none!important;border:0!important;padding:0!important;margin:0!important;border-radius:54% 46% 42% 38% / 78% 82% 30% 28%!important;background:radial-gradient(ellipse at 18% 82%,rgba(255,255,255,.98) 0 42%,transparent 44%),radial-gradient(ellipse at 48% 68%,#fff 0 48%,transparent 51%),radial-gradient(ellipse at 78% 84%,rgba(244,251,255,.98) 0 40%,transparent 43%),linear-gradient(180deg,#fff 0%,#f4faff 68%,#dcebf4 100%)!important;box-shadow:0 2px 3px rgba(82,125,151,.15),inset 0 1px 1px rgba(255,255,255,.95)!important;clip-path:polygon(0 65%,8% 42%,19% 46%,27% 13%,39% 30%,48% 0,61% 27%,72% 19%,82% 45%,94% 39%,100% 67%,96% 100%,4% 100%)!important}
+.s1-winter-snowdrift:after{content:"";position:absolute;left:19%;bottom:-3px;width:9px;height:7px;border-radius:0 0 70% 70%;background:linear-gradient(#f5fbff,#dcebf4);box-shadow:24px 1px 0 -1px #edf6fc}
+.s1-winter-snowdrift.snowdrift-small{left:auto!important;right:13px!important;top:-5px!important;width:39px!important;height:13px!important;opacity:.92;transform:rotate(3deg)}
+html[data-s1-season="winter"] .home-appeal,html[data-s1-season="winter"] .home-shortcut{position:relative!important;overflow:visible!important}
+@media(prefers-reduced-motion:reduce){html[data-s1-season="winter"] .winter-garland .bulb{animation:none!important}}
 </style>
 
 <style id="s1-winter-snow-motion-2026">
@@ -2406,24 +2380,18 @@ html[data-s1-season="winter"] .home-appeal,html[data-s1-season="winter"] .home-s
     <path class="s1-ribbon-glint" d="M520 1010 C650 790 790 690 930 755 S1130 910 1360 635" />
   </g>
 </svg>
-<div class="bar"><img class="brand-logo" src="IMG_5047.jpeg?v=20261202-winter" alt="Логотип Совета Первых школы №9"><div class="brand-name"><strong>СОВЕТ ПЕРВЫХ ШКОЛЫ ДЕВЯТЬ</strong></div><button class="site-search-trigger" id="siteSearchTrigger" type="button" aria-label="Поиск по сайту" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path></svg></button><button class="site-settings-trigger" id="siteSettingsTrigger" type="button" aria-label="Открыть настройки" title="Настройки" onclick="openSiteSettings()"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12.22 2h-.44a2 2 0 0 0-1.99 1.72l-.11.82a2 2 0 0 1-1 1.73l-.7.4a2 2 0 0 1-1.99.01l-.7-.4a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.7.4a2 2 0 0 1 1 1.73v.8a2 2 0 0 1-1 1.73l-.7.4a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.7-.4a2 2 0 0 1 1.99.01l.7.4a2 2 0 0 1 1 1.73l.11.82A2 2 0 0 0 11.78 22h.44a2 2 0 0 0 1.99-1.72l.11-.82a2 2 0 0 1 1-1.73l.7-.4a2 2 0 0 1 1.99-.01l.7.4a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.7-.4a2 2 0 0 1-1-1.73v-.8a2 2 0 0 1 1-1.73l.7-.4a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.7.4a2 2 0 0 1-1.99-.01l-.7-.4a2 2 0 0 1-1-1.73l-.11-.82A2 2 0 0 0 12.22 2Z"/><circle cx="12" cy="12" r="3"/></svg></button><div class="winter-garland-sway" id="winterGarland" aria-hidden="true"><svg class="winter-garland" viewBox="0 0 1200 70" preserveAspectRatio="none">
+<div class="bar"><img class="brand-logo" src="IMG_5047.jpeg?v=20261202-winter" alt="Логотип Совета Первых школы №9"><div class="brand-name"><strong>СОВЕТ ПЕРВЫХ ШКОЛЫ ДЕВЯТЬ</strong></div><button class="site-search-trigger" id="siteSearchTrigger" type="button" aria-label="Поиск по сайту" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path></svg></button><button class="site-settings-trigger" id="siteSettingsTrigger" type="button" aria-label="Открыть настройки" title="Настройки" onclick="openSiteSettings()"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12.22 2h-.44a2 2 0 0 0-1.99 1.72l-.11.82a2 2 0 0 1-1 1.73l-.7.4a2 2 0 0 1-1.99.01l-.7-.4a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.7.4a2 2 0 0 1 1 1.73v.8a2 2 0 0 1-1 1.73l-.7.4a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.7-.4a2 2 0 0 1 1.99.01l.7.4a2 2 0 0 1 1 1.73l.11.82A2 2 0 0 0 11.78 22h.44a2 2 0 0 0 1.99-1.72l.11-.82a2 2 0 0 1 1-1.73l.7-.4a2 2 0 0 1 1.99-.01l.7.4a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.7-.4a2 2 0 0 1-1-1.73v-.8a2 2 0 0 1 1-1.73l.7-.4a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.7.4a2 2 0 0 1-1.99-.01l-.7-.4a2 2 0 0 1-1-1.73l-.11-.82A2 2 0 0 0 12.22 2Z"/><circle cx="12" cy="12" r="3"/></svg></button><div class="winter-garland-sway" id="winterGarland"><svg class="winter-garland" aria-hidden="true" focusable="false" viewBox="0 0 1200 90" preserveAspectRatio="none">
  <defs>
-  <linearGradient id="winterWire" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#526b43"/><stop offset="1" stop-color="#263d2b"/></linearGradient>
-  <radialGradient id="winterBulbGlass"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-  <filter id="winterGlow" x="-250%" y="-250%" width="600%" height="600%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="winterGlow" x="-250%" y="-250%" width="600%" height="600%">
+   <feGaussianBlur stdDeviation="3.2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <linearGradient id="winterWire" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#647b55"/><stop offset="1" stop-color="#263e31"/></linearGradient>
+  <radialGradient id="winterBulbGlass"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
  </defs>
- <path class="wire" d="M0 5 Q600 61 1200 5"/>
- <path d="M0 7 Q600 63 1200 7" fill="none" stroke="#9eaa83" stroke-opacity=".55" stroke-width="1"/>
- <g fill="none" stroke="#315238" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M0 5 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M40 10.228586785119784 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M80 15.763682600373842 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M120 21.318096959037597 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M160 26.77544264296536 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M200 32.04621720989567 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M240 37.05292346632895 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M280 41.726070785519376 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M320 46.00295514018039 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M360 49.82740035195863 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M400 53.14987791360668 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M440 55.927774426995896 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M480 58.12570040848827 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M520 59.715785798329904 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M560 60.67793163854242 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M600 61 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M640 60.677931638542425 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M680 59.715785798329904 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M720 58.12570040848828 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M760 55.927774426995896 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M800 53.149877913606666 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M840 49.82740035195863 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M880 46.00295514018039 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M920 41.72607078551937 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M960 37.052923466328956 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M1000 32.046217209895694 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M1040 26.775442642965373 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M1080 21.3180969590376 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M1120 15.763682600373865 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M1160 10.228586785119798 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7 M1200 5.000000000000001 l-10 -7 m10 7 l-7 -10 m7 10 l-2 -12 m2 12 l5 -10 m-5 10 l10 -7"/>
- </g>
- <g fill="none" stroke="#6f8b5d" stroke-width="1.25" stroke-linecap="round" opacity=".9">
-  <path d="M0 5 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M40 10.228586785119784 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M80 15.763682600373842 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M120 21.318096959037597 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M160 26.77544264296536 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M200 32.04621720989567 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M240 37.05292346632895 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M280 41.726070785519376 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M320 46.00295514018039 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M360 49.82740035195863 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M400 53.14987791360668 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M440 55.927774426995896 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M480 58.12570040848827 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M520 59.715785798329904 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M560 60.67793163854242 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M600 61 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M640 60.677931638542425 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M680 59.715785798329904 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M720 58.12570040848828 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M760 55.927774426995896 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M800 53.149877913606666 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M840 49.82740035195863 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M880 46.00295514018039 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M920 41.72607078551937 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M960 37.052923466328956 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M1000 32.046217209895694 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M1040 26.775442642965373 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M1080 21.3180969590376 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M1120 15.763682600373865 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M1160 10.228586785119798 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4 M1200 5.000000000000001 l-8 -4 m8 4 l-5 -8 m5 8 l-1 -9 m1 9 l5 -7 m-5 7 l8 -4"/>
- </g>
- <g id="winterBulbs" filter="url(#winterGlow)">
-  <circle class="bulb gold" cx="50.0" cy="22.6" r="3.3" fill="#ffd77c" stroke="#fff4d4" stroke-width=".8"/><circle cx="49.0" cy="21.6" r="1.1" fill="#fff" opacity=".85"/><circle class="bulb gold" cx="141.7" cy="35.3" r="3.3" fill="#fff0bd" stroke="#fff4d4" stroke-width=".8"/><circle cx="140.7" cy="34.3" r="1.1" fill="#fff" opacity=".85"/><circle class="bulb gold" cx="233.4" cy="47.2" r="3.3" fill="#f4bd65" stroke="#fff4d4" stroke-width=".8"/><circle cx="232.4" cy="46.2" r="1.1" fill="#fff" opacity=".85"/><circle class="bulb gold" cx="325.1" cy="57.5" r="3.3" fill="#ffd77c" stroke="#fff4d4" stroke-width=".8"/><circle cx="324.1" cy="56.5" r="1.1" fill="#fff" opacity=".85"/><circle class="bulb gold" cx="416.8" cy="65.4" r="3.3" fill="#fff0bd" stroke="#fff4d4" stroke-width=".8"/><circle cx="415.8" cy="64.4" r="1.1" fill="#fff" opacity=".85"/><circle class="bulb gold" cx="508.5" cy="70.3" r="3.3" fill="#f4bd65" stroke="#fff4d4" stroke-width=".8"/><circle cx="507.5" cy="69.3" r="1.1" fill="#fff" opacity=".85"/><circle class="bulb gold" cx="600.2" cy="72.0" r="3.3" fill="#ffd77c" stroke="#fff4d4" stroke-width=".8"/><circle cx="599.2" cy="71.0" r="1.1" fill="#fff" opacity=".85"/><circle class="bulb gold" cx="691.9" cy="70.3" r="3.3" fill="#fff0bd" stroke="#fff4d4" stroke-width=".8"/><circle cx="690.9" cy="69.3" r="1.1" fill="#fff" opacity=".85"/><circle class="bulb gold" cx="783.6" cy="65.4" r="3.3" fill="#f4bd65" stroke="#fff4d4" stroke-width=".8"/><circle cx="782.6" cy="64.4" r="1.1" fill="#fff" opacity=".85"/><circle class="bulb gold" cx="875.3" cy="57.5" r="3.3" fill="#ffd77c" stroke="#fff4d4" stroke-width=".8"/><circle cx="874.3" cy="56.5" r="1.1" fill="#fff" opacity=".85"/><circle class="bulb gold" cx="967.0" cy="47.2" r="3.3" fill="#fff0bd" stroke="#fff4d4" stroke-width=".8"/><circle cx="966.0" cy="46.2" r="1.1" fill="#fff" opacity=".85"/><circle class="bulb gold" cx="1058.7" cy="35.2" r="3.3" fill="#f4bd65" stroke="#fff4d4" stroke-width=".8"/><circle cx="1057.7" cy="34.2" r="1.1" fill="#fff" opacity=".85"/><circle class="bulb gold" cx="1150.4" cy="22.5" r="3.3" fill="#ffd77c" stroke="#fff4d4" stroke-width=".8"/><circle cx="1149.4" cy="21.5" r="1.1" fill="#fff" opacity=".85"/>
- </g>
- <g fill="#b68b49"><circle cx="0" cy="5" r="2.4"/><circle cx="1200" cy="5" r="2.4"/></g>
+ <path class="wire" id="winterWirePath" d="M0 10 Q600 58 1200 10"/>
+ <path class="wire-highlight" id="winterWireHighlight" d="M0 8 Q600 56 1200 8"/>
+ <g id="winterSockets"><circle class="socket" cx="100" cy="20.0" r="3.1"/><circle class="socket" cx="220" cy="27.5" r="3.1"/><circle class="socket" cx="340" cy="33.5" r="3.1"/><circle class="socket" cx="460" cy="37.5" r="3.1"/><circle class="socket" cx="580" cy="39.5" r="3.1"/><circle class="socket" cx="700" cy="39.5" r="3.1"/><circle class="socket" cx="820" cy="37.5" r="3.1"/><circle class="socket" cx="940" cy="33.5" r="3.1"/><circle class="socket" cx="1060" cy="27.5" r="3.1"/><circle class="socket" cx="1160" cy="20.5" r="3.1"/></g><g id="winterBulbs"><circle class="bulb red" cx="100" cy="28.5" r="6.6"/><circle class="glass" cx="98" cy="26.3" r="2.1"/><circle class="bulb gold" cx="220" cy="36.0" r="6.6"/><circle class="glass" cx="218" cy="33.8" r="2.1"/><circle class="bulb green" cx="340" cy="42.0" r="6.6"/><circle class="glass" cx="338" cy="39.8" r="2.1"/><circle class="bulb blue" cx="460" cy="46.0" r="6.6"/><circle class="glass" cx="458" cy="43.8" r="2.1"/><circle class="bulb gold" cx="580" cy="48.0" r="6.6"/><circle class="glass" cx="578" cy="45.8" r="2.1"/><circle class="bulb red" cx="700" cy="48.0" r="6.6"/><circle class="glass" cx="698" cy="45.8" r="2.1"/><circle class="bulb blue" cx="820" cy="46.0" r="6.6"/><circle class="glass" cx="818" cy="43.8" r="2.1"/><circle class="bulb green" cx="940" cy="42.0" r="6.6"/><circle class="glass" cx="938" cy="39.8" r="2.1"/><circle class="bulb gold" cx="1060" cy="36.0" r="6.6"/><circle class="glass" cx="1058" cy="33.8" r="2.1"/><circle class="bulb red" cx="1160" cy="29.0" r="6.6"/><circle class="glass" cx="1158" cy="26.8" r="2.1"/></g>
+ <g class="winter-tinsel" aria-hidden="true"><path d="M0 13 Q140 58 270 15 T540 15 T810 15 T1080 15 T1200 12" fill="none" stroke="#d8c28c" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="2 7"/></g>
 </svg></div></div>
 <div class="site-search-panel" id="siteSearchPanel" hidden><div class="site-search-head"><label for="siteSearchInput">Поиск по всему сайту</label><button type="button" id="siteSearchClose" aria-label="Закрыть поиск">×</button></div><input id="siteSearchInput" type="search" placeholder="Новости, мероприятия, люди, ссылки…" autocomplete="off"><div id="siteSearchResults" class="site-search-results"><p class="note">Начни вводить запрос — найдём нужное.</p></div><button type="button" id="siteInstallHelp" class="site-install-help">Как добавить сайт на экран телефона</button></div>
 <div id="siteToast" class="site-toast" role="status" aria-live="polite"></div>
@@ -5325,22 +5293,35 @@ html[data-s1-theme="dark"] #pn:has(.team-profile) .team-profile-hero{
    snow.appendChild(f);
   }
   document.body.appendChild(snow);
-  document.querySelectorAll(".s1-winter-snow-cap").forEach(el=>el.remove());
+  const snowTargets=[...document.querySelectorAll(".home-appeal")].slice(0,1).concat([...document.querySelectorAll(".home-shortcut")].slice(0,2));
+  snowTargets.forEach(el=>{
+   if(el.querySelector(".s1-winter-snowdrift"))return;
+   const drift=document.createElement("span");drift.className="s1-winter-snowdrift";drift.setAttribute("aria-hidden","true");el.appendChild(drift);
+   const small=document.createElement("span");small.className="s1-winter-snowdrift snowdrift-small";small.setAttribute("aria-hidden","true");el.appendChild(small);
+  });
   const garland=document.getElementById("winterGarland");
   if(garland){
-   let lastY=window.scrollY||0,resetTimer=0;
+   let angle=0,velocity=0,lastY=window.scrollY||0,lastTime=0,raf=0;
+   const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+   function tick(now){
+    const dt=lastTime?Math.min((now-lastTime)/16.67,2):1;lastTime=now;
+    const wind=reduce?0:Math.sin(now/1900)*.0008;
+    velocity+=(wind-angle*.105)*dt;velocity*=Math.pow(.86,dt);angle+=velocity*dt;
+    angle=Math.max(-1.35,Math.min(1.35,angle));
+    garland.style.transform="rotate("+angle.toFixed(3)+"deg)";
+    if(Math.abs(angle)>.006||Math.abs(velocity)>.006||Math.abs(wind)>.0002){raf=requestAnimationFrame(tick)}
+    else{angle=0;velocity=0;lastTime=0;garland.style.transform="rotate(0deg)";raf=0}
+   }
+   function wake(){if(!raf)raf=requestAnimationFrame(tick)}
    window.addEventListener("scroll",function(){
     const y=window.scrollY||0,delta=y-lastY;lastY=y;
-    if(Math.abs(delta)<.5)return;
-    const angle=Math.max(-1.15,Math.min(1.15,delta*.045));
-    garland.style.transform="rotate("+angle.toFixed(2)+"deg)";
-    clearTimeout(resetTimer);
-    resetTimer=setTimeout(()=>{garland.style.transform="rotate(0deg)"},230);
+    if(Math.abs(delta)<.15)return;
+    velocity+=Math.max(-2.2,Math.min(2.2,delta*.018));wake();
    },{passive:true});
+   if(!reduce){velocity=.035;wake()}
   }
   const syncSeason=()=>{snow.style.display=root.dataset.s1Season==="winter"?"block":"none"};
-  syncSeason();
-  new MutationObserver(syncSeason).observe(root,{attributes:true,attributeFilter:["data-s1-season"]});
+  syncSeason();new MutationObserver(syncSeason).observe(root,{attributes:true,attributeFilter:["data-s1-season"]});
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initWinterMotion,{once:true});
  else initWinterMotion();
