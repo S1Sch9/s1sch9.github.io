@@ -5487,48 +5487,29 @@ html[data-s1-theme="dark"] #pn:has(.team-profile) .team-profile-hero{
 
 
 
-<script id="s1-winter-snow-and-scroll-sway">
+<script id="s1-light-winter-snow">
 (function(){
- function initWinterMotion(){
-  if(window.__s1WinterMotionReady)return;
-  window.__s1WinterMotionReady=true;
-  const root=document.documentElement,snow=document.createElement("div"),flakes=[];
-  snow.className="s1-winter-snow";snow.setAttribute("aria-hidden","true");
-  for(let i=0;i<42;i++){
-   const flake=document.createElement("span");
-   flake.className="s1-winter-snowflake"+(i%4===0?" is-dot":"");
-   flake.style.setProperty("--x",((i*47+13)%100)+"%");
-   flake.style.setProperty("--size",(i%4===0?2.2+(i%3)*.5:5+(i%4)*1.25)+"px");
-   flake.style.setProperty("--alpha",(.42+((i*7)%34)/100).toFixed(2));
-   flake.style.setProperty("--duration",(6+(i*7)%6)+"s");
-   flake.style.setProperty("--delay",(-((i*11)%29))+"s");
-   flake.style.setProperty("--drift",(((i*19)%57)-28)+"px");
-   snow.appendChild(flake);flakes.push(flake);
-  }
-  document.body.prepend(snow);
-  function sizeSnowLayer(){
-   const h=Math.max(document.documentElement.scrollHeight,document.body.scrollHeight,window.innerHeight);
-   snow.style.setProperty("--s1-snow-height",h+"px");
-   flakes.forEach((f,i)=>f.style.setProperty("--y",Math.round((h-40)*(i+.5)/flakes.length)+"px"));
-  }
-  sizeSnowLayer();window.addEventListener("resize",sizeSnowLayer,{passive:true});
-  if("ResizeObserver" in window){const ro=new ResizeObserver(sizeSnowLayer);ro.observe(document.body)}
-  const loader=document.getElementById("s1-page-loader");let loaderSnow=null;
-  if(loader){
-   loaderSnow=document.createElement("div");loaderSnow.className="s1-loader-snow";loaderSnow.setAttribute("aria-hidden","true");
-   for(let i=0;i<14;i++){
-    const dot=document.createElement("span");dot.className="s1-loader-snow-dot";
-    dot.style.setProperty("--x",((i*43+7)%100)+"%");dot.style.setProperty("--size",(2+(i%3)*.7)+"px");
-    dot.style.setProperty("--alpha",(.3+(i%4)*.08).toFixed(2));dot.style.setProperty("--duration",(8+(i*3)%6)+"s");
-    dot.style.setProperty("--delay",(-((i*7)%19))+"s");dot.style.setProperty("--drift",(((i*11)%25)-12)+"px");
-    loaderSnow.appendChild(dot);
-   }
-   loader.prepend(loaderSnow);
-  }
-  const sync=()=>{const winter=root.dataset.s1Season==="winter";snow.style.display=winter?"block":"none";if(loaderSnow)loaderSnow.style.display=winter?"block":"none";sizeSnowLayer()};
-  sync();new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:["data-s1-season"]});
+ if(window.__s1LightSnowReady)return;
+ window.__s1LightSnowReady=true;
+ const root=document.documentElement;
+ const layer=document.createElement("div");
+ layer.className="s1-light-snow";
+ layer.setAttribute("aria-hidden","true");
+ for(let i=0;i<12;i++){
+  const flake=document.createElement("i");
+  flake.className="s1-light-snowflake";
+  flake.style.setProperty("--x",((i*47+13)%100)+"%");
+  flake.style.setProperty("--size",(i%4===0?2.5:3.2+(i%3)*.65)+"px");
+  flake.style.setProperty("--opacity",(.42+(i%4)*.1).toFixed(2));
+  flake.style.setProperty("--duration",(14+(i*7)%9)+"s");
+  flake.style.setProperty("--delay",(-((i*5)%22))+"s");
+  flake.style.setProperty("--drift",(((i*17)%42)-21)+"px");
+  layer.appendChild(flake);
  }
- if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initWinterMotion,{once:true});else initWinterMotion();
+ document.body.appendChild(layer);
+ const sync=()=>{layer.hidden=root.dataset.s1Season!=="winter"};
+ sync();
+ new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:["data-s1-season"]});
 })();
 </script>
 
@@ -6063,4 +6044,11 @@ html[data-s1-theme="dark"] .site-search-trigger{
  background:#30252d!important;color:#ffe2e9!important;border-color:#5a4650!important;
 }
 
+</style>
+<style id="s1-light-winter-snow-style">
+.s1-light-snow{position:fixed;inset:0;z-index:9999;overflow:hidden;pointer-events:none;contain:strict}
+.s1-light-snow[hidden]{display:none!important}
+.s1-light-snowflake{position:absolute;top:-8px;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:#fff;opacity:var(--opacity);box-shadow:0 1px 3px rgba(48,35,40,.28),0 0 5px rgba(255,255,255,.55);will-change:transform;animation:s1LightSnowFall var(--duration) linear var(--delay) infinite}
+@keyframes s1LightSnowFall{from{transform:translate3d(0,-2vh,0)}to{transform:translate3d(var(--drift),105vh,0)}}
+@media(prefers-reduced-motion:reduce){.s1-light-snow{display:none!important}}
 </style>
