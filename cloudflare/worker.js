@@ -188,6 +188,11 @@ async function rateAllowed(env, key, maxAttempts = 10) {
   `).bind(key, now, now - 3600, now - 3600, now).first();
   return { allowed: !!row && row.attempts <= maxAttempts, attempts: row?.attempts || 0 };
 }
+async function ensureSiteSettings(env) {
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS site_settings (
+    key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL
+  )`).run();
+}
 async function ensureEvents(env) {
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS events (
     id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
@@ -510,6 +515,32 @@ export default {
     if (url.pathname === "/telegram/webhook" && request.method === "POST") {
       try { return await telegramWebhook(request, env); }
       catch (error) { return json({ error: "Webhook processing failed" }, 500); }
+    }
+    if (url.pathname === "/api/site-theme" && request.method === "GET") {
+      try {
+        await ensureSiteSettings(env);
+        const row = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'season'").first();
+        return json({ theme: row?.value === "winter" ? "winter" : "base" }, 200, { ...headers, ...cors(origin), "Cache-Control": "no-store" });
+      } catch { return json({ theme: "base" }, 200, { ...headers, ...cors(origin), "Cache-Control": "no-store" }); }
+    }
+    if (url.pathname === "/api/admin/site-theme" && request.method === "GET") {
+      if (!authorized(request, env)) return json({ error: "Unauthorized" }, 401, headers);
+      try {
+        await ensureSiteSettings(env);
+        const row = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'season'").first();
+        return json({ theme: row?.value === "winter" ? "winter" : "base" }, 200, headers);
+      } catch { return json({ error: "Не удалось загрузить оформление." }, 500, headers); }
+    }
+    if (url.pathname === "/api/admin/site-theme" && request.method === "POST") {
+      if (!authorized(request, env)) return json({ error: "Unauthorized" }, 401, headers);
+      try {
+        const body = await readJsonBody(request);
+        if (!["base", "winter"].includes(body.theme)) return json({ error: "Выберите одну из доступных тем." }, 400, headers);
+        await ensureSiteSettings(env);
+        await env.DB.prepare("INSERT INTO site_settings (key, value, updated_at) VALUES ('season', ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at")
+          .bind(body.theme, Math.floor(Date.now() / 1000)).run();
+        return json({ success: true, theme: body.theme }, 200, headers);
+      } catch { return json({ error: "Не удалось сохранить оформление." }, 500, headers); }
     }
     if (url.pathname === "/api/events" && request.method === "GET") {
       try {
