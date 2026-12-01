@@ -6107,5 +6107,66 @@ html[data-s1-season="winter"] .s1-winter-snowflake{display:none!important}
 .winter-decor .bauble.green{background:radial-gradient(circle at 30% 23%,#fff,transparent 16%),radial-gradient(circle at 35% 30%,#d98b9c,#8f1733 60%,#3d000d)!important}
 @media(prefers-reduced-motion:reduce){#sh.sh .pn.more-panel,#sh.sh .pn.s1-settings-panel.more-panel,#sh.sh.on .pn.more-panel>:not(.grip):not(.sh-close){animation:none!important;transform:none!important}}
 </style>
+
+<style id="s1-winter-palette-final-20261201">
+/* Единая зимняя палитра: фирменный бордовый + тёплое золото + немного ледяного света. */
+html[data-s1-season="winter"] body{
+ background-image:
+ radial-gradient(ellipse at 2% 12%,rgba(161,0,31,.055),transparent 30%),
+ radial-gradient(ellipse at 98% 22%,rgba(240,200,105,.085),transparent 25%),
+ radial-gradient(ellipse at 80% 92%,rgba(161,0,31,.035),transparent 28%)!important;
+}
+html[data-s1-theme="dark"][data-s1-season="winter"] body{
+ background-image:
+ radial-gradient(ellipse at 2% 12%,rgba(161,0,31,.12),transparent 30%),
+ radial-gradient(ellipse at 98% 22%,rgba(240,200,105,.075),transparent 25%)!important;
+}
+/* В разделе «Ещё» убираем голубую заливку, но оставляем снежный мотив. */
+html[data-s1-season="winter"] .sh .pn.more-panel:before{
+ background-image:
+ radial-gradient(circle at 17% 23%,rgba(255,255,255,.82) 0 1px,transparent 1.8px),
+ radial-gradient(circle at 62% 48%,rgba(240,200,105,.46) 0 1px,transparent 1.8px),
+ radial-gradient(circle at 83% 72%,rgba(255,255,255,.72) 0 1px,transparent 1.8px),
+ radial-gradient(circle at 35% 83%,rgba(240,200,105,.35) 0 1px,transparent 1.8px)!important;
+ background-size:37px 43px,49px 57px,61px 69px,73px 81px!important;
+}
+html[data-s1-season="winter"] .sh .pn.more-panel:after{
+ color:rgba(240,200,105,.26)!important;
+}
+html[data-s1-season="winter"] .sh .pn.more-panel .more-menu-item i{
+ background:linear-gradient(145deg,#fff8f0,#f8e9ec)!important;
+ border:1px solid rgba(161,0,31,.09)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 3px 9px rgba(90,20,35,.07)!important;
+ color:#8f1733!important;
+}
+html[data-s1-season="winter"] .sh .pn.more-panel .more-menu-item i:after{
+ content:"❄"!important;
+ color:#c49a45!important;
+ font-size:9px!important;
+ text-shadow:0 1px 2px rgba(255,255,255,.9)!important;
+}
+html[data-s1-theme="dark"][data-s1-season="winter"] .sh .pn.more-panel .more-menu-item i{
+ background:linear-gradient(145deg,#38252e,#2c2028)!important;
+ border-color:#59404a!important;
+ color:#f2c7d1!important;
+}
+html[data-s1-theme="dark"][data-s1-season="winter"] .sh .pn.more-panel .more-menu-item i:after{color:#f0c869!important}
+/* Голубой возвращается только как холодный оттенок отдельных лампочек гирлянды;
+   остальные цвета остаются бордовыми и золотыми. */
+.winter-garland .bulb.blue{
+ fill:#a9dfff!important;
+ filter:drop-shadow(0 0 3px rgba(169,223,255,.95)) drop-shadow(0 0 9px rgba(169,223,255,.65))!important;
+}
+.winter-garland .bulb.green{fill:#f0c869!important}
+.winter-garland .bulb.red{fill:#e84c68!important}
+.winter-garland .bulb.gold{fill:#ffd879!important}
+.winter-garland .socket{fill:#6b2638!important;stroke:#3d000d!important}
+.winter-garland .wire{stroke:#6f263b!important}
+.winter-garland .wire-highlight{stroke:rgba(240,200,105,.72)!important}
+.winter-garland .bulb{opacity:1!important;filter:drop-shadow(0 0 3px rgba(240,200,105,.72)) drop-shadow(0 0 8px rgba(240,200,105,.35))!important}
+.winter-garland .bulb.blue{filter:drop-shadow(0 0 3px rgba(169,223,255,.95)) drop-shadow(0 0 9px rgba(169,223,255,.65))!important}
+.winter-decor .sparkles{color:#c49a45!important;opacity:.22!important}
+</style>
+
 </body>
 </html>
