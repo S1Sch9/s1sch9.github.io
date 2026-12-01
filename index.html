@@ -6410,5 +6410,26 @@ html[data-s1-theme="dark"] #sh.sh .pn.news-comments-over-detail>.news-comments-m
   background:rgba(28,25,30,.97)!important;
 }
 </style>
-</body>
+<style id="s1-section-transition-polish-20261202">
+/* Мягкие переходы между разделами: без резких вылетов и лишнего масштаба. */
+@keyframes s1SectionEnter{
+  0%{opacity:0;transform:translate3d(0,16px,0);filter:blur(2px)}
+  55%{filter:blur(.35px)}
+  100%{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}
+}
+@keyframes s1SectionHeadingEnter{
+  0%{opacity:0;transform:translate3d(0,12px,0)}
+  100%{opacity:1;transform:translate3d(0,0,0)}
+}
+section.on{animation:s1SectionEnter .62s cubic-bezier(.22,.75,.22,1) both;will-change:opacity,transform}
+section.on .section-heading{animation:s1SectionHeadingEnter .52s cubic-bezier(.22,.75,.22,1) .06s both}
+section.on .rv{animation:in .58s cubic-bezier(.22,.75,.22,1) both;animation-delay:calc(var(--i,0)*48ms + 85ms)}
+section.on .news-feed-card,section.on .day-event-card,section.on .team-card,section.on .home-shortcut{
+  animation:s1SectionHeadingEnter .48s cubic-bezier(.22,.75,.22,1) both;
+  animation-delay:calc(var(--i,0)*36ms + 110ms)
+}
+@media(prefers-reduced-motion:reduce){
+ section.on,section.on .section-heading,section.on .rv,section.on .news-feed-card,section.on .day-event-card,section.on .team-card,section.on .home-shortcut{animation:none!important;filter:none!important;transform:none!important;will-change:auto!important}
+}
+</style></body>
 </html>
