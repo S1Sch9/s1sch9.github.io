@@ -2265,7 +2265,7 @@ main > section.on .rv{
 html[data-s1-season="base"] .bar:after,html[data-s1-season="base"] body:before,html[data-s1-season="base"] body:after{content:none!important}
 html[data-s1-season="winter"] body{isolation:isolate;background-color:#fbf8f6;background-image:radial-gradient(ellipse at 2% 12%,rgba(161,0,31,.055),transparent 30%),radial-gradient(ellipse at 98% 22%,rgba(214,173,87,.075),transparent 25%),radial-gradient(ellipse at 80% 92%,rgba(91,161,190,.065),transparent 28%)}
 html[data-s1-season="winter"] .bar{position:sticky!important;isolation:isolate;overflow:visible!important;z-index:30}
-.winter-garland{display:none;position:absolute;left:0;top:calc(100% - 1px);width:100%;height:64px;overflow:visible;pointer-events:none;z-index:4;filter:drop-shadow(0 3px 4px rgba(80,35,20,.14));transform-origin:50% 0}
+.winter-garland{display:none;position:absolute;left:0;top:calc(100% - 1px);width:100%;height:56px;overflow:visible;pointer-events:none;z-index:4;filter:drop-shadow(0 3px 4px rgba(80,35,20,.14));transform-origin:50% 0}
 html[data-s1-season="winter"] .winter-garland{display:block}
 .winter-garland .wire{fill:none;stroke:url(#winterWire);stroke-width:3.4;stroke-linecap:round}
 .winter-garland .wire-highlight{fill:none;stroke:rgba(255,255,255,.62);stroke-width:1.05;stroke-linecap:round}
@@ -2275,7 +2275,7 @@ html[data-s1-season="winter"] .winter-garland{display:block}
 .winter-garland .glass{fill:url(#winterBulbGlass);stroke:none;pointer-events:none}
 .winter-garland .bulb.is-flash{filter:drop-shadow(0 0 8px currentColor) drop-shadow(0 0 16px currentColor)}
 .winter-garland .winter-tinsel{opacity:.9;pointer-events:none}
-html[data-s1-season="winter"] main{padding-top:34px!important}
+html[data-s1-season="winter"] main{padding-top:46px!important}
 .winter-decor{display:none;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
 html[data-s1-season="winter"] .winter-decor{display:block}
 .winter-decor .bauble{position:absolute;width:27px;height:34px;border-radius:48% 48% 50% 50%;opacity:.18;box-shadow:inset -5px -6px 9px rgba(30,0,10,.18),0 4px 12px rgba(90,20,35,.1);background:radial-gradient(circle at 30% 23%,rgba(255,255,255,.95),transparent 16%),radial-gradient(circle at 35% 30%,#f3b4ba,#b51e3d 58%,#690d24 100%)}
@@ -2298,7 +2298,7 @@ html[data-s1-season="winter"] .hero .hero-brand:after{content:"✦  ❄  ✧";po
 html[data-s1-season="winter"] .card{position:relative}
 html[data-s1-season="winter"] .card:after{content:"✧";position:absolute;right:12px;top:10px;color:rgba(198,160,82,.35);font-size:12px;pointer-events:none}
 html[data-s1-theme="dark"][data-s1-season="winter"] body{background-image:radial-gradient(ellipse at 2% 12%,rgba(161,0,31,.09),transparent 30%),radial-gradient(ellipse at 98% 22%,rgba(110,157,184,.09),transparent 25%)}
-@media(max-width:600px){html[data-s1-season="winter"] main{padding-top:30px!important}.winter-garland{height:52px}.winter-decor .bauble{opacity:.13}}
+@media(max-width:600px){html[data-s1-season="winter"] main{padding-top:42px!important}.winter-garland{height:52px}.winter-decor .bauble{opacity:.13}}
 @media(prefers-reduced-motion:reduce){.winter-garland .bulb,html[data-s1-season="winter"] body:before{animation:none!important}}
 </style>
 <script>(function(){const themeUrl="https://still-frog-ce4c.school9ideasandsuggestions.workers.dev/api/site-theme";fetch(themeUrl,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{document.documentElement.dataset.s1Season=d&&d.theme==="winter"?"winter":"base"}).catch(()=>{document.documentElement.dataset.s1Season="base"});})();</script>
