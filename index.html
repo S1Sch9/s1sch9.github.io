@@ -2325,10 +2325,23 @@ html[data-s1-brand-ready="1"] .s1-loader-mark img{visibility:visible!important;o
  function loadImage(src){
   return new Promise(resolve=>{
    const image=new Image();
-   image.onload=()=>resolve(true);
-   image.onerror=()=>resolve(false);
+   let settled=false;
+   const finish=ok=>{if(settled)return;settled=true;clearTimeout(timer);resolve(ok);};
+   const timer=setTimeout(()=>finish(false),2500);
+   image.onload=()=>finish(true);
+   image.onerror=()=>finish(false);
    image.src=src;
-   if(image.complete)resolve(image.naturalWidth>0);
+   if(image.complete)finish(image.naturalWidth>0);
+  });
+ }
+ function waitLogoImage(img){
+  return new Promise(resolve=>{
+   if(img.complete)return resolve(img.naturalWidth>0);
+   let settled=false;
+   const finish=ok=>{if(settled)return;settled=true;clearTimeout(timer);resolve(ok);};
+   const timer=setTimeout(()=>finish(false),2500);
+   img.addEventListener("load",()=>finish(img.naturalWidth>0),{once:true});
+   img.addEventListener("error",()=>finish(false),{once:true});
   });
  }
  let brandingRequest=0;
@@ -2349,12 +2362,7 @@ html[data-s1-brand-ready="1"] .s1-loader-mark img{visibility:visible!important;o
   if(request!==brandingRequest)return;
   const images=[...document.querySelectorAll(".brand-logo,#logo img,.s1-loader-mark img")];
   images.forEach(img=>{if(img.getAttribute("src")!==a.logo)img.setAttribute("src",a.logo);});
-  await Promise.all(images.map(img=>new Promise(resolve=>{
-   if(img.complete)return resolve(img.naturalWidth>0);
-   const done=()=>resolve(img.naturalWidth>0);
-   img.addEventListener("load",done,{once:true});
-   img.addEventListener("error",done,{once:true});
-  })));
+  await Promise.all(images.map(waitLogoImage));
   if(request!==brandingRequest)return;
   const favicon=document.getElementById("s1-favicon");
   if(favicon){favicon.href=a.favicon;favicon.type=a.faviconType;}
