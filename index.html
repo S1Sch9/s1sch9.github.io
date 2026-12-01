@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ru" data-s1-season="winter" data-s1-brand-ready="1">
+<html lang="ru" data-s1-brand-ready="0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preload" as="image" href="IMG_5047.jpeg?v=20261202-winter" fetchpriority="high">
 <meta name="theme-color" content="#3d000d">
-<style id="s1-winter-first-paint">
-html[data-s1-season="winter"]{color-scheme:light}html[data-s1-season="winter"] body{background:#faf6f6}html[data-s1-season="winter"] .bar{background:rgba(250,246,246,.82)}html[data-s1-season="winter"] .brand-logo{visibility:visible!important;opacity:1!important}
+<style id="s1-season-first-paint-gate">
+html:not([data-s1-brand-ready="1"]) body{visibility:hidden!important}
 </style>
 
 <title>Совет Первых школы №9</title>
@@ -2386,16 +2386,14 @@ html[data-s1-brand-ready="1"] .s1-loader-mark img{visibility:visible!important;o
  }
  window.s1ApplySeasonalBranding=applySeasonalBranding;
  const themeUrl="https://still-frog-ce4c.school9ideasandsuggestions.workers.dev/api/site-theme";
- // Зимний стиль включаем сразу, до ответа Worker, чтобы не было вспышки обычного логотипа/оформления.
- root.dataset.s1Season="winter";
- applySeasonalBranding("winter");
- fetch(themeUrl,{cache:"no-store"})
-  .then(r=>r.ok?r.json():null)
-  .then(d=>{
-   const season=d&&d.theme==="winter"?"winter":"base";
-   if(season!==root.dataset.s1Season)applySeasonalBranding(season);
-  })
-  .catch(()=>{});
+ // Сначала читаем фактический выбор из админки; неверная тема не показывается даже на первый кадр.
+ const themeController=new AbortController();
+ const themeTimeout=setTimeout(()=>themeController.abort(),2200);
+ fetch(themeUrl,{cache:"no-store",signal:themeController.signal})
+  .then(r=>r.ok?r.json():Promise.reject(new Error("theme unavailable")))
+  .then(d=>applySeasonalBranding(d&&d.theme==="base"?"base":"winter"))
+  .catch(()=>applySeasonalBranding("winter"))
+  .finally(()=>clearTimeout(themeTimeout));
 })();
 </script>
 <style id="s1-winter-garland-physics">
