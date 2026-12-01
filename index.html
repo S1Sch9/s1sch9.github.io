@@ -5333,26 +5333,30 @@ html[data-s1-theme="dark"] #pn:has(.team-profile) .team-profile-hero{
   }
   document.body.appendChild(snow);
 
-  /* Небольшие естественные снежные шапочки на нескольких карточках и кнопках разных разделов. */
+  /* На красной плашке оставляем прежний выразительный снег; в остальных местах — маленькие шапочки. */
+  const appeal=document.querySelector(".home-appeal");
+  if(appeal&&!appeal.querySelector(":scope > .s1-winter-snowdrift")){
+   appeal.querySelectorAll(":scope > .s1-winter-site-snow").forEach(n=>n.remove());
+   const mainDrift=document.createElement("span");
+   mainDrift.className="s1-winter-snowdrift";
+   mainDrift.setAttribute("aria-hidden","true");
+   appeal.appendChild(mainDrift);
+   const smallDrift=document.createElement("span");
+   smallDrift.className="s1-winter-snowdrift snowdrift-small";
+   smallDrift.setAttribute("aria-hidden","true");
+   appeal.appendChild(smallDrift);
+  }
+
   const selectors=[
-   ".home-appeal",
-   ".tile.red",
-   ".game",
-   ".home-upcoming",
-   ".home-latest",
-   ".event-card",
-   ".day-event-card",
-   ".news-feed-card",
-   ".team-member",
-   ".team-card",
-   ".appeal-form-card",
-   ".row.link"
+   ".home-shortcut",".home-upcoming",".home-latest",
+   ".event-card",".day-event-card",".news-feed-card",
+   ".game",".appeal-form-card"
   ].join(",");
   function addSnowCaps(scope){
    const nodes=[];
    if(scope.matches&&scope.matches(selectors))nodes.push(scope);
    if(scope.querySelectorAll)nodes.push(...scope.querySelectorAll(selectors));
-   nodes.forEach((el)=>{
+   nodes.forEach(el=>{
     if(el.querySelector(":scope > .s1-winter-site-snow"))return;
     if(getComputedStyle(el).position==="static")el.style.position="relative";
     const cap=document.createElement("span");
