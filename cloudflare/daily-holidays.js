@@ -1596,16 +1596,21 @@ async function processUpdate(env, item, adminId) {
         escapeHtml("☀️ Праздник каждый день"),
         escapeHtml(formatHolidayDate(photoDraft.date) + "\n" + String(titleRow && titleRow.holiday_title || "Праздник"))
       ].join("\n\n");
-      // Replace the existing full-text draft with one photo message carrying
-      // the complete, pre-validated article as its caption. This keeps the text
-      // intact and avoids leaving a detached text-only draft in the chat.
-      await tg(env, "editMessageMedia", {
+      // Send one photo message with the complete, pre-validated article as its
+      // caption. Telegram cannot convert a text message into a media message,
+      // so only after the photo succeeds do we remove the old text-only preview.
+      const sent = await tg(env, "sendPhoto", {
         chat_id: adminId,
-        message_id: photoDraft.message_id,
-        media: { type: "photo", media: photo.file_id, caption: captionRow.value, parse_mode: "HTML" },
+        photo: photo.file_id,
+        caption: captionRow.value,
+        parse_mode: "HTML",
         reply_markup: keyboard
       });
+      await env.DB.prepare("UPDATE daily_holiday_drafts SET message_id = ? WHERE date = ? AND status = 'pending'").bind(sent.message_id, photoDraft.date).run();
       await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("text_photo_wait:" + photoDraft.date).run();
+      try { await tg(env, "deleteMessage", { chat_id: adminId, message_id: photoDraft.message_id }); } catch (error) {
+        console.warn("Could not remove the replaced text-only preview:", error && error.message ? error.message : "unknown error");
+      }
       await tg(env, "sendMessage", { chat_id: adminId, text: "✅ Фото прикреплено! Полный текст сохранён в подписи к фотографии. Проверь готовый пост — в канал он попадёт только после твоего подтверждения.", reply_markup: dailyMenuMarkup() });
       return;
     }
