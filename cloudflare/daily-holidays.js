@@ -1083,28 +1083,37 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       if (body.length > bodyBudget) {
         let compactBody = "";
         let compactIssue = "";
-        for (let attempt = 0; attempt < 2 && !compactBody; attempt++) {
+        // Use several progressively tighter editorial targets. The model must
+        // return a complete, quality-checked article; no text is ever clipped.
+        for (let attempt = 0; attempt < 4 && !compactBody; attempt++) {
+          const editorialTarget = Math.max(520, bodyBudget - 35 - attempt * 35);
           try {
+            const previousResult = compactIssue
+              ? "\\n\\nПРЕДЫДУЩИЙ ВАРИАНТ НЕ ПОДОШЁЛ: " + compactIssue +
+                ". На этот раз обязательно уложись в " + editorialTarget + " символов, включая пробелы. Не превышай указанную длину."
+              : "";
             const answer = await withTimeout(env.AI.run(TEXT_MODEL, {
               messages: [
                 {
                   role: "system",
-                  content: "Ты выпускающий редактор школьного познавательного канала. Сократи статью бережно: сохрани факты, естественный литературный язык и все три смысловые части. Не обрывай предложения и не превращай текст в краткую справку."
+                  content: "Ты выпускающий редактор школьного познавательного канала. Бережно редактируй статью, а не пересказывай её заново. Сохраняй факты, естественный литературный язык и все три смысловые части. Точно соблюдай верхний предел длины. Не обрывай предложения и не превращай текст в краткую справку."
                 },
                 {
                   role: "user",
-                  content: "Тема: " + chosen.title + "\n\nИСХОДНАЯ СТАТЬЯ:\n" + body +
-                    "\n\nПерепиши именно эту статью целиком в пределах " + bodyBudget +
-                    " символов (с пробелами). Требования обязательны: ровно три абзаца; в каждом 2–3 законченных предложения; сохранить фактическую суть и важные конкретные детали; не добавлять новых фактов; убрать только второстепенные пояснения и повторы; никаких обрывков, многоточий вместо продолжения или незаконченных фраз. Верни только три готовых абзаца."
+                  content: "Тема: " + chosen.title + "\\n\\nИСХОДНАЯ СТАТЬЯ:\\n" + body +
+                    "\\n\\nЗадача: перепиши статью целиком, целевой максимум — " + editorialTarget +
+                    " символов с пробелами (абсолютный предел — " + bodyBudget + "). " +
+                    "Сначала мысленно проверь длину и при необходимости ещё сократи второстепенные пояснения, сохранив конкретные факты. " +
+                    "Обязательно: ровно три абзаца; в каждом 2–3 законченных предложения; сохранить фактическую суть и важные детали; не добавлять новых фактов; убрать только повторы и второстепенные формулировки; никаких обрывков, многоточий вместо продолжения или незаконченных фраз. Верни только три готовых абзаца." + previousResult
                 }
               ],
               chat_template_kwargs: { enable_thinking: false, clear_thinking: true },
-              max_tokens: 950,
-              temperature: 0.25
+              max_tokens: 1100,
+              temperature: 0.2
             }), AI_TIMEOUT_MS, "Аккуратное сокращение статьи под подпись Telegram");
             const candidate = cleanHolidayPostBody(modelText(answer));
             if (isQualityHolidayPostBody(candidate) && candidate.length <= bodyBudget) compactBody = candidate;
-            else compactIssue = holidayPostQualityIssue(candidate) || ("после редакторской проверки длина составила " + candidate.length + " символов при лимите " + bodyBudget);
+            else compactIssue = holidayPostQualityIssue(candidate) || ("после редакторской проверки длина составила " + candidate.length + " символов при лимите " + bodyBudget + " (цель попытки: " + editorialTarget + ")");
           } catch (error) {
             compactIssue = String(error && error.message || "ошибка редакторской модели");
           }
