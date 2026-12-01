@@ -1,4 +1,4 @@
-const CACHE_NAME = "s1sch9-shell-v17-home-comments-fix";
+const CACHE_NAME = "s1sch9-shell-v18-comments-context";
 const APP_SHELL = [
   "./",
   "./index.html",
