@@ -2381,22 +2381,16 @@ html[data-s1-brand-ready="1"] .s1-loader-mark img{visibility:visible!important;o
  }
  window.s1ApplySeasonalBranding=applySeasonalBranding;
  const themeUrl="https://still-frog-ce4c.school9ideasandsuggestions.workers.dev/api/site-theme";
- let themeResolved=false;
- const fallbackTimer=setTimeout(()=>{
-  if(!themeResolved)applySeasonalBranding("winter");
- },1600);
+ // Зимний стиль включаем сразу, до ответа Worker, чтобы не было вспышки обычного логотипа/оформления.
+ root.dataset.s1Season="winter";
+ applySeasonalBranding("winter");
  fetch(themeUrl,{cache:"no-store"})
   .then(r=>r.ok?r.json():null)
   .then(d=>{
-   themeResolved=true;
-   clearTimeout(fallbackTimer);
-   return applySeasonalBranding(d&&d.theme==="winter"?"winter":"base");
+   const season=d&&d.theme==="winter"?"winter":"base";
+   if(season!==root.dataset.s1Season)applySeasonalBranding(season);
   })
-  .catch(()=>{
-   themeResolved=true;
-   clearTimeout(fallbackTimer);
-   applySeasonalBranding("winter");
-  });
+  .catch(()=>{});
 })();
 </script>
 <style id="s1-winter-garland-physics">
