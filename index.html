@@ -2302,6 +2302,10 @@ html[data-s1-theme="dark"][data-s1-season="winter"] body{background-image:radial
 @media(max-width:600px){html[data-s1-season="winter"] main{padding-top:42px!important}.winter-garland{height:52px}.winter-decor .bauble{opacity:.13}}
 @media(prefers-reduced-motion:reduce){.winter-garland .bulb,html[data-s1-season="winter"] body:before{animation:none!important}}
 </style>
+<style id="s1-seasonal-logo-preload">
+html:not([data-s1-brand-ready="1"]) .brand-logo,html:not([data-s1-brand-ready="1"]) #logo img,html:not([data-s1-brand-ready="1"]) .s1-loader-mark img{visibility:hidden!important}
+html[data-s1-brand-ready="1"] .brand-logo,html[data-s1-brand-ready="1"] #logo img,html[data-s1-brand-ready="1"] .s1-loader-mark img{visibility:visible!important}
+</style>
 <script>
 (function(){
  const root=document.documentElement;
@@ -2334,7 +2338,7 @@ html[data-s1-theme="dark"][data-s1-season="winter"] body{background-image:radial
  applySeasonalBranding(root.dataset.s1Season||"base");
  new MutationObserver(()=>applySeasonalBranding(root.dataset.s1Season)).observe(root,{attributes:true,attributeFilter:["data-s1-season"]});
  const themeUrl="https://still-frog-ce4c.school9ideasandsuggestions.workers.dev/api/site-theme";
- fetch(themeUrl,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>applySeasonalBranding(d&&d.theme==="winter"?"winter":"base")).catch(()=>applySeasonalBranding("base"));
+ fetch(themeUrl,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>applySeasonalBranding(d&&d.theme==="winter"?"winter":"base")).catch(()=>applySeasonalBranding("base")).finally(()=>{root.dataset.s1BrandReady="1";});
 })();
 </script>
 <style id="s1-winter-garland-physics">
@@ -2354,40 +2358,19 @@ html[data-s1-season="winter"] .home-appeal,html[data-s1-season="winter"] .home-s
 </style>
 
 <style id="s1-winter-snow-motion-2026">
-/* Единый слой снегопада — строго за содержимым сайта. */
-html[data-s1-season="winter"] .s1-winter-snow{
- display:block!important;visibility:visible!important;position:fixed!important;inset:0!important;
- z-index:1!important;overflow:hidden!important;pointer-events:none!important;contain:strict!important;
- opacity:.82!important;
-}
-.s1-winter-snowflake{
- position:absolute;top:-12px;left:var(--x);width:var(--size);height:var(--size);
- border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.98) 0 24%,rgba(255,255,255,.25) 38%,transparent 72%);
- opacity:var(--alpha);animation:s1SnowDrift var(--duration) linear var(--delay) infinite;
- will-change:transform;filter:drop-shadow(0 0 2px rgba(255,255,255,.45));
-}
-.s1-winter-snowflake:not(.is-dot):before,.s1-winter-snowflake:not(.is-dot):after{
- content:"";position:absolute;left:50%;top:50%;width:1px;height:100%;
- border-radius:2px;background:linear-gradient(to bottom,transparent,rgba(255,255,255,.95) 24%,rgba(255,255,255,.95) 76%,transparent);
- transform:translate(-50%,-50%) rotate(45deg);
-}
+html[data-s1-season="winter"] .s1-winter-snow{display:block!important;visibility:visible!important;position:absolute!important;top:0!important;left:0!important;right:0!important;height:var(--s1-snow-height,100%)!important;z-index:0!important;overflow:hidden!important;pointer-events:none!important;contain:layout paint!important;opacity:.82!important}
+.s1-winter-snowflake{position:absolute;top:var(--y);left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.98) 0 24%,rgba(255,255,255,.25) 38%,transparent 72%);opacity:var(--alpha);animation:s1SnowDrift var(--duration) ease-in-out var(--delay) infinite;will-change:transform;filter:drop-shadow(0 0 2px rgba(255,255,255,.45))}
+.s1-winter-snowflake:not(.is-dot):before,.s1-winter-snowflake:not(.is-dot):after{content:"";position:absolute;left:50%;top:50%;width:1px;height:100%;border-radius:2px;background:linear-gradient(to bottom,transparent,rgba(255,255,255,.95) 24%,rgba(255,255,255,.95) 76%,transparent);transform:translate(-50%,-50%) rotate(45deg)}
 .s1-winter-snowflake:not(.is-dot):after{transform:translate(-50%,-50%) rotate(-45deg)}
 .s1-winter-front-snow,.s1-winter-front-flake{display:none!important}
-@keyframes s1SnowDrift{
- 0%{transform:translate3d(0,-8vh,0) rotate(0deg)}
- 25%{transform:translate3d(calc(var(--drift)*.45),20vh,0) rotate(75deg)}
- 50%{transform:translate3d(var(--drift),50vh,0) rotate(160deg)}
- 75%{transform:translate3d(calc(var(--drift)*.25),78vh,0) rotate(245deg)}
- 100%{transform:translate3d(calc(var(--drift)*-.55),112vh,0) rotate(330deg)}
-}
-/* Контент всегда расположен над снегом, но остальной зимний декор не меняется. */
+@keyframes s1SnowDrift{0%{transform:translate3d(0,0,0) rotate(0deg)}25%{transform:translate3d(calc(var(--drift)*.45),38px,0) rotate(75deg)}50%{transform:translate3d(var(--drift),82px,0) rotate(160deg)}75%{transform:translate3d(calc(var(--drift)*.25),124px,0) rotate(245deg)}100%{transform:translate3d(calc(var(--drift)*-.55),168px,0) rotate(330deg)}}
+body{position:relative;isolation:isolate}
 main{position:relative;z-index:2}
 .bar{z-index:100!important}
-nav{z-index:101!important}
+nav{position:fixed!important;z-index:101!important;isolation:isolate}
 .sh{z-index:120!important}
 #s1-page-loader{z-index:9999!important}
-.s1-winter-snow-cap{display:none!important}
-html[data-s1-season="winter"] .s1-winter-snow-cap{display:none!important}
+.s1-winter-snow-cap,html[data-s1-season="winter"] .s1-winter-snow-cap{display:none!important}
 @media(prefers-reduced-motion:reduce){.s1-winter-snowflake{animation:none!important;display:none!important}}
 </style>
 
@@ -5416,55 +5399,43 @@ html[data-s1-theme="dark"] #pn:has(.team-profile) .team-profile-hero{
  function initWinterMotion(){
   if(window.__s1WinterMotionReady)return;
   window.__s1WinterMotionReady=true;
-  const root=document.documentElement;
-  const snow=document.createElement("div");
-  snow.className="s1-winter-snow";
-  snow.setAttribute("aria-hidden","true");
-  /* Разреженные аккуратные снежинки и точки падают только на заднем плане. */
-  for(let i=0;i<36;i++){
+  const root=document.documentElement,snow=document.createElement("div"),flakes=[];
+  snow.className="s1-winter-snow";snow.setAttribute("aria-hidden","true");
+  for(let i=0;i<42;i++){
    const flake=document.createElement("span");
    flake.className="s1-winter-snowflake"+(i%4===0?" is-dot":"");
    flake.style.setProperty("--x",((i*47+13)%100)+"%");
    flake.style.setProperty("--size",(i%4===0?2.2+(i%3)*.5:5+(i%4)*1.25)+"px");
    flake.style.setProperty("--alpha",(.42+((i*7)%34)/100).toFixed(2));
-   flake.style.setProperty("--duration",(7+(i*7)%6)+"s");
+   flake.style.setProperty("--duration",(6+(i*7)%6)+"s");
    flake.style.setProperty("--delay",(-((i*11)%29))+"s");
    flake.style.setProperty("--drift",(((i*19)%57)-28)+"px");
-   snow.appendChild(flake);
+   snow.appendChild(flake);flakes.push(flake);
   }
   document.body.prepend(snow);
-
-  /* Снег на заставке тоже остаётся позади логотипа и индикатора. */
-  const loader=document.getElementById("s1-page-loader");
-  let loaderSnow=null;
+  function sizeSnowLayer(){
+   const h=Math.max(document.documentElement.scrollHeight,document.body.scrollHeight,window.innerHeight);
+   snow.style.setProperty("--s1-snow-height",h+"px");
+   flakes.forEach((f,i)=>f.style.setProperty("--y",Math.round((h-40)*(i+.5)/flakes.length)+"px"));
+  }
+  sizeSnowLayer();window.addEventListener("resize",sizeSnowLayer,{passive:true});
+  if("ResizeObserver" in window){const ro=new ResizeObserver(sizeSnowLayer);ro.observe(document.body)}
+  const loader=document.getElementById("s1-page-loader");let loaderSnow=null;
   if(loader){
-   loaderSnow=document.createElement("div");
-   loaderSnow.className="s1-loader-snow";
-   loaderSnow.setAttribute("aria-hidden","true");
+   loaderSnow=document.createElement("div");loaderSnow.className="s1-loader-snow";loaderSnow.setAttribute("aria-hidden","true");
    for(let i=0;i<14;i++){
-    const dot=document.createElement("span");
-    dot.className="s1-loader-snow-dot";
-    dot.style.setProperty("--x",((i*43+7)%100)+"%");
-    dot.style.setProperty("--size",(2+(i%3)*.7)+"px");
-    dot.style.setProperty("--alpha",(.3+(i%4)*.08).toFixed(2));
-    dot.style.setProperty("--duration",(8+(i*3)%6)+"s");
-    dot.style.setProperty("--delay",(-((i*7)%19))+"s");
-    dot.style.setProperty("--drift",(((i*11)%25)-12)+"px");
+    const dot=document.createElement("span");dot.className="s1-loader-snow-dot";
+    dot.style.setProperty("--x",((i*43+7)%100)+"%");dot.style.setProperty("--size",(2+(i%3)*.7)+"px");
+    dot.style.setProperty("--alpha",(.3+(i%4)*.08).toFixed(2));dot.style.setProperty("--duration",(8+(i*3)%6)+"s");
+    dot.style.setProperty("--delay",(-((i*7)%19))+"s");dot.style.setProperty("--drift",(((i*11)%25)-12)+"px");
     loaderSnow.appendChild(dot);
    }
    loader.prepend(loaderSnow);
   }
-
-  const syncSeason=()=>{
-   const winter=root.dataset.s1Season==="winter";
-   snow.style.display=winter?"block":"none";
-   if(loaderSnow)loaderSnow.style.display=winter?"block":"none";
-  };
-  syncSeason();
-  new MutationObserver(syncSeason).observe(root,{attributes:true,attributeFilter:["data-s1-season"]});
+  const sync=()=>{const winter=root.dataset.s1Season==="winter";snow.style.display=winter?"block":"none";if(loaderSnow)loaderSnow.style.display=winter?"block":"none";sizeSnowLayer()};
+  sync();new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:["data-s1-season"]});
  }
- if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initWinterMotion,{once:true});
- else initWinterMotion();
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initWinterMotion,{once:true});else initWinterMotion();
 })();
 </script>
 
