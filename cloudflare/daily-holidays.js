@@ -1140,8 +1140,8 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     form.append("photo", new Blob([bytes], { type: "image/png" }), "holiday-" + date + ".png");
     const shortPhotoCaption = [
       escapeHtml("☀️ Праздник каждый день"),
-      escapeHtml(dateForPost + "\\n" + chosen.title)
-    ].join("\\n\\n");
+      escapeHtml(dateForPost + "\n" + chosen.title)
+    ].join("\n\n");
     form.append("caption", shortPhotoCaption);
     form.append("parse_mode", "HTML");
     form.append("reply_markup", JSON.stringify(keyboard));
@@ -1477,8 +1477,8 @@ async function saveCustomIllustrationFromTelegram(env, msg, adminId) {
       form.append("photo", new Blob([rendered], { type: "image/png" }), "holiday-" + pending.date + "-custom.png");
       const shortCaption = [
         escapeHtml("☀️ Праздник каждый день"),
-        escapeHtml(dateLabel + "\\n" + (pending.holiday_title || "Праздник"))
-      ].join("\\n\\n");
+        escapeHtml(dateLabel + "\n" + (pending.holiday_title || "Праздник"))
+      ].join("\n\n");
       form.append("caption", shortCaption);
       form.append("parse_mode", "HTML");
       form.append("reply_markup", JSON.stringify({ inline_keyboard: [
@@ -1538,8 +1538,8 @@ async function processUpdate(env, item, adminId) {
       const titleRow = await env.DB.prepare("SELECT holiday_title FROM daily_holiday_drafts WHERE date = ?").bind(photoDraft.date).first();
       const shortCaption = [
         escapeHtml("☀️ Праздник каждый день"),
-        escapeHtml(formatHolidayDate(photoDraft.date) + "\\n" + String(titleRow && titleRow.holiday_title || "Праздник"))
-      ].join("\\n\\n");
+        escapeHtml(formatHolidayDate(photoDraft.date) + "\n" + String(titleRow && titleRow.holiday_title || "Праздник"))
+      ].join("\n\n");
       const sent = await tg(env, "sendPhoto", { chat_id: adminId, photo: photo.file_id, caption: shortCaption, parse_mode: "HTML", reply_markup: keyboard });
       await env.DB.prepare("UPDATE daily_holiday_drafts SET message_id = ? WHERE date = ? AND status = 'pending'").bind(sent.message_id, photoDraft.date).run();
       await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("text_photo_wait:" + photoDraft.date).run();
@@ -1921,7 +1921,7 @@ export async function runDailyHolidayCron(controller, env) {
     try {
       const status = await tg(env, "sendMessage", {
         chat_id: String(env.TELEGRAM_ADMIN_ID),
-        text: "⚙️ Бот работает · автоматическая подготовка «Праздник каждый день»\\n\\n▰▱▱▱▱▱▱▱▱▱ 5%\\nЗапускаю проверку календаря…"
+        text: "⚙️ Бот работает · автоматическая подготовка «Праздник каждый день»\n\n▰▱▱▱▱▱▱▱▱▱ 5%\nЗапускаю проверку календаря…"
       });
       automaticStatusId = Number(status && status.message_id || 0);
     } catch {}
