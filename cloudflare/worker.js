@@ -521,7 +521,7 @@ export default {
         await ensureSiteSettings(env);
         const row = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'season'").first();
         return json({ theme: row?.value === "base" ? "base" : "winter" }, 200, { ...headers, ...cors(origin), "Cache-Control": "no-store" });
-      } catch { return json({ theme: "base" }, 200, { ...headers, ...cors(origin), "Cache-Control": "no-store" }); }
+      } catch { return json({ theme: "winter" }, 200, { ...headers, ...cors(origin), "Cache-Control": "no-store" }); }
     }
     if (url.pathname === "/api/admin/site-theme" && request.method === "GET") {
       if (!authorized(request, env)) return json({ error: "Unauthorized" }, 401, headers);
