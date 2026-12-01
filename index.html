@@ -2415,6 +2415,25 @@ html[data-s1-season="winter"] .winter-garland-sway .winter-garland{
 @media(prefers-reduced-motion:reduce){.s1-winter-snowflake,.s1-loader-snow-dot,.s1-winter-front-flake{animation:none!important;display:none!important}}
 </style>
 
+<style id="s1-winter-snow-faster-scroll-2026">
+/* Два плана снега: частые мелкие снежинки за интерфейсом и более заметные перед ним. */
+html[data-s1-season="winter"] .s1-winter-snow{opacity:.34!important}
+html[data-s1-season="winter"] .s1-winter-front-snow{--s1-scroll-gust:0px}
+.s1-winter-front-flake{
+ animation-name:s1FrontSnowDriftScroll!important;
+ text-shadow:0 1px 3px rgba(70,70,70,.2),0 0 5px rgba(255,255,255,.25)!important;
+}
+@keyframes s1FrontSnowDriftScroll{
+ 0%{transform:translate3d(0,-4vh,0) rotate(0deg)}
+ 50%{transform:translate3d(calc(var(--drift) + var(--s1-scroll-gust,0px)),48vh,0) rotate(125deg)}
+ 100%{transform:translate3d(calc(var(--drift) * -.55),108vh,0) rotate(250deg)}
+}
+.s1-winter-snowflake{animation-duration:var(--duration)!important}
+@media(prefers-reduced-motion:reduce){
+ html[data-s1-season="winter"] .s1-winter-snow,
+ html[data-s1-season="winter"] .s1-winter-front-snow{display:none!important}
+}
+</style>
 </head>
 <body>
 <div class="winter-decor" aria-hidden="true"><span class="bauble b1"></span><span class="bauble gold b2"></span><span class="bauble green b3"></span><span class="bauble blue b4"></span><span class="bauble gold b5"></span><span class="sparkles"></span><span class="winter-sprig sprig-left" aria-hidden="true"></span><span class="winter-sprig sprig-right" aria-hidden="true"></span><span class="winter-starfield" aria-hidden="true"></span></div>
@@ -5386,15 +5405,15 @@ html[data-s1-theme="dark"] #pn:has(.team-profile) .team-profile-hero{
   /* Снег остаётся отдельным прозрачным слоем поверх любого открытого раздела. */
   /* Мелкие снежные точки — лёгкий дальний снег. */
   /* Редкие крошечные белые точки — едва заметный движущийся фон. */
-  for(let i=0;i<18;i++){
+  for(let i=0;i<28;i++){
    const f=document.createElement("span");
    f.className="s1-winter-snowflake";
    f.style.setProperty("--x",((i*53+11)%100)+"%");
    f.style.setProperty("--size",(1.2+(i%3)*.35)+"px");
-   f.style.setProperty("--alpha",(.22+((i*7)%18)/100).toFixed(2));
-   f.style.setProperty("--duration",(28+(i*7)%19)+"s");
+   f.style.setProperty("--alpha",(.25+((i*7)%20)/100).toFixed(2));
+   f.style.setProperty("--duration",(16+(i*5)%13)+"s");
    f.style.setProperty("--delay",(-((i*11)%37))+"s");
-   f.style.setProperty("--drift",(((i*13)%31)-15)+"px");
+   f.style.setProperty("--drift",(((i*19)%61)-30)+"px");
    snow.appendChild(f);
   }
   document.body.appendChild(snow);
@@ -5403,19 +5422,34 @@ html[data-s1-theme="dark"] #pn:has(.team-profile) .team-profile-hero{
   const frontSnow=document.createElement("div");
   frontSnow.className="s1-winter-front-snow";
   frontSnow.setAttribute("aria-hidden","true");
-  for(let i=0;i<11;i++){
+  for(let i=0;i<17;i++){
    const flake=document.createElement("span");
    flake.className="s1-winter-front-flake";
    flake.textContent="❄";
    flake.style.setProperty("--x",((i*37+9)%100)+"%");
-   flake.style.setProperty("--size",(9+(i%4)*2)+"px");
-   flake.style.setProperty("--alpha",(.28+(i%4)*.08).toFixed(2));
-   flake.style.setProperty("--duration",(34+(i*7)%18)+"s");
+   flake.style.setProperty("--size",(10+(i%5)*2)+"px");
+   flake.style.setProperty("--alpha",(.38+(i%5)*.055).toFixed(2));
+   flake.style.setProperty("--duration",(15+(i*5)%12)+"s");
    flake.style.setProperty("--delay",(-((i*13)%43))+"s");
    flake.style.setProperty("--drift",(((i*17)%43)-21)+"px");
    frontSnow.appendChild(flake);
   }
   document.body.appendChild(frontSnow);
+
+  /* При прокрутке порыв ветра слегка сносит передние снежинки в сторону движения. */
+  let previousScrollY=window.scrollY;
+  let gustResetTimer=0;
+  window.addEventListener("scroll",()=>{
+   const currentY=window.scrollY;
+   const delta=currentY-previousScrollY;
+   previousScrollY=currentY;
+   const gust=Math.max(-34,Math.min(34,delta*1.7));
+   if(Math.abs(gust)>1){
+    frontSnow.style.setProperty("--s1-scroll-gust",gust.toFixed(1)+"px");
+    if(gustResetTimer)clearTimeout(gustResetTimer);
+    gustResetTimer=setTimeout(()=>frontSnow.style.setProperty("--s1-scroll-gust","0px"),210);
+   }
+  },{passive:true});
 
   /* Экран загрузки получает свой независимый снежный слой поверх фона. */
   const loader=document.getElementById("s1-page-loader");
