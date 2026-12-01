@@ -105,7 +105,7 @@ assert.ok(daily.includes("holidayPostQualityIssue(lastAiCandidate)"));
 assert.ok(daily.includes("verifiedSourceDetails.length < 850"));
 assert.ok(daily.includes("Последняя проверка:"));
 assert.ok(daily.includes("Ты профессиональный русскоязычный редактор познавательного издания"));
-assert.equal((daily.match(/chat_template_kwargs: \{ enable_thinking: false, clear_thinking: true \}/g) || []).length, 3, "Gemma 4 reasoning must be disabled for article, rewrite and illustration text calls");
+assert.equal((daily.match(/chat_template_kwargs: \{ enable_thinking: false, clear_thinking: true \}/g) || []).length, 4, "Gemma 4 reasoning must be disabled for article, rewrite, caption-fit and illustration text calls");
 assert.ok(daily.includes("Текстовая модель вернула пустой ответ."));
 assert.ok(!daily.includes("const sentenceList = sourceText.match"));
 assert.ok(!daily.includes("kept.join(\" \"));"));
