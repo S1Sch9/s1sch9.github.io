@@ -17,7 +17,8 @@
 <meta property="og:image" id="s1-og-image" content="https://s1sch9.github.io/apple-touch-icon.png?v=20261201-original">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Совет Первых школы №9 в Казани — С1Шк9">
-<meta name="twitter:description" content="Новости, команда, проекты и жизнь Совета Первых школы №9 города Казани.">\n<meta name="twitter:image" id="s1-twitter-image" content="https://s1sch9.github.io/apple-touch-icon.png?v=20261201-original">
+<meta name="twitter:description" content="Новости, команда, проекты и жизнь Совета Первых школы №9 города Казани.">
+<meta name="twitter:image" id="s1-twitter-image" content="https://s1sch9.github.io/apple-touch-icon.png?v=20261201-original">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -2634,7 +2635,13 @@ let TEAM = [
 let NEWS = [{
   d: "14.11.2026",
   t: "НОВЫЙ ЛОГОТИП СОВЕТА ПЕРВЫХ ШКОЛЫ 9!!!",
-  x: "Новый символ нашего Совета — авторское видение логотипа Движения Первых, созданное специально для нашей школы.\n\nВ его очертаниях можно увидеть человека, который стремится вперёд и вверх — к новым целям, мечтам и достижениям. Именно такими мы видим учеников нашей школы: активными, смелыми и готовыми постоянно развиваться и двигаться вперед.\n\nНо у этого символа нет одного единственного значения: каждый может увидеть в нём что-то своё — движение, человека или стремление к новым вершинам. И в этом его главная красота!\n\nНовый логотип — наше отражение, наше движение и наша история, которую мы создаём вместе. ❤️",
+  x: "Новый символ нашего Совета — авторское видение логотипа Движения Первых, созданное специально для нашей школы.
+
+В его очертаниях можно увидеть человека, который стремится вперёд и вверх — к новым целям, мечтам и достижениям. Именно такими мы видим учеников нашей школы: активными, смелыми и готовыми постоянно развиваться и двигаться вперед.
+
+Но у этого символа нет одного единственного значения: каждый может увидеть в нём что-то своё — движение, человека или стремление к новым вершинам. И в этом его главная красота!
+
+Новый логотип — наше отражение, наше движение и наша история, которую мы создаём вместе. ❤️",
   media: []
 }];
 const $ = s => document.querySelector(s);
@@ -3043,10 +3050,12 @@ setInterval(()=>{if(!document.hidden)refreshAppealBlockStatus()},120000);
 addEventListener("keydown", e => e.key === "Escape" && (closeSh(), closeGame()));
 function csv(t){const r=[];let a=[],c="",q=false;for(let i=0;i<t.length;i++){const h=t[i];
   if(q){if(h=='"'&&t[i+1]=='"'){c+='"';i++}else if(h=='"')q=false;else c+=h}
-  else if(h=='"')q=true;else if(h==","){a.push(c);c=""}else if(h=="\n"){a.push(c);r.push(a);a=[];c=""}else if(h!="\r")c+=h}
+  else if(h=='"')q=true;else if(h==","){a.push(c);c=""}else if(h=="
+"){a.push(c);r.push(a);a=[];c=""}else if(h!="\r")c+=h}
   if(c||a.length){a.push(c);r.push(a)}return r}
 const load = u => fetch(u).then(r => r.text()).then(t => csv(t).slice(1).filter(r => r[0] || r[1]));
-if (C.logo) $("#logo").innerHTML = '<img src="' + esc(C.logo) + '" alt="Логотип">';\nif (window.s1ApplySeasonalBranding) window.s1ApplySeasonalBranding();
+if (C.logo) $("#logo").innerHTML = '<img src="' + esc(C.logo) + '" alt="Логотип">';
+if (window.s1ApplySeasonalBranding) window.s1ApplySeasonalBranding();
 $("#tg").href = C.tg || "#"; $("#mx").href = C.max || "#";
 function drawTeam(){
   const list=$("#teamList");if(!list)return;
@@ -3320,12 +3329,14 @@ Promise.all([
   .then(([staticItems, liveItems]) => {
     const normalize = n => {
       const raw = String(n.text || "").trim();
-      const lines = raw.split(/\r?\n/);
+      const lines = raw.split(/\r?
+/);
       const first = lines.shift() || "";
       return {
         d: n.date ? (typeof n.date === "number" ? new Date(n.date * 1000) : new Date(n.date)).toLocaleDateString("ru-RU") : "",
         t: n.title || first || "Новость",
-        x: n.description || lines.join("\n").trim(),
+        x: n.description || lines.join("
+").trim(),
         media: Array.isArray(n.media) ? n.media : []
       };
     };
@@ -3548,10 +3559,15 @@ function renderPublicEvents(){
   }));
  }
 }
-function icsEscape(value){return String(value||"").replace(/[\\\r\n,;]/g,c=>({"\\":"\\\\","\r":"\\n","\n":"\\n",",":"\\,", ";":"\\;"}[c]));}
+function icsEscape(value){return String(value||"").replace(/[\\\r
+,;]/g,c=>({"\\":"\\\\","\r":"\
+","
+":"\
+",",":"\\,", ";":"\\;"}[c]));}
 function addEventToCalendar(event){
  if(!event||!event.event_date)return;
- const start=String(event.event_date).replace(/-/g,""),description=[event.description||"",event.location?"Место: "+event.location:"",event.event_time?"Время: "+event.event_time:""].filter(Boolean).join("\n");
+ const start=String(event.event_date).replace(/-/g,""),description=[event.description||"",event.location?"Место: "+event.location:"",event.event_time?"Время: "+event.event_time:""].filter(Boolean).join("
+");
  const stamp=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//S1Sch9//School Council//RU","CALSCALE:GREGORIAN","BEGIN:VEVENT","UID:"+icsEscape(event.id||event.title+"-"+event.event_date)+"@s1sch9.github.io","DTSTAMP:"+stamp];
  const time=String(event.event_time||"").match(/(\d{1,2}):(\d{2})/);
@@ -3567,7 +3583,8 @@ function addEventToCalendar(event){
   lines.push("DTSTART;VALUE=DATE:"+start,"DTEND;VALUE=DATE:"+localDateKey(d).replace(/-/g,""));
  }
  lines.push("SUMMARY:"+icsEscape(event.title),"DESCRIPTION:"+icsEscape(description),event.location?"LOCATION:"+icsEscape(event.location):"","URL:https://s1sch9.github.io/#events","END:VEVENT","END:VCALENDAR");
- const blob=new Blob([lines.filter(Boolean).join("\r\n")],{type:"text/calendar;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="s1sch9-event-"+start+".ics";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);showSiteToast("Файл события подготовлен для календаря");
+ const blob=new Blob([lines.filter(Boolean).join("\r
+")],{type:"text/calendar;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="s1sch9-event-"+start+".ics";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);showSiteToast("Файл события подготовлен для календаря");
 }
 async function shareEvent(event){
  if(!event)return;const text=[event.title,event.event_date,event.event_time||"",event.location||"",event.description||""].filter(Boolean).join(" · "),url="https://s1sch9.github.io/#events";
