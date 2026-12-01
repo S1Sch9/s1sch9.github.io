@@ -1063,6 +1063,59 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     const dateForPost = new Intl.DateTimeFormat("ru-RU", {
       timeZone: "Europe/Moscow", day: "numeric", month: "long"
     }).format(new Date(date + "T12:00:00+03:00"));
+
+    // A Telegram photo caption is limited to 1024 characters after entity parsing.
+    // Keep a safety margin and ask the editor to rewrite the complete article
+    // when the full post would exceed it. Never clip a sentence or paragraph.
+    if (draftMode === "text") {
+      const fixedCaptionParts = [
+        "Доброе утро! ☀️",
+        "Наша ежедневная рубрика «Праздник каждый день»!",
+        dateForPost + "\n" + chosen.title,
+        "Желаем вам отличного дня! 😊",
+        "👉 С1Шк9.Сайт | TGK | MAX"
+      ];
+      const fixedCaptionLength = fixedCaptionParts.reduce((total, part) => total + part.length, 0) + 5 * 2;
+      const bodyBudget = 1000 - fixedCaptionLength;
+      if (bodyBudget < 520) {
+        throw new Error("Название праздника слишком длинное для безопасной подписи к фотографии Telegram.");
+      }
+      if (body.length > bodyBudget) {
+        let compactBody = "";
+        let compactIssue = "";
+        for (let attempt = 0; attempt < 2 && !compactBody; attempt++) {
+          try {
+            const answer = await withTimeout(env.AI.run(TEXT_MODEL, {
+              messages: [
+                {
+                  role: "system",
+                  content: "Ты выпускающий редактор школьного познавательного канала. Сократи статью бережно: сохрани факты, естественный литературный язык и все три смысловые части. Не обрывай предложения и не превращай текст в краткую справку."
+                },
+                {
+                  role: "user",
+                  content: "Тема: " + chosen.title + "\n\nИСХОДНАЯ СТАТЬЯ:\n" + body +
+                    "\n\nПерепиши именно эту статью целиком в пределах " + bodyBudget +
+                    " символов (с пробелами). Требования обязательны: ровно три абзаца; в каждом 2–3 законченных предложения; сохранить фактическую суть и важные конкретные детали; не добавлять новых фактов; убрать только второстепенные пояснения и повторы; никаких обрывков, многоточий вместо продолжения или незаконченных фраз. Верни только три готовых абзаца."
+                }
+              ],
+              chat_template_kwargs: { enable_thinking: false, clear_thinking: true },
+              max_tokens: 950,
+              temperature: 0.25
+            }), AI_TIMEOUT_MS, "Аккуратное сокращение статьи под подпись Telegram");
+            const candidate = cleanHolidayPostBody(modelText(answer));
+            if (isQualityHolidayPostBody(candidate) && candidate.length <= bodyBudget) compactBody = candidate;
+            else compactIssue = holidayPostQualityIssue(candidate) || ("после редакторской проверки длина составила " + candidate.length + " символов при лимите " + bodyBudget);
+          } catch (error) {
+            compactIssue = String(error && error.message || "ошибка редакторской модели");
+          }
+        }
+        if (!compactBody) {
+          throw new Error("Не удалось подготовить завершённую статью в лимит подписи Telegram без потери качества. Черновик с фото не отправлен. " + compactIssue);
+        }
+        body = compactBody;
+      }
+    }
+
     const postParts = [
       "Доброе утро! ☀️",
       "Наша ежедневная рубрика «Праздник каждый день»!",
@@ -1084,6 +1137,9 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       escapeHtml("Желаем вам отличного дня! 😊"),
       '👉 <a href="https://s1sch9.github.io/">С1Шк9.Сайт</a> | <a href="https://t.me/dvizhenieschool9">TGK</a> | <a href="https://max.ru/join/R9RTsj6Z4VcAem7B3TH7kAKDHbU3Wkm5WuoYiXOxteI">MAX</a>'
     ].join("\n\n");
+    if (draftMode === "text" && postParts.reduce((total, part) => total + part.length, 0) + body.length + 5 * 2 > 1000) {
+      throw new Error("Готовый текст превышает безопасный лимит подписи Telegram. Черновик не отправлен, текст не обрезан.");
+    }
     if (draftMode === "text") {
       const keyboard = { inline_keyboard: [
         [{ text: "✅ Опубликовать сейчас", callback_data: "publish:" + date }],
@@ -1540,11 +1596,17 @@ async function processUpdate(env, item, adminId) {
         escapeHtml("☀️ Праздник каждый день"),
         escapeHtml(formatHolidayDate(photoDraft.date) + "\n" + String(titleRow && titleRow.holiday_title || "Праздник"))
       ].join("\n\n");
-      const sent = await tg(env, "sendPhoto", { chat_id: adminId, photo: photo.file_id, caption: shortCaption, parse_mode: "HTML", reply_markup: keyboard });
-      await env.DB.prepare("UPDATE daily_holiday_drafts SET message_id = ? WHERE date = ? AND status = 'pending'").bind(sent.message_id, photoDraft.date).run();
+      // Replace the existing full-text draft with one photo message carrying
+      // the complete, pre-validated article as its caption. This keeps the text
+      // intact and avoids leaving a detached text-only draft in the chat.
+      await tg(env, "editMessageMedia", {
+        chat_id: adminId,
+        message_id: photoDraft.message_id,
+        media: { type: "photo", media: photo.file_id, caption: captionRow.value, parse_mode: "HTML" },
+        reply_markup: keyboard
+      });
       await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("text_photo_wait:" + photoDraft.date).run();
-      try { await tg(env, "editMessageReplyMarkup", { chat_id: adminId, message_id: photoDraft.message_id, reply_markup: { inline_keyboard: [] } }); } catch {}
-      await tg(env, "sendMessage", { chat_id: adminId, text: "✅ Фото прикреплено! Предпросмотр обновлён. Проверь пост — в канал он попадёт только после твоего подтверждения.", reply_markup: dailyMenuMarkup() });
+      await tg(env, "sendMessage", { chat_id: adminId, text: "✅ Фото прикреплено! Полный текст сохранён в подписи к фотографии. Проверь готовый пост — в канал он попадёт только после твоего подтверждения.", reply_markup: dailyMenuMarkup() });
       return;
     }
     await tg(env, "sendMessage", { chat_id: adminId, text: "📷 Фото получил! Чтобы прикрепить его к посту, сначала создай черновик в режиме «Только текст ПКД»." });
