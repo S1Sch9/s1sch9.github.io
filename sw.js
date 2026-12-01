@@ -1,4 +1,4 @@
-const CACHE_NAME = "s1sch9-shell-v10-seasonal-icons";
+const CACHE_NAME = "s1sch9-shell-v11-seasonal-icons";
 const APP_SHELL = [
   "./",
   "./index.html",
