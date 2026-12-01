@@ -2331,19 +2331,31 @@ html[data-s1-brand-ready="1"] .s1-loader-mark img{visibility:visible!important;o
    if(image.complete)resolve(image.naturalWidth>0);
   });
  }
+ let brandingRequest=0;
  async function applySeasonalBranding(value){
-  const season=value==="winter"?"winter":"base",a=assets[season];
+  const request=++brandingRequest;
+  let season=value==="winter"?"winter":"base";
+  let a=assets[season];
+  const loaded=await loadImage(a.logo);
+  if(request!==brandingRequest)return;
+  if(!loaded&&season==="winter"){
+   season="base";
+   a=assets.base;
+   await loadImage(a.logo);
+   if(request!==brandingRequest)return;
+  }
   root.dataset.s1Season=season;
-  await loadImage(a.logo);
   await waitForDom();
+  if(request!==brandingRequest)return;
   const images=[...document.querySelectorAll(".brand-logo,#logo img,.s1-loader-mark img")];
   images.forEach(img=>{if(img.getAttribute("src")!==a.logo)img.setAttribute("src",a.logo);});
   await Promise.all(images.map(img=>new Promise(resolve=>{
-   if(img.complete&&img.naturalWidth>0)return resolve(true);
+   if(img.complete)return resolve(img.naturalWidth>0);
    const done=()=>resolve(img.naturalWidth>0);
    img.addEventListener("load",done,{once:true});
    img.addEventListener("error",done,{once:true});
   })));
+  if(request!==brandingRequest)return;
   const favicon=document.getElementById("s1-favicon");
   if(favicon){favicon.href=a.favicon;favicon.type=a.faviconType;}
   const touch=document.getElementById("s1-apple-touch-icon");
@@ -2361,10 +2373,22 @@ html[data-s1-brand-ready="1"] .s1-loader-mark img{visibility:visible!important;o
  }
  window.s1ApplySeasonalBranding=applySeasonalBranding;
  const themeUrl="https://still-frog-ce4c.school9ideasandsuggestions.workers.dev/api/site-theme";
+ let themeResolved=false;
+ const fallbackTimer=setTimeout(()=>{
+  if(!themeResolved)applySeasonalBranding("winter");
+ },1600);
  fetch(themeUrl,{cache:"no-store"})
   .then(r=>r.ok?r.json():null)
-  .then(d=>applySeasonalBranding(d&&d.theme==="winter"?"winter":"base"))
-  .catch(()=>applySeasonalBranding("winter"));
+  .then(d=>{
+   themeResolved=true;
+   clearTimeout(fallbackTimer);
+   return applySeasonalBranding(d&&d.theme==="winter"?"winter":"base");
+  })
+  .catch(()=>{
+   themeResolved=true;
+   clearTimeout(fallbackTimer);
+   applySeasonalBranding("winter");
+  });
 })();
 </script>
 <style id="s1-winter-garland-physics">
@@ -6078,7 +6102,7 @@ html[data-s1-theme="dark"] .sh .pn.s1-settings-panel .s1-text-size-options butto
 </style>
 <style id="s1-final-overlay-and-winter-cleanup">
 /* Full-screen panels are opaque from the first frame: the page beneath cannot bleed through. */
-#sh.sh{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:30000!important;isolation:isolate!important;overflow:hidden!important}
+#sh.sh{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:30000!important;isolation:isolate!important;overflow:hidden!important}
 #sh.sh.on{display:block!important}
 #sh.sh .bg{position:fixed!important;inset:0!important;z-index:0!important;background:rgba(35,0,10,.48)!important;backdrop-filter:blur(4px)!important;-webkit-backdrop-filter:blur(4px)!important}
 #sh.sh .pn{z-index:1!important}
