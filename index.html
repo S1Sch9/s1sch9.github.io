@@ -2565,7 +2565,7 @@ html[data-s1-season="winter"] .s1-winter-front-snow{--s1-scroll-gust:0px}
 
 <div id="s1-page-loader" class="s1-page-loader" role="status" aria-label="Загрузка сайта">
  <div class="s1-loader-content">
-  <div class="s1-loader-shadow"><div class="s1-loader-mark"><img src="official-logo.svg?v=20261201-original" alt="Совет Первых школы №9"></div></div>
+  <div class="s1-loader-shadow"><div class="s1-loader-mark"><img src="IMG_5047.jpeg?v=20261202-winter" alt="Совет Первых школы №9"></div></div>
   <div class="s1-loader-progress" aria-hidden="true"><span></span></div>
  </div>
 </div>
@@ -2987,7 +2987,7 @@ function openSh(h){
     s1BodyStyleBeforeSheet={position:document.body.style.position,top:document.body.style.top,left:document.body.style.left,right:document.body.style.right,width:document.body.style.width,overflow:document.body.style.overflow};
     document.body.style.position="fixed";document.body.style.top=(-s1SheetScrollY)+"px";document.body.style.left="0";document.body.style.right="0";document.body.style.width="100%";document.body.style.overflow="hidden";
   }
-  $("#pn").classList.remove("more-panel","news-detail-panel","news-comments-panel");if(h.includes("news-detail-content"))$("#pn").classList.add("news-detail-panel");const hasOwnClose=h.includes("more-menu-heading")||h.includes("news-comments-modal");$("#pn").innerHTML='<div class="grip"></div>'+(hasOwnClose?"":'<button class="sh-close" type="button" onclick="closeSh()" aria-label="Закрыть окно">×</button>')+h;
+  $("#pn").classList.remove("more-panel","news-detail-panel","news-comments-panel","news-comments-over-detail");if(h.includes("news-detail-content"))$("#pn").classList.add("news-detail-panel");const hasOwnClose=h.includes("more-menu-heading")||h.includes("news-comments-modal");$("#pn").innerHTML='<div class="grip"></div>'+(hasOwnClose?"":'<button class="sh-close" type="button" onclick="closeSh()" aria-label="Закрыть окно">×</button>')+h;
   const rulesCue=$("#appealRulesScrollCue");if(rulesCue)document.documentElement.appendChild(rulesCue);
   updateS1VisualHeight();$("#sh").classList.add("on");s1ApplyTextScale($("#pn"));
 }
@@ -3353,18 +3353,10 @@ function openNewsComments(newsId){
   newsDetailReturnHtml=detailSnapshot;
   const name=newsCommentName();
   const commentsMarkup='<div class="news-comments-modal" data-news-social="'+esc(newsId)+'"><div class="news-comments-head"><div><small>ОБСУЖДЕНИЕ НОВОСТИ</small><h3>Комментарии</h3></div><button type="button" class="news-comments-back" onclick="closeNewsComments()" aria-label="Закрыть комментарии и вернуться к новости" title="Вернуться к новости">×</button></div><div class="news-comments-name-tools"><div class="news-comments-name-caption"><span>Ваше имя в комментариях</span><b data-name-current>'+esc(name)+'</b></div><button type="button" class="news-comment-name" data-name-toggle aria-expanded="false">Изменить имя</button></div><div class="news-comments-name-row"><input class="news-comment-name-edit" data-name-edit maxlength="32" value="'+esc(name)+'" placeholder="Введите имя" aria-label="Новое имя для комментариев"><span class="news-comments-name-help">Это имя будут видеть другие участники обсуждения</span></div><div class="news-comments-list" data-comments-list><p class="note">Загружаем комментарии…</p></div><div class="news-comments-compose"><form data-comment-form><div class="news-comment-compose-row"><textarea name="message" maxlength="600" minlength="2" required placeholder="Написать комментарий…" aria-label="Текст комментария"></textarea><button class="btn" type="submit" aria-label="Отправить комментарий">↑</button></div><p class="news-comment-compose-hint">Общайтесь уважительно — комментарии видны всем</p><p class="note" data-comment-status role="status"></p></form></div></div>';
-  if(openedFromDetail){
-    /* Оставляем открытую новость под панелью обсуждения, а не заменяем её страницей ленты. */
-    openSh(detailSnapshot);
-    const panel=$("#pn");
-    const modal=document.createElement("div");
-    modal.innerHTML=commentsMarkup;
-    panel.appendChild(modal.firstElementChild);
-    panel.classList.add("news-comments-panel","news-comments-over-detail");
-  }else{
-    openSh(commentsMarkup);
-    $("#pn").classList.add("news-comments-panel");
-  }
+  /* Единый экран комментариев для обоих входов: из ленты и из открытой новости.
+     Если пришли из новости, её HTML сохранён отдельно и восстановится при закрытии. */
+  openSh(commentsMarkup);
+  $("#pn").classList.add("news-comments-panel");
   loadNewsSocial(newsId,true);
 }
 document.addEventListener("focusin",e=>{if(!e.target.matches("#pn input,#pn textarea"))return;requestAnimationFrame(()=>{requestAnimationFrame(()=>{if(e.target.isConnected)e.target.scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"})})})});
