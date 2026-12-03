@@ -233,7 +233,7 @@ assert.ok(daily.includes('await tg(env, "copyMessage", { chat_id: CHANNEL, from_
 assert.ok(daily.includes('await tg(env, "copyMessage", { chat_id: CHANNEL, from_chat_id: String(draft.chat_id), message_id: fullTextMessageId })'));
 assert.ok(daily.includes("text: postHtml, parse_mode: \"HTML\", disable_web_page_preview: true"));
 assert.ok(daily.includes("escapeHtml(body)"));
-assert.ok(daily.includes("renderHolidayTemplate(null, dateForImage, chosen.title, illustrationDataUrl, body)"));
+assert.ok(daily.includes("renderHolidayTemplate(template, dateForImage, chosen.title, illustrationDataUrl, body)"));
 assert.match(daily, /Каждый абзац должен содержать 2–3 полноценных предложения/i);
 assert.ok(daily.includes("return paragraphs.join"));
 assert.ok(daily.includes("if (!isQualityHolidayPostBody(body))"));
