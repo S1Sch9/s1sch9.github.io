@@ -1047,7 +1047,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         lastAiCandidate = candidate;
         if (isQualityHolidayPostBody(candidate)) bestAiBody = candidate;
       } catch (error) {
-        textAiError = String(error && error.message || "ошибка текстовой модели");
+        textAiError = String(error && error.message || "ошибка текстовой модели").slice(0, 650);
       }
     }
     body = cleanHolidayPostBody(bestAiBody);
@@ -1089,7 +1089,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     if (!isQualityHolidayPostBody(body)) {
       throw new Error("Текст не прошёл редакторскую проверку: бот не смог написать связную статью из трёх абзацев без обрывков и повторов. Черновик не отправлен. " +
         (lastAiCandidate ? "Последняя проверка: " + holidayPostQualityIssue(lastAiCandidate) + ". " : "Текстовая модель вернула пустой ответ. ") +
-        (textAiError ? "Ошибка текстовой модели: " + textAiError.slice(0, 100) : "Попробуй повторить позже."));
+        (textAiError ? "Ошибка текстовой модели: " + textAiError : "Попробуй повторить позже."));
     }
     // Mandatory editorial polish: strict format checks alone do not catch robotic fact-dumps,
     // disconnected sentences, generic filler or abrupt topic changes.
@@ -1331,7 +1331,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     }
     return { ok: true, title: chosen.title, customIllustration: Boolean(queuedIllustration) };
   } catch (error) {
-    const detail = String(error && error.message ? error.message : "Неизвестная ошибка").slice(0, 220);
+    const detail = String(error && error.message ? error.message : "Неизвестная ошибка").slice(0, 700);
     await env.DB.prepare("UPDATE daily_holiday_drafts SET status = 'failed', last_error = ?, last_stage = ? WHERE date = ?").bind(detail, stage, date).run();
     console.error("Daily post generation failed at " + stage + ":", detail);
     return { ok: false, stage, error: detail };
@@ -1911,7 +1911,7 @@ async function processUpdate(env, item, adminId) {
       statusText = (states[row.status] || "ℹ️ Статус: " + row.status) + "\nДата: " + statusDate + "\nПоследнее изменение: " + elapsed;
       if (row.holiday_title) statusText += "\nПраздник: " + row.holiday_title;
       if (row.status === "failed" && row.last_stage) statusText += "\nЭтап: " + row.last_stage;
-      if (row.status === "failed" && row.last_error) statusText += "\nПричина: " + String(row.last_error).slice(0, 220);
+      if (row.status === "failed" && row.last_error) statusText += "\nПричина: " + String(row.last_error).slice(0, 680);
       if (row.status === "scheduled" && row.scheduled_publish_at) {
         statusText += "\nВремя публикации: " + new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", dateStyle: "short", timeStyle: "short" }).format(new Date(row.scheduled_publish_at * 1000)) + " (Москва)";
       }
