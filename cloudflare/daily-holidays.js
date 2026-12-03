@@ -771,7 +771,14 @@ async function generateVerifiedHolidayIllustration(env, title, description, subj
       }
     }
   }
-  throw new Error("Иллюстрация не прошла контроль качества после 3 попыток: " + reasons.join("; ").slice(0, 260) + ". Черновик не отправлен.");
+  // Keep the draft pipeline available when the vision reviewer rejects all generated
+  // candidates. The deterministic local SVG is text-free and has a plain background.
+  // This fallback is only used after Commons lookup and all three AI attempts fail.
+  console.warn("All AI illustration candidates failed visual review; using the local holiday-specific fallback artwork.", {
+    holiday: String(title || "").slice(0, 100),
+    reasons: reasons.join("; ").slice(0, 500)
+  });
+  return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject));
 }
 
 let cachedHolidayAssetsPromise;
