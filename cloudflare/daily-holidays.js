@@ -448,7 +448,6 @@ export function fitTelegramCaptionBody(value, maxLength) {
   const wordEnd = clipped.lastIndexOf(" ");
   return clipped.slice(0, wordEnd > 0 ? wordEnd : limit).trim().replace(/[,:;—-]+$/, "") + "…";
 }
-
 export function modelText(result) {
   const seen = new Set();
   const visit = (value, depth = 0) => {
@@ -897,8 +896,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     void loadHolidayBrandAssets().catch(error => {
       console.warn("Holiday brand asset prefetch failed; render will retry:", error && error.message ? error.message : "unknown error");
     });
-    const dateLabel = new Intl.DateTimeFormat("ru-RU", {
-      timeZone: "Europe/Moscow", day: "numeric", month: "long", year: "numeric", weekday: "long"
+    const dateLabel = new Intl.DateTimeFormat("ru-RU", {      timeZone: "Europe/Moscow", day: "numeric", month: "long", year: "numeric", weekday: "long"
     }).format(new Date(date + "T12:00:00+03:00"));
     const safeList = list.filter(item =>
       !/войск|артиллер|оруж|военн|войн|трагед|смерт|болезн|медицин|курен|туалет|алкогол|вин[оа]|наркот|террор/i.test(item.title + " " + item.description)
@@ -1347,8 +1345,7 @@ async function callback(env, item, adminId) {
       [{ text: "↩️ Отмена", callback_data: "draft:cancel" }]
     ] } });
     return;
-  }
-  const draftChoice = String(q.data || "").match(/^draft:(today|tomorrow|custom|cancel)$/);
+  }  const draftChoice = String(q.data || "").match(/^draft:(today|tomorrow|custom|cancel)$/);
   if (draftChoice) {
     const choice = draftChoice[1];
     if (choice === "custom") {
@@ -1797,8 +1794,7 @@ async function processUpdate(env, item, adminId) {
     return;
   }
   if (text === "/status" || text === "/status@" + String(env.SOVETTG_BOT_USERNAME || "").toLowerCase()) {
-    await tables(env);
-    const queued = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = 'manual_draft_requested'").first();
+    await tables(env);    const queued = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = 'manual_draft_requested'").first();
     const queuedValue = String(queued && queued.value || "");
     const queuedDate = validIsoDate(queuedValue) ? queuedValue : "";
     const processingMatch = queuedValue.match(/^processing:(\d{4}-\d{2}-\d{2})(?::(\d+))?$/);
@@ -2120,10 +2116,9 @@ export async function consumeDailyTemplateExport(env, token) {
       await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind(key).run();
       return new Response("Ссылка истекла или уже использована.", { status: 410, headers: security });
     }
-    const consumed = await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ? AND value = ?").bind(key, row.value).run();
-    if (!consumed.meta || consumed.meta.changes !== 1) {
-      return new Response("Ссылка уже использована.", { status: 410, headers: security });
-    }
+    // Keep the short-lived token valid for repeated GET requests.
+    // Link previews, security scanners and the actual download may all fetch it.
+    // The token still expires after 10 minutes; do not delete it on first access.
     const asset = await env.DB.prepare("SELECT mime_type, file_name, content_base64 FROM daily_holiday_assets WHERE key = 'template'").first();
     if (!asset || !asset.content_base64) {
       return new Response("Шаблон не найден.", { status: 404, headers: security });
