@@ -125,6 +125,8 @@ assert.ok(daily.includes("multipart: {"));
 assert.ok(daily.includes('form.append("steps", "20")'));
 assert.ok(daily.includes('form.append("guidance", "4")'));
 assert.ok(daily.includes("generateVerifiedHolidayIllustration"));
+assert.ok(daily.includes("All AI illustration candidates failed visual review"));
+assert.ok(daily.includes("return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject))"));
 assert.ok(daily.includes('base64.startsWith("iVBORw0KGgo")'));
 assert.ok(daily.includes('base64.startsWith("/9j/")'));
 assert.ok(daily.includes('base64.startsWith("UklGR")'));
