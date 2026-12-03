@@ -793,9 +793,67 @@ async function loadHolidayBrandAssets() {
   }
   return cachedHolidayAssetsPromise;
 }
+function holidayTemplateDimensions(bytes, mimeType) {
+  if (mimeType === "image/png" && bytes.length >= 24 &&
+      bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    return { width: view.getUint32(16), height: view.getUint32(20) };
+  }
+  if (mimeType === "image/jpeg" || mimeType === "image/jpg") {
+    for (let i = 2; i < bytes.length - 9;) {
+      if (bytes[i] !== 0xff) { i++; continue; }
+      const marker = bytes[i + 1];
+      if ([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(marker)) {
+        return { height: (bytes[i + 5] << 8) | bytes[i + 6], width: (bytes[i + 7] << 8) | bytes[i + 8] };
+      }
+      if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) i += 2;
+      else {
+        const length = (bytes[i + 2] << 8) | bytes[i + 3];
+        if (!length) break;
+        i += 2 + length;
+      }
+    }
+  }
+  return null;
+}
+
 async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustrationDataUrl, bodyText = "") {
-  const [councilLogo, schoolCrest] = await loadHolidayBrandAssets();
   const { ImageResponse } = await import("workers-og");
+  if (template && template.dataUrl && template.width > 0 && template.height > 0) {
+    const width = template.width;
+    const height = template.height;
+    const dateText = String(dateLabel || "").toLocaleUpperCase("ru");
+    let titleFontSize = 108;
+    let titleLines = [];
+    for (; titleFontSize >= 62; titleFontSize -= 2) {
+      titleLines = wrapHolidayTitle(holidayTitle, 1280, titleFontSize);
+      if (titleLines.length <= 3) break;
+    }
+    if (!titleLines.length || titleLines.length > 3) {
+      throw new Error("Название праздника не помещается в исходную зимнюю карточку.");
+    }
+    const titleLineHeight = Math.round(titleFontSize * 1.08);
+    const titleMarkup = titleLines.map((line, index) =>
+      '<div style="display:flex;position:absolute;left:145px;top:' + (720 + index * titleLineHeight) +
+      'px;width:1280px;height:' + titleLineHeight +
+      'px;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:' + titleFontSize +
+      'px;font-weight:700;line-height:' + titleLineHeight +
+      'px;white-space:nowrap;letter-spacing:-1.5px">' + escapeHtml(line) + '</div>'
+    ).join("");
+    const html =
+      '<div style="display:flex;position:relative;width:' + width + 'px;height:' + height + 'px;overflow:hidden;background:#fff">' +
+        '<img src="' + template.dataUrl + '" style="display:flex;position:absolute;left:0;top:0;width:100%;height:100%;object-fit:fill"/>' +
+        // These soft, opaque cleanup fields remove the original lettering before new text is drawn.
+        '<div style="display:flex;position:absolute;left:125px;top:414px;width:1180px;height:154px;border-radius:20px;background:linear-gradient(90deg,#fffefe 0%,#fffdfd 58%,#fff9fb 100%);filter:blur(5px);box-shadow:0 0 26px 18px rgba(255,255,255,.88)"></div>' +
+        '<div style="display:flex;position:absolute;left:112px;top:696px;width:1390px;height:332px;border-radius:22px;background:linear-gradient(90deg,#fffefe 0%,#fffdfd 58%,#fff9fb 100%);filter:blur(6px);box-shadow:0 0 30px 20px rgba(255,255,255,.9)"></div>' +
+        '<div style="display:flex;position:absolute;left:145px;top:430px;width:1120px;height:128px;align-items:center;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:94px;font-weight:700;line-height:112px;letter-spacing:-1.2px;white-space:nowrap">' + escapeHtml(dateText) + '</div>' +
+        titleMarkup +
+        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:1715px;top:492px;width:630px;height:620px;object-fit:contain;border-radius:12px;mix-blend-mode:multiply"/>' +
+      '</div>';
+    const rendered = new ImageResponse(html, { width, height });
+    return new Uint8Array(await rendered.arrayBuffer());
+  }
+  const [councilLogo, schoolCrest] = await loadHolidayBrandAssets();
   const fittedTitle = fitHolidayTitle(holidayTitle, 690);
   const lines = fittedTitle.lines;
   const fontSize = Math.min(58, fittedTitle.fontSize);
@@ -1207,8 +1265,25 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     const dateForImage = new Intl.DateTimeFormat("ru-RU", {
       timeZone: "Europe/Moscow", day: "numeric", month: "long", year: "numeric"
     }).format(new Date(date + "T12:00:00+03:00"));
+    const savedTemplate = await env.DB.prepare("SELECT mime_type, content_base64 FROM daily_holiday_assets WHERE key = 'template'").first();
+    let template = null;
+    if (savedTemplate && savedTemplate.content_base64) {
+      const templateMime = ["image/jpeg", "image/png"].includes(savedTemplate.mime_type) ? savedTemplate.mime_type : "";
+      if (!templateMime) throw new Error("Сохранённый зимний шаблон имеет неподдерживаемый формат.");
+      const templateBinary = atob(savedTemplate.content_base64);
+      const templateBytes = Uint8Array.from(templateBinary, char => char.charCodeAt(0));
+      const dimensions = holidayTemplateDimensions(templateBytes, templateMime);
+      if (!dimensions || !dimensions.width || !dimensions.height || dimensions.width > 4096 || dimensions.height > 4096) {
+        throw new Error("Не удалось определить размеры оригинального зимнего шаблона.");
+      }
+      template = {
+        dataUrl: "data:" + templateMime + ";base64," + savedTemplate.content_base64,
+        width: dimensions.width,
+        height: dimensions.height
+      };
+    }
     const bytes = await withTimeout(
-      renderHolidayTemplate(null, dateForImage, chosen.title, illustrationDataUrl, body),
+      renderHolidayTemplate(template, dateForImage, chosen.title, illustrationDataUrl, body),
       45000,
       "Сборка изображения"
     );
