@@ -1,5 +1,5 @@
 import { adminPage } from "./admin-page.js";
-import { runDailyHolidayCron, handleDailyWebhook } from "./daily-holidays.js";
+import { runDailyHolidayCron, handleDailyWebhook, consumeDailyTemplateExport } from "./daily-holidays.js";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 
 // Combined appeals and news administration.
@@ -505,6 +505,8 @@ async function telegramWebhook(request, env) {
 export default {
   async fetch(request, env, context) {
     const url = new URL(request.url);
+    const templateExportMatch = url.pathname.match(/^\/daily-template-export\/([a-f0-9]{64})$/);
+    if (templateExportMatch && request.method === "GET") return await consumeDailyTemplateExport(env, templateExportMatch[1]);
     if (url.pathname.startsWith("/telegram/daily/") && request.method === "POST") {
       return handleDailyWebhook(request, env, context);
     }
