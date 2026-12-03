@@ -1751,7 +1751,7 @@ async function processUpdate(env, item, adminId) {
     await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?)").bind("template_export:" + hash, String(now + 600)).run();
     await tg(env, "sendMessage", {
       chat_id: adminId,
-      text: "🔐 Одноразовая ссылка на оригинал шаблона (10 минут):\\n\\n" + origin + "/daily-template-export/" + token + "\\n\\nВставь ссылку сюда в ChatGPT. Она сгорит после первого скачивания.",
+      text: "🔐 Ссылка на оригинал шаблона (10 минут):\\n\\n" + origin + "/daily-template-export/" + token + "\\n\\nСсылку можно открыть несколько раз — предварительный просмотр её не сожжёт. После 10 минут она автоматически истечёт. Вставь ссылку сюда в ChatGPT.",
       reply_markup: dailyMenuMarkup()
     });
     return;
