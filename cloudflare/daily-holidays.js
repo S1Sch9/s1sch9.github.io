@@ -2099,3 +2099,49 @@ export async function runDailyHolidayCron(controller, env) {
     }
   }
 }
+
+export async function consumeDailyTemplateExport(env, token) {
+  const security = {
+    "Cache-Control": "no-store, private, max-age=0",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer"
+  };
+  if (!env || !env.DB || !/^[a-f0-9]{64}$/.test(String(token || ""))) {
+    return new Response("Ссылка недействительна.", { status: 404, headers: security });
+  }
+  try {
+    await tables(env);
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+    const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+    const key = "template_export:" + hash;
+    const row = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = ?").bind(key).first();
+    const now = Math.floor(Date.now() / 1000);
+    if (!row || Number(row.value) < now) {
+      await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind(key).run();
+      return new Response("Ссылка истекла или уже использована.", { status: 410, headers: security });
+    }
+    const consumed = await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ? AND value = ?").bind(key, row.value).run();
+    if (!consumed.meta || consumed.meta.changes !== 1) {
+      return new Response("Ссылка уже использована.", { status: 410, headers: security });
+    }
+    const asset = await env.DB.prepare("SELECT mime_type, file_name, content_base64 FROM daily_holiday_assets WHERE key = 'template'").first();
+    if (!asset || !asset.content_base64) {
+      return new Response("Шаблон не найден.", { status: 404, headers: security });
+    }
+    const binary = atob(asset.content_base64);
+    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+    const mime = ["image/jpeg", "image/png"].includes(asset.mime_type) ? asset.mime_type : "application/octet-stream";
+    return new Response(bytes, {
+      status: 200,
+      headers: {
+        ...security,
+        "Content-Type": mime,
+        "Content-Length": String(bytes.byteLength),
+        "Content-Disposition": 'inline; filename="winter-template"'
+      }
+    });
+  } catch (error) {
+    console.error("Daily template export failed:", error && error.message ? error.message : "unknown error");
+    return new Response("Не удалось передать шаблон.", { status: 500, headers: security });
+  }
+}
