@@ -1026,6 +1026,24 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         (lastAiCandidate ? "Последняя проверка: " + holidayPostQualityIssue(lastAiCandidate) + ". " : "Текстовая модель вернула пустой ответ. ") +
         (textAiError ? "Ошибка текстовой модели: " + textAiError.slice(0, 100) : "Попробуй повторить позже."));
     }
+    // Mandatory editorial polish: strict format checks alone do not catch robotic fact-dumps,
+    // disconnected sentences, generic filler or abrupt topic changes.
+    try {
+      const polished = await withTimeout(env.AI.run(TEXT_MODEL, {
+        messages: [
+          { role: "system", content: "Ты опытный литературный редактор научно-популярного журнала. Сделай статью цельной, живой и действительно интересной для чтения: естественный русский язык, ясные переходы, единая мысль. Не добавляй фактов и не меняй смысл." },
+          { role: "user", content: "Тема: " + chosen.title + "\n\nПроверенные сведения:\n" + sourceForPrompt + "\n\nЧерновик:\n" + body + "\n\nОтредактируй статью целиком. Первый абзац начни с содержательного, любопытного захода (наблюдение, смысл или точный контраст — без выдуманной сценки и искусственного риторического вопроса), затем объясни тему и подтверждённое происхождение. Второй абзац логично продолжает первый: выбери максимум две интересные конкретные детали и объясни их, не превращая текст в перечень фактов. Третий естественно выводит тему в современную жизнь и завершает точной, запоминающейся мыслью, а не дежурным морализаторством. Каждое предложение должно подхватывать предыдущее; между абзацами должна быть последовательность «почему важно → что особенно интересно → что это значит сейчас». Убери канцелярит («повестка рассматривает»), статистику ради объёма, резкие скачки темы, повторы и общие фразы, подходящие к любому празднику. Цифры оставляй лишь при надёжном подтверждении и органичной связи с мыслью. Формат: ровно три абзаца, в каждом 2–3 законченных предложения, примерно 650–850 символов всего. Только подтверждённые факты, уважительные точные формулировки. Без заголовка, приветствия, пожелания, ссылок и подписи. Верни только окончательный текст." }
+        ],
+        chat_template_kwargs: { enable_thinking: false, clear_thinking: true },
+        max_tokens: 1100,
+        temperature: 0.35
+      }), AI_TIMEOUT_MS, "Финальная литературная редактура");
+      const polishedBody = cleanHolidayPostBody(modelText(polished));
+      if (isQualityHolidayPostBody(polishedBody)) body = polishedBody;
+      else console.warn("Editorial polish failed structure checks; retaining validated draft:", holidayPostQualityIssue(polishedBody));
+    } catch (error) {
+      console.warn("Editorial polish unavailable; retaining validated draft:", error && error.message ? error.message : "unknown error");
+    }
     imagePrompt = "";
     if (draftMode !== "text") {
       let imageOnlyAnswer = null;
