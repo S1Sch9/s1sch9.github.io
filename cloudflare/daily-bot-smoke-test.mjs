@@ -187,7 +187,11 @@ assert.doesNotMatch(guinnessSvg, /<text\b|<foreignObject\b|letter|Guinness|World
 assert.match(guinnessSvg, /M178 91/);
 assert.match(guinnessSvg, /M91 333/);
 
-assert.ok(daily.includes("renderHolidayTemplate(null, dateForImage, chosen.title, illustrationDataUrl, body)"));
+assert.ok(daily.includes("renderHolidayTemplate(template, dateForImage, chosen.title, illustrationDataUrl, body)"));
+assert.ok(daily.includes("SELECT mime_type, content_base64 FROM daily_holiday_assets WHERE key = 'template'"));
+assert.ok(daily.includes("holidayTemplateDimensions(templateBytes, templateMime)"));
+assert.ok(daily.includes("top:414px;width:1180px;height:154px"));
+assert.ok(daily.includes("top:696px;width:1390px;height:332px"));
 assert.ok(daily.includes("async function saveCustomIllustrationFromTelegram"));
 assert.ok(daily.includes("key = 'next_illustration'"));
 assert.ok(daily.includes("colorType !== 6 && colorType !== 4"));
