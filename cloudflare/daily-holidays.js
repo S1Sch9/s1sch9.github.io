@@ -19,6 +19,7 @@ function dailyMenuMarkup() {
       [{ text: "✍️ Публикация" }],
       [{ text: "📊 Проверить статус" }],
       [{ text: "🖼 Загрузить зимний шаблон" }],
+      [{ text: "🔗 Передать шаблон для настройки" }],
     ],
     resize_keyboard: true,
     is_persistent: true,
@@ -1738,6 +1739,26 @@ async function processUpdate(env, item, adminId) {
     await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'awaiting_custom_date'").run();
   }
 
+
+  if (text === "🔗 передать шаблон для настройки") {
+    const asset = await env.DB.prepare("SELECT mime_type FROM daily_holiday_assets WHERE key = 'template'").first();
+    const origin = String(env.PUBLIC_WORKER_URL || "https://still-frog-ce4c.school9ideasandsuggestions.workers.dev").replace(/\/$/, "");
+    if (!asset) {
+      await tg(env, "sendMessage", { chat_id: adminId, text: "Сначала загрузи зимний шаблон через меню.", reply_markup: dailyMenuMarkup() });
+      return;
+    }
+    const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, "0")).join("");
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+    const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+    const now = Math.floor(Date.now() / 1000);
+    await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?)").bind("template_export:" + hash, String(now + 600)).run();
+    await tg(env, "sendMessage", {
+      chat_id: adminId,
+      text: "🔐 Одноразовая ссылка на оригинал шаблона (10 минут):\\n\\n" + origin + "/daily-template-export/" + token + "\\n\\nВставь ссылку сюда в ChatGPT. Она сгорит после первого скачивания.",
+      reply_markup: dailyMenuMarkup()
+    });
+    return;
+  }
   if (text === "🖼 загрузить зимний шаблон") {
     await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES ('awaiting_template_upload', '1') ON CONFLICT(key) DO UPDATE SET value = '1'").run();
     await tg(env, "sendMessage", { chat_id: adminId, text: "📎 Пришли зимний макет как изображение или PNG/JPG-файл. Я сохраню оригинал. После загрузки проверим, как корректно менять только дату, название и тематическую картинку.", reply_markup: dailyMenuMarkup() });
