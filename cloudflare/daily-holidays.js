@@ -18,6 +18,7 @@ function dailyMenuMarkup() {
       [{ text: "📝 Создать черновик" }],
       [{ text: "✍️ Публикация" }],
       [{ text: "📊 Проверить статус" }],
+      [{ text: "🖼 Загрузить зимний шаблон" }],
     ],
     resize_keyboard: true,
     is_persistent: true,
@@ -1263,6 +1264,9 @@ async function callback(env, item, adminId) {
     await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Недоступно." });
     return;
   }
+  // Disable the clicked inline keyboard immediately to prevent double taps.
+  // Subsequent workflow steps send a fresh keyboard when another choice is needed.
+  try { await tg(env, "editMessageReplyMarkup", { chat_id: String(chat.id), message_id: q.message.message_id, reply_markup: { inline_keyboard: [] } }); } catch {}
   const holidayPick = String(q.data || "").match(/^holidaypick:(\d{4}-\d{2}-\d{2}):(\d{1,2})$/);
   if (holidayPick) {
     const date = holidayPick[1], index = Number(holidayPick[2]);
@@ -1594,6 +1598,12 @@ async function processUpdate(env, item, adminId) {
   if (!msg || !msg.chat || msg.chat.type !== "private" || String(msg.chat.id) !== adminId || String(msg.from && msg.from.id) !== adminId) return;
   // Photos belong to the social publisher. Never treat an ordinary incoming
   // photo as a replacement daily-holiday template.
+  const awaitingTemplate = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = 'awaiting_template_upload'").first();
+  if ((msg.document || msg.photo) && awaitingTemplate && awaitingTemplate.value === "1") {
+    await saveTemplateFromTelegram(env, msg, adminId);
+    await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'awaiting_template_upload'").run();
+    return;
+  }
   if (msg.document) {
     if (/\.png$/i.test(String(msg.document.file_name || "")) || msg.document.mime_type === "image/png") {
       await saveCustomIllustrationFromTelegram(env, msg, adminId);
@@ -1728,6 +1738,11 @@ async function processUpdate(env, item, adminId) {
     await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'awaiting_custom_date'").run();
   }
 
+  if (text === "🖼 загрузить зимний шаблон") {
+    await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES ('awaiting_template_upload', '1') ON CONFLICT(key) DO UPDATE SET value = '1'").run();
+    await tg(env, "sendMessage", { chat_id: adminId, text: "📎 Пришли зимний макет как изображение или PNG/JPG-файл. Я сохраню оригинал. После загрузки проверим, как корректно менять только дату, название и тематическую картинку.", reply_markup: dailyMenuMarkup() });
+    return;
+  }
   if (text === "📝 создать черновик") {
     await tg(env, "sendMessage", {
       chat_id: adminId,
