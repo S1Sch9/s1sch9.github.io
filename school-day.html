@@ -51,7 +51,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
  <div class="top"><span class="logo">■ ОДИН ОБЫЧНЫЙ ДЕНЬ</span><span id="clock">ПОНЕДЕЛЬНИК · 07:00</span></div>
  <div id="hud"><span class="pill" id="luck">УДАЧА ▰▰▰□□</span><span class="pill" id="mood">НАСТРОЙ ▰▰▰□□</span><span class="pill" id="strength">СИЛА ▰□□□□</span><span class="pill" id="fit">ОБРАЗ: ШКОЛА</span></div>
  <div id="screen"><canvas id="game" width="320" height="180"></canvas><div id="roomTitle">КОМНАТА МАРКА</div><div id="interactHint">E — ВЗАИМОДЕЙСТВИЕ</div><div id="toast"></div></div>
- <div id="controls"><div class="pad"><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button></div><div class="pad"><button class="ctrl action" data-key="jump">▲</button><button class="ctrl action" id="useBtn">E</button><button class="ctrl action" id="pauseBtn">☁</button></div></div>
+ <div id="controls"><div class="pad"><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button></div><div class="pad"><button class="ctrl action" data-key="jump">▲</button><button class="ctrl action" id="useBtn">E</button><button class="ctrl action" id="pauseBtn" title="ПАРОВАЯ ПАУЗА">☁</button></div></div>
  <div id="inventory"><span id="objective">ЗАДАЧА: проснуться и не опоздать</span><button id="wardrobeBtn">ГАРДЕРОБ</button></div>
  <div id="help">ХОДЬБА: ◀ ▶ или A/D · ПРЫЖОК: ▲ / W · ДЕЙСТВИЕ: E / ПРОБЕЛ · Подойди к предмету и нажми E.</div>
 </main>
@@ -103,22 +103,35 @@ function drawItem(it){const x=it.x,y=it.y;
 }
 function drawCharacter(){
  const x=Math.round(S.x),y=Math.round(S.y),walk=keys.left||keys.right,leg=(walk&&S.ground&&Math.floor(S.frame/5)%2)?3:0;
- // exact recurring silhouette: square blond head, black stepped outline, silver glasses, white shirt, navy trousers and oversized shoes
- rect(x-8,y-31,16,14,'#17131b');rect(x-7,y-32,14,14,'#efbd8e');rect(x-8,y-34,16,5,'#17131b');rect(x-7,y-37,14,5,'#e6bd52');rect(x-5,y-39,11,3,'#17131b');rect(x-9,y-34,3,9,'#17131b');rect(x+6,y-34,3,9,'#17131b');
- rect(x-5,y-31,4,1,'#d99c73');rect(x+2,y-31,4,1,'#d99c73');
- // hair fringe
- rect(x-7,y-34,3,5,'#e6bd52');rect(x-3,y-33,2,4,'#e6bd52');rect(x,y-35,2,5,'#e6bd52');rect(x+3,y-33,2,4,'#e6bd52');rect(x+6,y-34,2,5,'#e6bd52');
- // glasses
- rect(x-7,y-29,6,5,'#a9b5c5');rect(x+1,y-29,6,5,'#a9b5c5');rect(x-6,y-28,4,3,'#2b2c3b');rect(x+2,y-28,4,3,'#2b2c3b');rect(x-1,y-27,2,1,'#d6dbe2');rect(x-8,y-28,2,2,'#a9b5c5');rect(x+7,y-28,2,2,'#a9b5c5');
- rect(x-3,y-22,6,3,'#efbd8e'); 
- const shirt=S.outfit==='boxing'?'#9e3448':S.outfit==='concert'?'#292231':'#e8edf5';rect(x-7,y-20,14,13,'#17131b');rect(x-6,y-19,12,11,shirt);rect(x-2,y-18,4,3,'#fff');rect(x,y-15,1,6,'#a3afca');
- if(S.outfit==='boxing'){rect(x-7,y-19,3,7,'#c75460');rect(x+4,y-19,3,7,'#c75460');}
- if(S.outfit==='concert'){rect(x-6,y-18,12,2,'#c34b72');rect(x-1,y-15,2,4,'#f3d37b')}
- rect(x-7,y-19,2,9,'#17131b');rect(x+5,y-19,2,9,'#17131b');
- // hands
- rect(x-9,y-12,3,4,'#e7b28b');rect(x+6,y-12,3,4,'#e7b28b');
- // pants
- rect(x-5,y-7,10,6,'#17131b');rect(x-5,y-6,4,7,'#202d55');rect(x+1,y-6,4,7,'#202d55');rect(x-5-leg,y-1,5,3,'#151523');rect(x+1+leg,y-1,7,3,'#151523');
+ // Большая голова и силуэт повторяют присланный референс: блонд с зубчатой чёлкой, очки, рубашка, синие брюки, массивная обувь.
+ // Обводка
+ rect(x-12,y-59,24,29,'#15121a');rect(x-10,y-61,20,31,'#15121a');
+ // Волосы и голова
+ rect(x-10,y-57,20,23,'#efbd8e');rect(x-13,y-56,3,18,'#15121a');rect(x+10,y-56,3,18,'#15121a');
+ rect(x-11,y-61,22,7,'#15121a');rect(x-9,y-64,18,4,'#15121a');rect(x-8,y-60,16,5,'#e6bd52');
+ rect(x-12,y-55,5,7,'#e6bd52');rect(x-7,y-54,4,7,'#e6bd52');rect(x-3,y-57,4,9,'#e6bd52');rect(x+1,y-54,4,7,'#e6bd52');rect(x+5,y-56,5,8,'#e6bd52');
+ rect(x-12,y-48,2,9,'#15121a');rect(x+10,y-48,2,9,'#15121a');
+ // Ears
+ rect(x-14,y-46,3,9,'#15121a');rect(x-12,y-45,3,7,'#e7b28b');rect(x+11,y-45,3,7,'#e7b28b');
+ // Glasses with silver frames and dark eyes
+ rect(x-10,y-47,9,8,'#9da9b9');rect(x+1,y-47,9,8,'#9da9b9');rect(x-9,y-46,7,6,'#efcfb3');rect(x+2,y-46,7,6,'#efcfb3');
+ rect(x-7,y-45,3,4,'#25202b');rect(x+4,y-45,3,4,'#25202b');rect(x-2,y-44,4,2,'#b9c3cf');rect(x-12,y-45,2,3,'#9da9b9');rect(x+10,y-45,2,3,'#9da9b9');
+ rect(x-4,y-34,8,2,'#15121a');
+ // Neck and shirt
+ rect(x-4,y-31,8,5,'#e7b28b');rect(x-10,y-28,20,21,'#15121a');
+ const shirt=S.outfit==='boxing'?'#9e3448':S.outfit==='concert'?'#292231':'#edf1f8';
+ rect(x-8,y-27,16,18,shirt);rect(x-3,y-27,6,4,'#fff');rect(x-1,y-22,2,12,'#9aa9c6');
+ for(let yy=y-20;yy<y-10;yy+=4)rect(x-1,yy,2,1,'#697c9f');
+ // Shirt sleeves and arms
+ rect(x-13,y-26,5,17,shirt);rect(x+8,y-26,5,17,shirt);rect(x-14,y-10,4,5,'#e7b28b');rect(x+10,y-10,4,5,'#e7b28b');
+ rect(x-14,y-27,3,18,'#15121a');rect(x+11,y-27,3,18,'#15121a');
+ if(S.outfit==='boxing'){rect(x-9,y-27,3,12,'#c75460');rect(x+6,y-27,3,12,'#c75460');}
+ if(S.outfit==='concert'){rect(x-8,y-26,16,3,'#c34b72');rect(x-1,y-22,2,5,'#f3d37b');}
+ // Trousers
+ rect(x-8,y-9,16,11,'#15121a');rect(x-7,y-8,6,10,'#202d55');rect(x+1,y-8,6,10,'#202d55');
+ rect(x-7-leg,y+1,7,4,'#11111b');rect(x+1+leg,y+1,9,4,'#11111b');rect(x-10-leg,y+3,11,3,'#080910');rect(x+1+leg,y+3,13,3,'#080910');
+ // Tiny hand-held pocket nebulizer during the comic pause; clouds are purely stylized pixels.
+ if(S.puff>0){rect(x+S.dir*12,y-18,4,6,'#8bd7d1');rect(x+S.dir*13,y-20,2,2,'#e2f6ef');rect(x+S.dir*12,y-15,4,1,'#344e5d');}
 }
 const near=()=>{let arr=rooms[S.room].items;return arr.map(it=>({...it,d:Math.abs((it.x+it.w/2)-S.x)})).filter(it=>it.d<31).sort((a,b)=>a.d-b.d)[0]};
 function openDialog(tag,title,body,options){$('dlgTag').textContent=tag;$('dlgTitle').textContent=title;$('dlgText').textContent=body;const box=$('dlgChoices');box.innerHTML='';options.forEach(o=>{const b=document.createElement('button');b.className='choice';b.textContent=o.label;b.onclick=()=>{closeDialog();o.run()};box.appendChild(b)});$('modal').classList.add('show');}
