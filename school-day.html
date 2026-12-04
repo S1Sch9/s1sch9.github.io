@@ -162,7 +162,7 @@ function interact(){
  updateHud();
 }
 function finish(good){S.ending=true;openDialog('ФИНАЛЬНЫЕ ТИТРЫ',good?'КОНЦЕРТ СОСТОЯЛСЯ':'ТАКОГО В ПЛАНЕ НЕ БЫЛО',good?'Марк попал на концерт. Пережил школу, геометрию, спортзал и охрану. В титрах указано: «основано на событиях, которых никто не помнит».':'Марк не попал на концерт. Зато понедельник получил достойного противника. Где-то вдалеке играет грустный синтезатор.',[{label:'Начать день заново',run:()=>location.reload()}]);}
-function action(){if(S.room===0&&S.x>230){wardrobe();return}if(S.room===1&&S.x>210){setRoom(2,25);return}if(S.room===3&&S.x>230){setRoom(4,25);return}if(S.room===4&&S.x>225){setRoom(5,25);return}if(S.room===5&&S.x>230){interact();return}interact();}
+function action(){if(S.room===0&&S.x>300){setRoom(1,25);return}if(S.room===1&&S.x>300){setRoom(2,25);return}if(S.room===2&&S.x>300){setRoom(3,25);return}if(S.room===3&&S.x>230){setRoom(4,25);return}if(S.room===4&&S.x>225){setRoom(5,25);return}if(S.room===5&&S.x>230){interact();return}interact();}
 function step(){
  if(S.paused||$('modal').classList.contains('show'))return;
  if(keys.left){S.x-=1.35;S.dir=-1;S.frame++}if(keys.right){S.x+=1.35;S.dir=1;S.frame++}
