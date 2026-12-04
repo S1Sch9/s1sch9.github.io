@@ -1,4 +1,4 @@
-const CACHE_NAME = "s1sch9-shell-v20-home-carousel-edge-fade";
+const CACHE_NAME = "s1sch9-shell-v21-cleanup";
 const APP_SHELL = [
   "./",
   "./index.html",
