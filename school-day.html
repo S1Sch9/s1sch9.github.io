@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3d000d"><title>Один обычный день — пиксельное приключение</title>
+<style>
+:root{--red:#a1001f;--deep:#3d000d;--gold:#f0c869;--ink:#24171b;--muted:#806f75;--paper:#fffdfb;--line:#eadde0}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#f7f1f0}
+body{min-height:100svh;background:radial-gradient(ellipse at 10% 0%,#fff 0,transparent 42%),linear-gradient(145deg,#f8f2f1,#efe5e5)}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.app{width:min(100%,520px);min-height:100svh;margin:auto;padding:16px 15px 28px;display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-size:11px;font-weight:950;letter-spacing:2px;color:var(--red);text-transform:uppercase}
+.day{font-size:11px;color:var(--muted);font-weight:800}
+.hero{position:relative;overflow:hidden;border-radius:26px;background:linear-gradient(145deg,#5a0016,#a1001f 58%,#3d000d);padding:16px 16px 10px;color:white;box-shadow:0 15px 32px #4c001c26;border:1px solid #f0c86988}
+.hero:after{content:"";position:absolute;inset:8px;border:1px solid #f0c86944;border-radius:19px;pointer-events:none}
+.hero-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between}
+.hero h1{font-size:clamp(23px,6vw,31px);line-height:1.02;letter-spacing:-1px;margin:0;font-weight:1000}
+.tag{font-size:9px;letter-spacing:1.5px;color:#ffe7a8;font-weight:900}
+.stage{display:flex;align-items:center;justify-content:center;height:220px;position:relative;z-index:1}
+.sprite{width:180px;height:210px;image-rendering:pixelated;filter:drop-shadow(0 8px 0 #24000a66);transition:transform .25s}
+.sprite.bounce{animation:bounce .5s ease}
+@keyframes bounce{50%{transform:translateY(-9px) rotate(2deg)}}
+.bubble{position:absolute;right:5px;bottom:15px;max-width:145px;background:#fff9e9;color:#4b1420;border:2px solid #f0c869;border-radius:13px 13px 3px 13px;padding:8px 10px;font-size:11px;line-height:1.3;font-weight:900;box-shadow:0 4px 0 #39000d55}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:15px;padding:9px 10px;box-shadow:0 4px 12px #3d000d08}
+.stat small{display:block;color:var(--muted);font-size:9px;font-weight:900;letter-spacing:1px}
+.stat b{display:block;color:var(--red);font-size:18px;margin-top:1px}
+.story{background:var(--paper);border:1px solid var(--line);border-radius:23px;padding:17px;box-shadow:0 8px 22px #3d000d0b}
+.time{color:var(--red);font-size:10px;letter-spacing:1.6px;font-weight:1000;margin-bottom:7px}
+.story h2{font-size:22px;line-height:1.1;letter-spacing:-.6px;margin:0 0 8px;color:var(--deep)}
+.story p{font-size:14px;line-height:1.55;color:#68575d;margin:0}
+.choices{display:grid;gap:8px;margin-top:14px}
+.choice{border:1px solid #e6d7da;border-radius:15px;background:#fff;padding:13px 14px;text-align:left;color:var(--deep);font-weight:850;font-size:13px;box-shadow:0 3px 0 #e8dadd;transition:transform .12s,background .12s}
+.choice:active{transform:translateY(2px);box-shadow:none;background:#fff8f4}
+.choice.primary{background:linear-gradient(135deg,#b3002a,#4b0011);color:white;border-color:#70001a;box-shadow:0 4px 0 #39000d}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.smallbtn{flex:1;min-width:0;border:1px solid #e7d8db;background:#fff;border-radius:13px;padding:10px 9px;color:#6b0019;font-size:11px;font-weight:900}
+.smallbtn.gold{background:#fff4d8;border-color:#ead29a;color:#694300}
+.wardrobe{display:none;background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 7px 18px #3d000d0a}
+.wardrobe.open{display:block}
+.wardrobe h3{margin:0 0 9px;font-size:14px;color:var(--deep)}
+.outfits{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.outfit{border:1px solid var(--line);border-radius:13px;background:#fff;padding:9px 5px;text-align:center;color:#514148;font-size:10px;font-weight:900}
+.outfit span{display:block;font-size:23px;margin-bottom:4px}
+.outfit.active{border:2px solid var(--red);background:#fff4f5;color:var(--red)}
+.note{font-size:10px;color:#8d7b81;margin-top:9px;line-height:1.35}
+.pause{position:fixed;right:max(12px,calc((100vw - 520px)/2 + 12px));top:12px;z-index:10;border:1px solid #f0c869;background:#fff7e6;color:#5a0016;border-radius:999px;padding:9px 12px;font-size:11px;font-weight:1000;box-shadow:0 4px 12px #3d000d22}
+.modal{position:fixed;inset:0;z-index:20;background:#21000bd9;display:none;align-items:center;justify-content:center;padding:22px}
+.modal.show{display:flex}
+.modal-card{width:min(100%,360px);background:#fffdfb;border-radius:22px;padding:20px;border:2px solid #f0c869;box-shadow:0 20px 55px #0005;text-align:center}
+.modal-card h2{margin:0 0 8px;color:var(--deep);font-size:21px}
+.modal-card p{color:#715e65;font-size:13px;line-height:1.5}
+.modal-card button{width:100%;border:0;border-radius:13px;padding:12px;background:var(--deep);color:#fff;font-weight:900;margin-top:7px}
+.ending{display:none;text-align:center}
+.ending.show{display:block}
+.ending .stamp{font-size:48px}
+@media(max-width:370px){.app{padding:12px 10px 20px}.stage{height:190px}.sprite{height:185px;width:158px}.story{padding:14px}.story h2{font-size:20px}}
+</style></head>
+<body>
+<button class="pause" id="pauseBtn">☕ ПАУЗА</button>
+<main class="app">
+<header><div class="brand">ПИКСЕЛЬНАЯ ИСТОРИЯ</div><div class="day" id="dayLabel">ПОНЕДЕЛЬНИК · 07:00</div></header>
+<section class="hero">
+ <div class="hero-top"><h1>ОДИН<br>ОБЫЧНЫЙ ДЕНЬ</h1><span class="tag">LEVEL 01</span></div>
+ <div class="stage">
+  <svg class="sprite" id="sprite" viewBox="0 0 180 220" role="img" aria-label="Пиксельный персонаж: светлые волосы, очки">
+   <g stroke="#17131a" stroke-width="5" stroke-linejoin="round">
+    <path fill="#f3c76a" d="M43 18H54V10H137V18H151V40H158V78H148V65H139L130 47 119 66 108 45 97 67 85 45 73 66 61 47 52 68H39V78H30V40H37V24Z"/>
+    <path fill="#efb887" d="M40 65H140V113Q140 132 122 135H58Q40 132 40 113Z"/>
+    <path fill="#efb887" d="M31 77H41V108H29V96H25V83Z M140 77H150V83H155V96H151V108H140Z"/>
+    <path fill="#f5d6ba" d="M44 76H86V98H44Z M94 76H136V98H94Z" stroke="#a7aab2" stroke-width="4"/>
+    <path fill="#24202a" d="M61 82H69V94H61Z M110 82H118V94H110Z" stroke="none"/>
+    <path fill="none" d="M68 116H112" stroke-width="4"/>
+    <path fill="#efb887" d="M75 135H105V153H75Z"/>
+    <path fill="#fff" d="M57 151H123L133 184H47Z"/>
+    <path fill="#d7e1f6" d="M59 154L76 163 89 154 101 163 121 154 128 181H52Z" stroke="#27334f" stroke-width="3"/>
+    <path fill="#1b2850" d="M62 183H88V204H60Z M92 183H119V204H92Z"/>
+    <path fill="#171724" d="M60 202H88L83 213H34V207H49Z M92 202H121L136 207V213H91Z"/>
+    <path fill="#efb887" d="M47 162H57V181H48V190H36V182H31V169H39V163Z M123 162H133V169H139V182H133V190H121V181H123Z"/>
+   </g>
+   <g id="shirtBadge" fill="#a1001f"><path d="M86 164h8v8h-8z"/></g>
+   <g id="costumeMark" fill="#f0c869"><path d="M82 153h16v3H82z"/></g>
+  </svg>
+  <div class="bubble" id="bubble">«Ещё пять минуточек…»</div>
+ </div>
+</section>
+<section class="stats">
+ <div class="stat"><small>УДАЧА</small><b id="luck">50</b></div>
+ <div class="stat"><small>СИЛА</small><b id="strength">10</b></div>
+ <div class="stat"><small>НАСТРОЙ</small><b id="mood">60</b></div>
+</section>
+<section class="wardrobe" id="wardrobe">
+ <h3>🧥 Гардероб — выбери образ</h3>
+ <div class="outfits">
+  <button class="outfit active" data-outfit="school"><span>🎒</span>Школьный</button>
+  <button class="outfit" data-outfit="concert"><span>🎤</span>Концертный</button>
+  <button class="outfit" data-outfit="boxing"><span>🥊</span>Боксёрский</button>
+ </div>
+ <div class="note">Важно: переодеваться нужно до контрольного момента. Не тот образ — и день пойдёт по очень странному сценарию.</div>
+</section>
+<section class="story" id="story">
+ <div class="time" id="time">07:00 · ДОМА</div>
+ <h2 id="title">Будильник. Понедельник. Предательство.</h2>
+ <p id="description">Телефон орёт так, будто у него личная неприязнь. Марк открывает один глаз. До выхода осталось не так много времени.</p>
+ <div class="choices" id="choices"></div>
+ <div class="row" style="margin-top:11px"><button class="smallbtn" id="wardrobeBtn">👕 Гардероб</button><button class="smallbtn gold" id="restartBtn">↻ Начать заново</button></div>
+</section>
+<section class="ending" id="ending"><div class="stamp" id="endingStamp">🏆</div><h2 id="endingTitle">Конец дня</h2><p id="endingText"></p><button class="choice primary" id="againBtn">Сыграть ещё раз</button></section>
+</main>
+<div class="modal" id="pauseModal"><div class="modal-card"><h2>ВЕЛИКАЯ ПАУЗА</h2><p id="pauseText">Марк вышел подышать воздухом. В кармане нашлась только мятая квитанция и одинокая жвачка. Перекур объявлен, курить никто не собирается.</p><button id="pauseContinue">Вернуться к хаосу</button></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const state={scene:"wake",luck:50,strength:10,mood:60,outfit:"school",schoolChecked:false,boxing:false,concert:false,breakUsed:false,ending:false};
+const outfitNames={school:"Школьный",concert:"Концертный",boxing:"Боксёрский"};
+const scenes={
+ wake:{time:"07:00 · ДОМА",title:"Будильник. Понедельник. Предательство.",desc:"Телефон орёт так, будто у него личная неприязнь. Марк открывает один глаз. До выхода осталось не так много времени.",choices:[["Встать сразу. Сегодня я собранный человек.", "wash",()=>{state.mood+=8}],["Ещё пять минут…", "late",()=>{state.luck-=8;state.mood-=12}]]},
+ late:{time:"07:48 · ДОМА",title:"Пять минут превратились в сорок восемь.",desc:"Мама уже произнесла полное имя Марка. Это хуже любого будильника. Волосы живут отдельной жизнью.",choices:[["Собраться за рекордные 90 секунд", "wash",()=>{state.mood-=5}],["Попытаться объяснить, что это эксперимент", "wash",()=>{state.luck-=5}]]},
+ wash:{time:"08:05 · ВАННАЯ",title:"Операция «Человеческий вид».",desc:"Времени впритык. Школьный комплект должен быть на тебе до выхода. Можно рискнуть и пойти как есть.",choices:[["Умыться и надеть школьную форму", "schoolGate",()=>{if(state.outfit!=="school"){state.mood-=8}}],["Забыть про форму и выбежать", "schoolGate",()=>{state.mood-=18;state.luck-=10}]]},
+ schoolGate:{time:"08:35 · ШКОЛА",title:"Проверка внешнего вида",desc:"У входа дежурный учитель. На сегодня школьный дресс-код — не рекомендация, а закон вселенной.",choices:[["Я в школьном образе. Прохожу уверенно.", "homework",()=>{if(state.outfit!=="school"){state.mood-=25;state.luck-=15;state.schoolChecked=true}else{state.mood+=5;state.schoolChecked=true}}],["Сделать вид, что я тут по делу", "homework",()=>{if(state.outfit!=="school"){state.mood-=28;state.luck-=15}state.schoolChecked=true}]]},
+ homework:{time:"09:20 · ГЕОМЕТРИЯ",title:"Домашка. Та самая.",desc:"На геометрии внезапно вспоминают про домашнее задание. Можно попробовать списать английский заранее, но геометрия — отдельный уровень тревоги.",choices:[["Попытаться списать у соседа", "roll",()=>{state.mood-=4}],["Честно признаться, что не готов", "break",()=>{state.mood+=3;state.luck+=4}]]},
+ roll:{time:"09:22 · ГЕОМЕТРИЯ",title:"Проверка удачи",desc:"Учитель листает журнал. Сейчас решит случайность. Барабанная дробь из пенала…",choices:[["Посмотреть, что выпало", "chance",()=>{}]]},
+ chance:{time:"09:23 · ГЕОМЕТРИЯ",title:"Судьба бросила кубик",desc:"",choices:[["Пережить этот урок", "break",()=>{}]]},
+ break:{time:"10:10 · ПЕРЕМЕНА",title:"Перемена — стратегическое окно",desc:"Есть немного времени. Можно зайти в туалет, передохнуть, проверить сообщения. Следующий большой выбор — бокс после школы.",choices:[["Зайти в туалет и собраться с мыслями", "toilet",()=>{state.mood+=4}],["Остаться в коридоре", "afterSchool",()=>{state.mood-=5}]]},
+ toilet:{time:"10:15 · ТУАЛЕТ",title:"Туалетная дипломатия",desc:"Тут неожиданно тихо. Марк смотрит в зеркало и понимает: день ещё можно спасти.",choices:[["Вернуться на уроки", "afterSchool",()=>{state.mood+=3}],["Задержаться и потерять время", "afterSchool",()=>{state.luck-=4}]]},
+ afterSchool:{time:"15:20 · ПОСЛЕ УРОКОВ",title:"Бокс или домой?",desc:"После школы есть тренировка. Если пойти, сила вырастет. Но сначала нужно не забыть переодеться в боксёрский комплект.",choices:[["Пойти на бокс", "boxingGate",()=>{state.boxing=true}],["Пропустить тренировку", "concertPrep",()=>{state.strength-=2;state.mood-=3}]]},
+ boxingGate:{time:"16:00 · СПОРТЗАЛ",title:"Контроль экипировки",desc:"Тренер смотрит на Марка. Для тренировки нужен боксёрский образ. Форма решает всё — даже если ты просто пришёл за водой.",choices:[["Проверить, что я в боксёрском комплекте", "boxingResult",()=>{}]]},
+ boxingResult:{time:"16:02 · СПОРТЗАЛ",title:"Тренировка",desc:"",choices:[["Дальше", "concertPrep",()=>{}]]},
+ concertPrep:{time:"18:30 · ПЕРЕД КОНЦЕРТОМ",title:"Три Гота. Один вход. Ноль гарантий.",desc:"Сегодня концерт. До выхода осталось несколько минут. Самое время сменить школьную одежду на концертный образ.",choices:[["Открыть гардероб и подготовиться", "concertGate",()=>{}],["Пойти как есть", "concertGate",()=>{}]]},
+ concertGate:{time:"19:00 · КОНЦЕРТ",title:"Охрана проверяет образ",desc:"",choices:[["Подойти ко входу", "concertResult",()=>{}]]},
+ concertResult:{time:"19:02 · У ВХОДА",title:"Последняя проверка",desc:"",choices:[["Узнать финал", "final",()=>{}]]}
+};
+function clampStats(){state.luck=Math.max(0,Math.min(100,state.luck));state.strength=Math.max(0,Math.min(100,state.strength));state.mood=Math.max(0,Math.min(100,state.mood));$("luck").textContent=state.luck;$("strength").textContent=state.strength;$("mood").textContent=state.mood}
+function setOutfit(name){state.outfit=name;document.querySelectorAll(".outfit").forEach(b=>b.classList.toggle("active",b.dataset.outfit===name));$("sprite").dataset.outfit=name;const shirt=$("sprite").querySelectorAll("path");const torso=shirt[8];if(torso){torso.setAttribute("fill",name==="school"?"#fff":name==="concert"?"#211b28":"#171d2c")}const pants=shirt[9];if(pants)pants.setAttribute("fill",name==="boxing"?"#a1001f":"#1b2850");$("bubble").textContent=name==="school"?"«Я официально ученик. Почти.»":name==="concert"?"«Выгляжу как будто знаю группу.»":"«Я пришёл тренироваться. Наверное.»"}
+document.querySelectorAll(".outfit").forEach(b=>b.addEventListener("click",()=>setOutfit(b.dataset.outfit)));
+$("wardrobeBtn").addEventListener("click",()=>$("wardrobe").classList.toggle("open"));
+function showScene(id){state.scene=id;const s=scenes[id];$("time").textContent=s.time;$("title").textContent=s.title;$("description").textContent=s.desc;$("dayLabel").textContent=s.time.replace(" · ","  ");$("choices").innerHTML="";$("ending").classList.remove("show");$("story").style.display="block";$("wardrobe").classList.remove("open");if(id==="chance"){const pass=Math.random()*100<Math.max(15,Math.min(90,state.luck+10));if(pass){state.luck+=8;state.mood+=8;s.desc="Прокатило! Учитель не собрал тетради. Марк смотрит в окно с выражением человека, который только что выиграл суд у судьбы."}else{state.luck-=12;state.mood-=18;s.desc="Не прокатило. В журнале появляется двойка. Где-то далеко драматично играет скрипка. День получает первый серьёзный урон."} $("description").textContent=s.desc;if(!pass){s.choices=[["Принять судьбу и идти дальше","break",()=>{}]]}}if(id==="boxingResult"){if(state.outfit==="boxing"){state.strength+=22;state.mood+=8;s.desc="Форма на месте! Тренировка прошла отлично. Марк получает +22 к силе и внезапно выпрямляет спину."}else{state.strength-=8;state.mood-=16;s.desc="Марк пришёл в неподходящей одежде. Тренер отправил его переодеваться, но время вышло. Тренировка пропущена — обидно и немного нелепо."}$("description").textContent=s.desc}if(id==="concertGate"){if(state.outfit!=="concert"){state.luck-=15;state.mood-=20;s.desc="Марк пришёл не в концертном образе. Охрана смотрит на него, потом на список, потом снова на него. Сегодня стиль оказался важнее уверенности."}else if(state.strength>=20){state.mood+=12;s.desc="Концертный образ на месте, уверенности хватает. Охрана задаёт пару вопросов, Марк не теряется — проход открыт!"}else{state.mood-=8;s.desc="Образ подходящий, но Марк так волнуется, что забывает название группы. Охрана просит отойти и разобраться. Почти получилось."}$("description").textContent=s.desc}clampStats();s.choices.forEach(([label,next,fn],i)=>{const b=document.createElement("button");b.className="choice"+(i===0?" primary":"");b.textContent=label;b.addEventListener("click",()=>{fn();if(next==="final"){finish();return}if(next==="chance"){showScene("chance");return}if(next==="concertGate"&&state.outfit!=="concert"){/* намеренная проверка на следующем экране */}showScene(next)});$("choices").appendChild(b)})}
+function finish(){const success=state.outfit==="concert"&&state.strength>=20&&state.mood>=25;const okay=state.outfit==="concert"&&state.mood>=10;const title=success?"ЛЕГЕНДА РАЙОНА":okay?"ПОЧТИ КРАСИВО":"ДЕНЬ ПОШЁЛ НЕ ПО ПЛАНУ";$("story").style.display="none";$("ending").classList.add("show");$("endingStamp").textContent=success?"🏆":okay?"🎟️":"🫠";$("endingTitle").textContent=title;$("endingText").textContent=success?"Марк попал на концерт, не потерял лицо и даже вспомнил, зачем пришёл. Идеальный финал для человека, который утром хотел поспать ещё пять минут.":okay?"На концерт попасть удалось, но день оставил пару вопросов. Зато есть что рассказать друзьям.":"Концерт прошёл мимо. Зато теперь у Марка есть опыт, история и очень странная квитанция из кармана."}
+function reset(){Object.assign(state,{scene:"wake",luck:50,strength:10,mood:60,outfit:"school",schoolChecked:false,boxing:false,concert:false,breakUsed:false,ending:false});setOutfit("school");$("story").style.display="block";$("ending").classList.remove("show");clampStats();showScene("wake")}
+$("restartBtn").addEventListener("click",reset);$("againBtn").addEventListener("click",reset);
+$("pauseBtn").addEventListener("click",()=>{$("pauseModal").classList.add("show");state.mood=Math.max(0,state.mood-1);clampStats();$("pauseText").textContent="Марк объявил внеплановую паузу, вышел подышать воздухом и нашёл в кармане только мятую квитанцию. Перекур по названию, прогулка по содержанию. Потеряно 1 настроение."});
+$("pauseContinue").addEventListener("click",()=>$("pauseModal").classList.remove("show"));
+setOutfit("school");clampStats();showScene("wake");
+</script></body></html>
