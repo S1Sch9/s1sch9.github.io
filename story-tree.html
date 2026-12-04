@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#f7f5f6">
 <title>Story Tree — редактор сюжета</title>
-<style>
+function freeSpot(x,y,skip){x=clamp(x,20,W-NW-20);y=clamp(y,20,H-NH-20);if(!overlaps(x,y,skip))return{x,y};for(let ring=1;ring<45;ring++){const offsets=[];for(let i=-ring;i<=ring;i++){offsets.push([i,-ring],[i,ring]);if(i>-ring&&i<ring)offsets.push([-ring,i],[ring,i])}for(const [dx,dy] of offsets){let xx=x+dx*(NW+GAP),yy=y+dy*(NH+GAP);if(xx>=20&&yy>=20&&xx<=W-NW-20&&yy<=H-NH-20&&!overlaps(xx,yy,skip))return{x:xx,y:yy}}}return{x,y}}
 :root{--accent:#a1001f;--accent-dark:#720018;--ink:#25232a;--muted:#85818a;--line:#e9e3e6;--bg:#f8f6f7;--card:#fff;--shadow:0 12px 32px #4b17200d,0 2px 8px #4b17200a}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
