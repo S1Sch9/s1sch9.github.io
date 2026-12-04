@@ -57,7 +57,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 @media(max-width:370px){.app{padding:12px 10px 20px}.stage{height:190px}.sprite{height:185px;width:158px}.story{padding:14px}.story h2{font-size:20px}}
 </style></head>
 <body>
-<button class="pause" id="pauseBtn">☕ ПАУЗА</button>
+<button class="pause" id="pauseBtn">☕ ПЕРЕКУР</button>
 <main class="app">
 <header><div class="brand">ПИКСЕЛЬНАЯ ИСТОРИЯ</div><div class="day" id="dayLabel">ПОНЕДЕЛЬНИК · 07:00</div></header>
 <section class="hero">
@@ -115,7 +115,7 @@ const outfitNames={school:"Школьный",concert:"Концертный",boxi
 const scenes={
  wake:{time:"07:00 · ДОМА",title:"Будильник. Понедельник. Предательство.",desc:"Телефон орёт так, будто у него личная неприязнь. Марк открывает один глаз. До выхода осталось не так много времени.",choices:[["Встать сразу. Сегодня я собранный человек.", "wash",()=>{state.mood+=8}],["Ещё пять минут…", "late",()=>{state.luck-=8;state.mood-=12}]]},
  late:{time:"07:48 · ДОМА",title:"Пять минут превратились в сорок восемь.",desc:"Мама уже произнесла полное имя Марка. Это хуже любого будильника. Волосы живут отдельной жизнью.",choices:[["Собраться за рекордные 90 секунд", "wash",()=>{state.mood-=5}],["Попытаться объяснить, что это эксперимент", "wash",()=>{state.luck-=5}]]},
- wash:{time:"08:05 · ВАННАЯ",title:"Операция «Человеческий вид».",desc:"Времени впритык. Школьный комплект должен быть на тебе до выхода. Можно рискнуть и пойти как есть.",choices:[["Умыться и надеть школьную форму", "schoolGate",()=>{if(state.outfit!=="school"){state.mood-=8}}],["Забыть про форму и выбежать", "schoolGate",()=>{state.mood-=18;state.luck-=10}]]},
+ wash:{time:"08:05 · ВАННАЯ",title:"Операция «Человеческий вид».",desc:"Времени впритык. Школьный комплект должен быть на тебе до выхода. Можно рискнуть и пойти как есть.",choices:[["Умыться и надеть школьную форму", "schoolGate",()=>{setOutfit("school");if(state.outfit!=="school"){state.mood-=8}}],["Забыть про форму и выбежать", "schoolGate",()=>{state.mood-=18;state.luck-=10}]]},
  schoolGate:{time:"08:35 · ШКОЛА",title:"Проверка внешнего вида",desc:"У входа дежурный учитель. На сегодня школьный дресс-код — не рекомендация, а закон вселенной.",choices:[["Я в школьном образе. Прохожу уверенно.", "homework",()=>{if(state.outfit!=="school"){state.mood-=25;state.luck-=15;state.schoolChecked=true}else{state.mood+=5;state.schoolChecked=true}}],["Сделать вид, что я тут по делу", "homework",()=>{if(state.outfit!=="school"){state.mood-=28;state.luck-=15}state.schoolChecked=true}]]},
  homework:{time:"09:20 · ШКОЛА",title:"Домашка. Та самая.",desc:"Сначала английский: можно попробовать списать домашнее задание или забить. А потом ещё геометрия — там вообще отдельная лотерея.",choices:[["Попытаться списать английский", "englishChance",()=>{state.test="english";state.mood-=3}],["Забить на английский и надеяться на лучшее", "roll",()=>{state.test="geometry";state.mood-=2}]]},
  englishChance:{time:"09:22 · АНГЛИЙСКИЙ",title:"Английский: операция «списать»",desc:"Сосед сегодня подозрительно далеко. Учитель уже идёт по рядам. Проверяем удачу.",choices:[["Проверить, прокатило ли", "chance",()=>{}]]},
