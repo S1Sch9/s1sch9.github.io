@@ -1,144 +1,169 @@
 <!doctype html>
 <html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#3d000d"><title>Один обычный день — пиксельное приключение</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#100d18"><title>Обычный день Марка — пиксельное приключение</title>
 <style>
-:root{--red:#a1001f;--deep:#3d000d;--gold:#f0c869;--ink:#24171b;--muted:#806f75;--paper:#fffdfb;--line:#eadde0}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#f7f1f0}
-body{min-height:100svh;background:radial-gradient(ellipse at 10% 0%,#fff 0,transparent 42%),linear-gradient(145deg,#f8f2f1,#efe5e5)}
-button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.app{width:min(100%,520px);min-height:100svh;margin:auto;padding:16px 15px 28px;display:flex;flex-direction:column;gap:12px}
-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.brand{font-size:11px;font-weight:950;letter-spacing:2px;color:var(--red);text-transform:uppercase}
-.day{font-size:11px;color:var(--muted);font-weight:800}
-.hero{position:relative;overflow:hidden;border-radius:26px;background:linear-gradient(145deg,#5a0016,#a1001f 58%,#3d000d);padding:16px 16px 10px;color:white;box-shadow:0 15px 32px #4c001c26;border:1px solid #f0c86988}
-.hero:after{content:"";position:absolute;inset:8px;border:1px solid #f0c86944;border-radius:19px;pointer-events:none}
-.hero-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between}
-.hero h1{font-size:clamp(23px,6vw,31px);line-height:1.02;letter-spacing:-1px;margin:0;font-weight:1000}
-.tag{font-size:9px;letter-spacing:1.5px;color:#ffe7a8;font-weight:900}
-.stage{display:flex;align-items:center;justify-content:center;height:220px;position:relative;z-index:1}
-.sprite{width:180px;height:210px;image-rendering:pixelated;filter:drop-shadow(0 8px 0 #24000a66);transition:transform .25s}
-.sprite.bounce{animation:bounce .5s ease}
-@keyframes bounce{50%{transform:translateY(-9px) rotate(2deg)}}
-.bubble{position:absolute;right:5px;bottom:15px;max-width:145px;background:#fff9e9;color:#4b1420;border:2px solid #f0c869;border-radius:13px 13px 3px 13px;padding:8px 10px;font-size:11px;line-height:1.3;font-weight:900;box-shadow:0 4px 0 #39000d55}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat{background:#fff;border:1px solid var(--line);border-radius:15px;padding:9px 10px;box-shadow:0 4px 12px #3d000d08}
-.stat small{display:block;color:var(--muted);font-size:9px;font-weight:900;letter-spacing:1px}
-.stat b{display:block;color:var(--red);font-size:18px;margin-top:1px}
-.story{background:var(--paper);border:1px solid var(--line);border-radius:23px;padding:17px;box-shadow:0 8px 22px #3d000d0b}
-.time{color:var(--red);font-size:10px;letter-spacing:1.6px;font-weight:1000;margin-bottom:7px}
-.story h2{font-size:22px;line-height:1.1;letter-spacing:-.6px;margin:0 0 8px;color:var(--deep)}
-.story p{font-size:14px;line-height:1.55;color:#68575d;margin:0}
-.choices{display:grid;gap:8px;margin-top:14px}
-.choice{border:1px solid #e6d7da;border-radius:15px;background:#fff;padding:13px 14px;text-align:left;color:var(--deep);font-weight:850;font-size:13px;box-shadow:0 3px 0 #e8dadd;transition:transform .12s,background .12s}
-.choice:active{transform:translateY(2px);box-shadow:none;background:#fff8f4}
-.choice.primary{background:linear-gradient(135deg,#b3002a,#4b0011);color:white;border-color:#70001a;box-shadow:0 4px 0 #39000d}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-.smallbtn{flex:1;min-width:0;border:1px solid #e7d8db;background:#fff;border-radius:13px;padding:10px 9px;color:#6b0019;font-size:11px;font-weight:900}
-.smallbtn.gold{background:#fff4d8;border-color:#ead29a;color:#694300}
-.wardrobe{display:none;background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 7px 18px #3d000d0a}
-.wardrobe.open{display:block}
-.wardrobe h3{margin:0 0 9px;font-size:14px;color:var(--deep)}
-.outfits{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-.outfit{border:1px solid var(--line);border-radius:13px;background:#fff;padding:9px 5px;text-align:center;color:#514148;font-size:10px;font-weight:900}
-.outfit span{display:block;font-size:23px;margin-bottom:4px}
-.outfit.active{border:2px solid var(--red);background:#fff4f5;color:var(--red)}
-.note{font-size:10px;color:#8d7b81;margin-top:9px;line-height:1.35}
-.pause{position:fixed;right:max(12px,calc((100vw - 520px)/2 + 12px));top:12px;z-index:10;border:1px solid #f0c869;background:#fff7e6;color:#5a0016;border-radius:999px;padding:9px 12px;font-size:11px;font-weight:1000;box-shadow:0 4px 12px #3d000d22}
-.modal{position:fixed;inset:0;z-index:20;background:#21000bd9;display:none;align-items:center;justify-content:center;padding:22px}
-.modal.show{display:flex}
-.modal-card{width:min(100%,360px);background:#fffdfb;border-radius:22px;padding:20px;border:2px solid #f0c869;box-shadow:0 20px 55px #0005;text-align:center}
-.modal-card h2{margin:0 0 8px;color:var(--deep);font-size:21px}
-.modal-card p{color:#715e65;font-size:13px;line-height:1.5}
-.modal-card button{width:100%;border:0;border-radius:13px;padding:12px;background:var(--deep);color:#fff;font-weight:900;margin-top:7px}
-.ending{display:none;text-align:center}
-.ending.show{display:block}
-.ending .stamp{font-size:48px}
-@media(max-width:370px){.app{padding:12px 10px 20px}.stage{height:190px}.sprite{height:185px;width:158px}.story{padding:14px}.story h2{font-size:20px}}
+:root{color-scheme:dark;--bg:#100d18;--panel:#211b2b;--edge:#59475f;--gold:#ffd36b;--red:#c52d4c;--mint:#9ae6c5}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:#fff;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+body{min-height:100svh;display:flex;justify-content:center;overflow-x:hidden;background:radial-gradient(ellipse at 50% -20%,#44304a 0,#171321 55%,#0d0b13 100%)}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+#app{width:min(100%,900px);padding:10px 12px 18px;display:flex;flex-direction:column;gap:9px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:10px;letter-spacing:1px;color:#c7b9ce}
+.logo{color:var(--gold);font-weight:1000}
+#hud{display:flex;gap:6px;flex-wrap:wrap}
+.pill{background:#211b2b;border:2px solid #55445d;padding:5px 8px;font-size:10px;color:#f8e9c2;box-shadow:2px 2px 0 #09070e}
+#screen{position:relative;width:100%;aspect-ratio:16/9;border:4px solid #79627d;background:#181525;box-shadow:0 0 0 4px #09070e,0 12px 36px #0009;overflow:hidden}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+#roomTitle{position:absolute;left:9px;top:8px;padding:5px 7px;background:#100d18dc;border:2px solid #75617d;color:#ffe5a0;font-size:10px;pointer-events:none}
+#toast{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);background:#100d18eF;border:2px solid #ffd36b;padding:6px 9px;color:white;font-size:10px;text-align:center;max-width:90%;display:none}
+#interactHint{position:absolute;right:9px;top:8px;background:#100d18d9;border:2px solid #9ae6c5;color:#b9ffdf;padding:5px 7px;font-size:10px;display:none}
+#controls{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pad{display:flex;gap:6px}
+.ctrl{min-width:48px;height:44px;background:#30253b;border:3px solid #725c79;box-shadow:0 4px 0 #09070e;color:#ffe8b1;font-size:18px;font-weight:1000}
+.ctrl:active,.ctrl.down{transform:translateY(3px);box-shadow:0 1px 0 #09070e;background:#5a3d5d}
+.ctrl.action{min-width:64px;color:#b8ffe0;border-color:#548a76}
+#help{font-size:9px;color:#a99aac;line-height:1.45}
+#modal{position:fixed;inset:0;background:#08060de8;z-index:10;display:none;align-items:center;justify-content:center;padding:16px}
+#modal.show{display:flex}
+.dialog{width:min(100%,560px);background:#211b2b;border:4px solid #9a7a9e;box-shadow:0 0 0 5px #09070e,0 20px 70px #000b;padding:17px;position:relative}
+.dialog:before{content:"";position:absolute;inset:5px;border:1px solid #65536a;pointer-events:none}
+.dialog>*{position:relative}
+.eyebrow{font-size:9px;letter-spacing:2px;color:var(--gold);margin-bottom:8px}
+.dialog h1{font-size:clamp(18px,4vw,25px);line-height:1.15;margin:0 0 9px;color:#fff0c7}
+.dialog p{font-size:12px;line-height:1.65;color:#d4c7d7;margin:0 0 13px}
+.choices{display:grid;gap:7px}
+.choice{background:#34283d;border:2px solid #80678a;padding:11px;text-align:left;font-size:11px;color:#fff;font-weight:800;box-shadow:3px 3px 0 #09070e}
+.choice:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #09070e}
+.choice:hover{border-color:var(--gold);background:#48334a}
+.dialog .close{margin-top:10px;background:transparent;border:0;color:#a99aac;font-size:10px;padding:5px}
+#start{position:fixed;inset:0;z-index:20;background:#100d18;display:flex;align-items:center;justify-content:center;padding:18px}
+.startbox{width:min(100%,520px);border:4px solid #8a708d;background:#211b2b;padding:22px;box-shadow:0 0 0 5px #09070e;text-align:center}
+.startbox h1{font-size:clamp(26px,7vw,42px);line-height:1;color:#ffe2a0;margin:8px 0}
+.startbox p{font-size:11px;line-height:1.7;color:#d0c0d3}
+.startbox button{margin-top:10px;padding:12px 20px;background:#a82a48;border:3px solid #ffb6bd;box-shadow:4px 4px 0 #09070e;font-weight:1000}
+#inventory{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:10px;color:#c8b7cc}
+#inventory button{background:#211b2b;border:2px solid #59475f;padding:6px 9px;color:#ffe5a0;font-size:10px}
+@media(min-width:700px){#app{padding-top:16px}#controls{max-width:520px;margin:auto;width:100%}.ctrl{min-width:58px;height:48px}}
+@media(max-width:420px){#app{padding:7px 8px 14px;gap:7px}.ctrl{min-width:43px;height:42px}.pill{font-size:9px}.top{font-size:9px}}
 </style></head>
 <body>
-<button class="pause" id="pauseBtn">☕ ПЕРЕКУР</button>
-<main class="app">
-<header><div class="brand">ПИКСЕЛЬНАЯ ИСТОРИЯ</div><div class="day" id="dayLabel">ПОНЕДЕЛЬНИК · 07:00</div></header>
-<section class="hero">
- <div class="hero-top"><h1>ОДИН<br>ОБЫЧНЫЙ ДЕНЬ</h1><span class="tag">LEVEL 01</span></div>
- <div class="stage">
-  <svg class="sprite" id="sprite" viewBox="0 0 180 220" role="img" aria-label="Пиксельный персонаж: светлые волосы, очки">
-   <g stroke="#17131a" stroke-width="5" stroke-linejoin="round">
-    <path fill="#f3c76a" d="M43 18H54V10H137V18H151V40H158V78H148V65H139L130 47 119 66 108 45 97 67 85 45 73 66 61 47 52 68H39V78H30V40H37V24Z"/>
-    <path fill="#efb887" d="M40 65H140V113Q140 132 122 135H58Q40 132 40 113Z"/>
-    <path fill="#efb887" d="M31 77H41V108H29V96H25V83Z M140 77H150V83H155V96H151V108H140Z"/>
-    <path fill="#f5d6ba" d="M44 76H86V98H44Z M94 76H136V98H94Z" stroke="#a7aab2" stroke-width="4"/>
-    <path fill="#24202a" d="M61 82H69V94H61Z M110 82H118V94H110Z" stroke="none"/>
-    <path fill="none" d="M68 116H112" stroke-width="4"/>
-    <path fill="#efb887" d="M75 135H105V153H75Z"/>
-    <path fill="#fff" d="M57 151H123L133 184H47Z"/>
-    <path fill="#d7e1f6" d="M59 154L76 163 89 154 101 163 121 154 128 181H52Z" stroke="#27334f" stroke-width="3"/>
-    <path fill="#1b2850" d="M62 183H88V204H60Z M92 183H119V204H92Z"/>
-    <path fill="#171724" d="M60 202H88L83 213H34V207H49Z M92 202H121L136 207V213H91Z"/>
-    <path fill="#efb887" d="M47 162H57V181H48V190H36V182H31V169H39V163Z M123 162H133V169H139V182H133V190H121V181H123Z"/>
-   </g>
-   <g id="shirtBadge" fill="#a1001f"><path d="M86 164h8v8h-8z"/></g>
-   <g id="costumeMark" fill="#f0c869"><path d="M82 153h16v3H82z"/></g>
-  </svg>
-  <div class="bubble" id="bubble">«Ещё пять минуточек…»</div>
- </div>
-</section>
-<section class="stats">
- <div class="stat"><small>УДАЧА</small><b id="luck">50</b></div>
- <div class="stat"><small>СИЛА</small><b id="strength">10</b></div>
- <div class="stat"><small>НАСТРОЙ</small><b id="mood">60</b></div>
-</section>
-<section class="wardrobe" id="wardrobe">
- <h3>🧥 Гардероб — выбери образ</h3>
- <div class="outfits">
-  <button class="outfit active" data-outfit="school"><span>🎒</span>Школьный</button>
-  <button class="outfit" data-outfit="concert"><span>🎤</span>Концертный</button>
-  <button class="outfit" data-outfit="boxing"><span>🥊</span>Боксёрский</button>
- </div>
- <div class="note">Важно: переодеваться нужно до контрольного момента. Не тот образ — и день пойдёт по очень странному сценарию.</div>
-</section>
-<section class="story" id="story">
- <div class="time" id="time">07:00 · ДОМА</div>
- <h2 id="title">Будильник. Понедельник. Предательство.</h2>
- <p id="description">Телефон орёт так, будто у него личная неприязнь. Марк открывает один глаз. До выхода осталось не так много времени.</p>
- <div class="choices" id="choices"></div>
- <div class="row" style="margin-top:11px"><button class="smallbtn" id="wardrobeBtn">👕 Гардероб</button><button class="smallbtn gold" id="restartBtn">↻ Начать заново</button></div>
-</section>
-<section class="ending" id="ending"><div class="stamp" id="endingStamp">🏆</div><h2 id="endingTitle">Конец дня</h2><p id="endingText"></p><button class="choice primary" id="againBtn">Сыграть ещё раз</button></section>
+<main id="app">
+ <div class="top"><span class="logo">■ ОДИН ОБЫЧНЫЙ ДЕНЬ</span><span id="clock">ПОНЕДЕЛЬНИК · 07:00</span></div>
+ <div id="hud"><span class="pill" id="luck">УДАЧА ▰▰▰□□</span><span class="pill" id="mood">НАСТРОЙ ▰▰▰□□</span><span class="pill" id="strength">СИЛА ▰□□□□</span><span class="pill" id="fit">ОБРАЗ: ШКОЛА</span></div>
+ <div id="screen"><canvas id="game" width="320" height="180"></canvas><div id="roomTitle">КОМНАТА МАРКА</div><div id="interactHint">E — ВЗАИМОДЕЙСТВИЕ</div><div id="toast"></div></div>
+ <div id="controls"><div class="pad"><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button></div><div class="pad"><button class="ctrl action" data-key="jump">▲</button><button class="ctrl action" id="useBtn">E</button><button class="ctrl action" id="pauseBtn">☁</button></div></div>
+ <div id="inventory"><span id="objective">ЗАДАЧА: проснуться и не опоздать</span><button id="wardrobeBtn">ГАРДЕРОБ</button></div>
+ <div id="help">ХОДЬБА: ◀ ▶ или A/D · ПРЫЖОК: ▲ / W · ДЕЙСТВИЕ: E / ПРОБЕЛ · Подойди к предмету и нажми E.</div>
 </main>
-<div class="modal" id="pauseModal"><div class="modal-card"><h2>ВЕЛИКАЯ ПАУЗА</h2><p id="pauseText">Марк вышел подышать воздухом. В кармане нашлась только мятая квитанция и одинокая жвачка. Перекур объявлен, курить никто не собирается.</p><button id="pauseContinue">Вернуться к хаосу</button></div></div>
+<div id="modal"><div class="dialog"><div class="eyebrow" id="dlgTag">СОБЫТИЕ</div><h1 id="dlgTitle"></h1><p id="dlgText"></p><div class="choices" id="dlgChoices"></div><button class="close" id="dlgClose">[ ЗАКРЫТЬ ]</button></div></div>
+<div id="start"><div class="startbox"><div style="font-size:12px;color:#9ae6c5">A VERY NORMAL SCHOOL ADVENTURE</div><h1>ОДИН<br>ОБЫЧНЫЙ<br>ДЕНЬ</h1><p>Марк хотел просто дожить до вечера.<br>Но у понедельника были другие планы.<br><br>Пиксельный квест с ходьбой, нелепыми решениями и последствиями.</p><button id="startBtn">НАЧАТЬ НОВУЮ ИГРУ ▶</button><p style="font-size:9px;color:#9b899f">СОВЕТ: исследуй комнату. Не все предметы бесполезны. Некоторые просто очень стараются.</p></div></div>
 <script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
 const $=id=>document.getElementById(id);
-const state={scene:"wake",luck:50,strength:10,mood:60,outfit:"school",schoolChecked:false,boxing:false,concert:false,breakUsed:false,ending:false};
-const outfitNames={school:"Школьный",concert:"Концертный",boxing:"Боксёрский"};
-const scenes={
- wake:{time:"07:00 · ДОМА",title:"Будильник. Понедельник. Предательство.",desc:"Телефон орёт так, будто у него личная неприязнь. Марк открывает один глаз. До выхода осталось не так много времени.",choices:[["Встать сразу. Сегодня я собранный человек.", "wash",()=>{state.mood+=8}],["Ещё пять минут…", "late",()=>{state.luck-=8;state.mood-=12}]]},
- late:{time:"07:48 · ДОМА",title:"Пять минут превратились в сорок восемь.",desc:"Мама уже произнесла полное имя Марка. Это хуже любого будильника. Волосы живут отдельной жизнью.",choices:[["Собраться за рекордные 90 секунд", "wash",()=>{state.mood-=5}],["Попытаться объяснить, что это эксперимент", "wash",()=>{state.luck-=5}]]},
- wash:{time:"08:05 · ВАННАЯ",title:"Операция «Человеческий вид».",desc:"Времени впритык. Школьный комплект должен быть на тебе до выхода. Можно рискнуть и пойти как есть.",choices:[["Умыться и надеть школьную форму", "schoolGate",()=>{setOutfit("school");if(state.outfit!=="school"){state.mood-=8}}],["Забыть про форму и выбежать", "schoolGate",()=>{state.mood-=18;state.luck-=10}]]},
- schoolGate:{time:"08:35 · ШКОЛА",title:"Проверка внешнего вида",desc:"У входа дежурный учитель. На сегодня школьный дресс-код — не рекомендация, а закон вселенной.",choices:[["Я в школьном образе. Прохожу уверенно.", "homework",()=>{if(state.outfit!=="school"){state.mood-=25;state.luck-=15;state.schoolChecked=true}else{state.mood+=5;state.schoolChecked=true}}],["Сделать вид, что я тут по делу", "homework",()=>{if(state.outfit!=="school"){state.mood-=28;state.luck-=15}state.schoolChecked=true}]]},
- homework:{time:"09:20 · ШКОЛА",title:"Домашка. Та самая.",desc:"Сначала английский: можно попробовать списать домашнее задание или забить. А потом ещё геометрия — там вообще отдельная лотерея.",choices:[["Попытаться списать английский", "englishChance",()=>{state.test="english";state.mood-=3}],["Забить на английский и надеяться на лучшее", "roll",()=>{state.test="geometry";state.mood-=2}]]},
- englishChance:{time:"09:22 · АНГЛИЙСКИЙ",title:"Английский: операция «списать»",desc:"Сосед сегодня подозрительно далеко. Учитель уже идёт по рядам. Проверяем удачу.",choices:[["Проверить, прокатило ли", "chance",()=>{}]]},
- roll:{time:"09:22 · ГЕОМЕТРИЯ",title:"Проверка удачи",desc:"Учитель листает журнал. Сейчас решит случайность. Барабанная дробь из пенала…",choices:[["Посмотреть, что выпало", "chance",()=>{}]]},
- chance:{time:"09:23 · ГЕОМЕТРИЯ",title:"Судьба бросила кубик",desc:"",choices:[["Пережить этот урок", "break",()=>{}]]},
- break:{time:"10:10 · ПЕРЕМЕНА",title:"Перемена — стратегическое окно",desc:"Есть немного времени. Можно зайти в туалет, передохнуть, проверить сообщения. Следующий большой выбор — бокс после школы.",choices:[["Зайти в туалет и собраться с мыслями", "toilet",()=>{state.mood+=4}],["Остаться в коридоре", "afterSchool",()=>{state.mood-=5}]]},
- toilet:{time:"10:15 · ТУАЛЕТ",title:"Туалетная дипломатия",desc:"Тут неожиданно тихо. Марк смотрит в зеркало и понимает: день ещё можно спасти.",choices:[["Вернуться на уроки", "afterSchool",()=>{state.mood+=3}],["Задержаться и потерять время", "afterSchool",()=>{state.luck-=4}]]},
- afterSchool:{time:"15:20 · ПОСЛЕ УРОКОВ",title:"Бокс или домой?",desc:"После школы есть тренировка. Если пойти, сила вырастет. Но сначала нужно не забыть переодеться в боксёрский комплект.",choices:[["Пойти на бокс", "boxingGate",()=>{state.boxing=true}],["Пропустить тренировку", "concertPrep",()=>{state.strength-=2;state.mood-=3}]]},
- boxingGate:{time:"16:00 · СПОРТЗАЛ",title:"Контроль экипировки",desc:"Тренер смотрит на Марка. Для тренировки нужен боксёрский образ. Форма решает всё — даже если ты просто пришёл за водой.",choices:[["Проверить, что я в боксёрском комплекте", "boxingResult",()=>{}]]},
- boxingResult:{time:"16:02 · СПОРТЗАЛ",title:"Тренировка",desc:"",choices:[["Дальше", "concertPrep",()=>{}]]},
- concertPrep:{time:"18:30 · ПЕРЕД КОНЦЕРТОМ",title:"Три Гота. Один вход. Ноль гарантий.",desc:"Сегодня концерт. До выхода осталось несколько минут. Самое время сменить школьную одежду на концертный образ.",choices:[["Открыть гардероб и подготовиться", "concertGate",()=>{}],["Пойти как есть", "concertGate",()=>{}]]},
- concertGate:{time:"19:00 · КОНЦЕРТ",title:"Охрана проверяет образ",desc:"",choices:[["Подойти ко входу", "concertResult",()=>{}]]},
- concertResult:{time:"19:02 · У ВХОДА",title:"Последняя проверка",desc:"",choices:[["Узнать финал", "final",()=>{}]]}
-};
-function clampStats(){state.luck=Math.max(0,Math.min(100,state.luck));state.strength=Math.max(0,Math.min(100,state.strength));state.mood=Math.max(0,Math.min(100,state.mood));$("luck").textContent=state.luck;$("strength").textContent=state.strength;$("mood").textContent=state.mood}
-function setOutfit(name){state.outfit=name;document.querySelectorAll(".outfit").forEach(b=>b.classList.toggle("active",b.dataset.outfit===name));$("sprite").dataset.outfit=name;const shirt=$("sprite").querySelectorAll("path");const torso=shirt[8];if(torso){torso.setAttribute("fill",name==="school"?"#fff":name==="concert"?"#211b28":"#171d2c")}const pants=shirt[9];if(pants)pants.setAttribute("fill",name==="boxing"?"#a1001f":"#1b2850");$("bubble").textContent=name==="school"?"«Я официально ученик. Почти.»":name==="concert"?"«Выгляжу как будто знаю группу.»":"«Я пришёл тренироваться. Наверное.»"}
-document.querySelectorAll(".outfit").forEach(b=>b.addEventListener("click",()=>setOutfit(b.dataset.outfit)));
-$("wardrobeBtn").addEventListener("click",()=>$("wardrobe").classList.toggle("open"));
-function showScene(id){state.scene=id;const s=scenes[id];$("time").textContent=s.time;$("title").textContent=s.title;$("description").textContent=s.desc;$("dayLabel").textContent=s.time.replace(" · ","  ");$("choices").innerHTML="";$("ending").classList.remove("show");$("story").style.display="block";$("wardrobe").classList.remove("open");if(id==="chance"){const pass=Math.random()*100<Math.max(15,Math.min(90,state.luck+10));if(pass){state.luck+=8;state.mood+=8;s.desc=state.test==="english"?"Прокатило! Английский списан, учитель ничего не заметил. Марк на секунду почувствовал себя гением международного масштаба.":"Прокатило! Учитель не собрал тетради по геометрии. Марк смотрит в окно с выражением человека, который только что выиграл суд у судьбы."}else{state.luck-=12;state.mood-=18;s.desc=state.test==="english"?"Не прокатило. Учитель заметил списывание. Марк получил замечание и понял, что сосед сегодня был плохим планом.":"Не прокатило. В журнале появляется двойка по геометрии. Где-то далеко драматично играет скрипка. День получает первый серьёзный урон."} $("description").textContent=s.desc;if(!pass){s.choices=[["Принять судьбу и идти дальше","break",()=>{}]]}}if(id==="boxingResult"){if(state.outfit==="boxing"){state.strength+=22;state.mood+=8;s.desc="Форма на месте! Тренировка прошла отлично. Марк получает +22 к силе и внезапно выпрямляет спину."}else{state.strength-=8;state.mood-=16;s.desc="Марк пришёл в неподходящей одежде. Тренер отправил его переодеваться, но время вышло. Тренировка пропущена — обидно и немного нелепо."}$("description").textContent=s.desc}if(id==="concertGate"){if(state.outfit!=="concert"){state.luck-=15;state.mood-=20;s.desc="Марк пришёл не в концертном образе. Охрана смотрит на него, потом на список, потом снова на него. Сегодня стиль оказался важнее уверенности."}else if(state.strength>=20){state.mood+=12;s.desc="Концертный образ на месте, уверенности хватает. Охрана задаёт пару вопросов, Марк не теряется — проход открыт!"}else{state.mood-=8;s.desc="Образ подходящий, но Марк так волнуется, что забывает название группы. Охрана просит отойти и разобраться. Почти получилось."}$("description").textContent=s.desc}clampStats();s.choices.forEach(([label,next,fn],i)=>{const b=document.createElement("button");b.className="choice"+(i===0?" primary":"");b.textContent=label;b.addEventListener("click",()=>{if(id==="concertPrep"&&i===0&&state.outfit!=="concert"){$("wardrobe").classList.add("open");$("bubble").textContent="«Выбираем концертный прикид. Без этого не пустят.»";return}fn();if(next==="final"){finish();return}if(next==="chance"){showScene("chance");return}showScene(next)});$("choices").appendChild(b)})}
-function finish(){const success=state.outfit==="concert"&&state.strength>=20&&state.mood>=25;const okay=state.outfit==="concert"&&state.mood>=10;const title=success?"ЛЕГЕНДА РАЙОНА":okay?"ПОЧТИ КРАСИВО":"ДЕНЬ ПОШЁЛ НЕ ПО ПЛАНУ";$("story").style.display="none";$("ending").classList.add("show");$("endingStamp").textContent=success?"🏆":okay?"🎟️":"🫠";$("endingTitle").textContent=title;$("endingText").textContent=success?"Марк попал на концерт, не потерял лицо и даже вспомнил, зачем пришёл. Идеальный финал для человека, который утром хотел поспать ещё пять минут.":okay?"На концерт попасть удалось, но день оставил пару вопросов. Зато есть что рассказать друзьям.":"Концерт прошёл мимо. Зато теперь у Марка есть опыт, история и очень странная квитанция из кармана."}
-function reset(){Object.assign(state,{scene:"wake",luck:50,strength:10,mood:60,outfit:"school",schoolChecked:false,boxing:false,concert:false,breakUsed:false,ending:false});setOutfit("school");$("story").style.display="block";$("ending").classList.remove("show");clampStats();showScene("wake")}
-$("restartBtn").addEventListener("click",reset);$("againBtn").addEventListener("click",reset);
-$("pauseBtn").addEventListener("click",()=>{$("pauseModal").classList.add("show");state.mood=Math.max(0,state.mood-1);clampStats();$("pauseText").textContent="Марк объявил внеплановую паузу, вышел подышать воздухом и нашёл в кармане только мятую квитанцию. Перекур по названию, прогулка по содержанию. Потеряно 1 настроение."});
-$("pauseContinue").addEventListener("click",()=>$("pauseModal").classList.remove("show"));
-setOutfit("school");clampStats();showScene("wake");
+const S={room:0,x:45,y:132,vy:0,ground:true,dir:1,frame:0,step:0,luck:55,mood:65,strength:12,outfit:'school',items:{homework:false,pass:false,gloves:false,ticket:false},flags:{alarm:false,english:false,geometry:false,boxing:false,concert:false},paused:false,puff:0,ending:false};
+const rooms=[
+ {name:'КОМНАТА МАРКА · 07:00',clock:'ПОНЕДЕЛЬНИК · 07:00',objective:'Проснись. Найди школьную одежду.',bg:'#27243b',floor:'#504052',wall:'#39334c',items:[{x:48,y:132,w:15,h:24,id:'bed',label:'КРОВАТЬ'},{x:120,y:132,w:13,h:25,id:'alarm',label:'БУДИЛЬНИК'},{x:250,y:132,w:24,h:30,id:'wardrobe',label:'ШКАФ'}]},
+ {name:'ШКОЛЬНЫЙ КОРИДОР · 08:35',clock:'ПОНЕДЕЛЬНИК · 08:35',objective:'Найди кабинет английского.',bg:'#b8a58d',floor:'#71617a',wall:'#c8bba8',items:[{x:75,y:130,w:20,h:27,id:'teacher',label:'ДЕЖУРНЫЙ УЧИТЕЛЬ'},{x:235,y:132,w:25,h:29,id:'door',label:'КАБИНЕТ'}]},
+ {name:'КАБИНЕТ · 09:20',clock:'ПОНЕДЕЛЬНИК · 09:20',objective:'Разберись с английским и геометрией.',bg:'#8c9a9a',floor:'#55536a',wall:'#aeb9b1',items:[{x:80,y:133,w:30,h:16,id:'desk',label:'ПАРТА СОСЕДА'},{x:230,y:130,w:19,h:30,id:'teacher2',label:'УЧИТЕЛЬ'}]},
+ {name:'ПЕРЕМЕНА · 10:10',clock:'ПОНЕДЕЛЬНИК · 10:10',objective:'Переведи дух и найди выход.',bg:'#b5a28d',floor:'#65566c',wall:'#c9b8a2',items:[{x:75,y:131,w:20,h:26,id:'vending',label:'АВТОМАТ'},{x:250,y:131,w:18,h:28,id:'exit',label:'ВЫХОД'}]},
+ {name:'СПОРТЗАЛ · 16:00',clock:'ПОНЕДЕЛЬНИК · 16:00',objective:'Найди перчатки и пройди тренировку.',bg:'#5b506b',floor:'#39334e',wall:'#75677e',items:[{x:100,y:132,w:22,h:26,id:'gloves',label:'ПЕРЧАТКИ'},{x:248,y:130,w:24,h:29,id:'coach',label:'ТРЕНЕР'}]},
+ {name:'КОНЦЕРТНАЯ ПЛОЩАДКА · 19:00',clock:'ПОНЕДЕЛЬНИК · 19:00',objective:'Проверь образ и попробуй попасть внутрь.',bg:'#201d35',floor:'#33283e',wall:'#2b2340',items:[{x:88,y:132,w:25,h:30,id:'poster',label:'АФИША'},{x:250,y:131,w:25,h:30,id:'guard',label:'ОХРАНА'}]}
+];
+let keys={left:false,right:false,jump:false};let toastTimer;
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function text(t,x,y,c='#fff'){ctx.fillStyle=c;ctx.font='7px monospace';ctx.fillText(t,x,y)}
+function drawRoom(){
+ const r=rooms[S.room];rect(0,0,320,180,r.bg);rect(0,0,320,126,r.wall);
+ // pixel wallpaper / windows
+ for(let x=5;x<320;x+=24){rect(x,16,1,1,'#ffffff18');rect(x+7,34,2,2,'#ffffff12')}
+ if(S.room===0){rect(20,35,62,54,'#151522');rect(24,39,54,46,'#637b91');rect(50,39,2,46,'#28334b');rect(24,61,54,2,'#28334b');rect(188,37,48,55,'#5a3f51');rect(194,43,36,43,'#dfc27f');text('MONDAY',199,58,'#50334b');rect(102,110,58,18,'#7c5260');rect(107,102,47,10,'#b89b9c');}
+ if(S.room===1){for(let x=15;x<310;x+=55){rect(x,24,39,43,'#586b82');rect(x+4,28,31,35,'#b3c5c6')}rect(0,100,320,4,'#a08d7c');for(let x=0;x<320;x+=32)rect(x,100,2,26,'#9b887b');}
+ if(S.room===2){rect(22,28,90,35,'#34445c');text('ENGLISH',47,47,'#f5e5ad');for(let x=35;x<300;x+=58){rect(x,105,38,7,'#6c4d43');rect(x+4,112,3,18,'#4a3c4a');rect(x+31,112,3,18,'#4a3c4a')}}
+ if(S.room===3){rect(15,26,72,65,'#39314c');text('BREAK TIME',25,43,'#f5dfad');rect(210,24,70,72,'#40334b');text('EXIT',235,42,'#9ae6c5')}
+ if(S.room===4){for(let x=18;x<310;x+=30){rect(x,20,3,66,'#c7a6a4');rect(x+5,20,3,66,'#c7a6a4')}rect(20,20,280,4,'#e7d2a3');rect(130,20,55,80,'#3b2e4b');text('BOX CLUB',138,43,'#f0c66c');}
+ if(S.room===5){for(let i=0;i<24;i++){let x=(i*47)%320,y=16+(i*29)%65;rect(x,y,2,2,i%2?'#ffdb75':'#d99ce8')}rect(35,24,80,54,'#a32e55');rect(40,29,70,44,'#1c1730');text('TONIGHT',52,45,'#ffe5a0');text('NO REFUNDS',47,56,'#ffb4bc');rect(140,24,150,4,'#e0b65f');}
+ // floor / tiles
+ rect(0,126,320,54,r.floor);for(let x=0;x<320;x+=16){rect(x,126,1,54,'#ffffff13');rect(x,126,16,1,'#ffffff22')}
+ // room props
+ for(const it of r.items){drawItem(it)}
+ drawCharacter();
+ if(S.puff>0){for(let i=0;i<5;i++){let age=(S.puff+i*3)%25;let px=S.x+S.dir*13+(i-2)*5;let py=S.y-26-age*.7;rect(px,py,4,3,'#e5e9f2');rect(px+1,py-2,3,2,'#c9d5e8')} }
+}
+function drawItem(it){const x=it.x,y=it.y;
+ if(it.id==='bed'){rect(x-9,y-19,34,15,'#85586a');rect(x-7,y-23,18,8,'#d7c2d2');rect(x-9,y-4,4,8,'#342b40');rect(x+19,y-4,4,8,'#342b40')}
+ else if(it.id==='alarm'){rect(x-4,y-15,20,16,'#c64c55');rect(x,y-20,12,5,'#e7c56e');text('7:00',x-1,y-5,'#fff')}
+ else if(it.id==='wardrobe'){rect(x-8,y-29,30,30,'#68465d');rect(x-4,y-25,11,26,'#987078');rect(x+9,y-25,9,26,'#987078');rect(x+5,y-14,2,3,'#f5d477')}
+ else if(it.id.includes('teacher')||it.id==='coach'||it.id==='guard'){rect(x,y-23,17,23,'#353047');rect(x+2,y-35,13,13,'#e6b38d');rect(x+2,y-38,13,5,'#d4b05d');rect(x+4,y-26,3,2,'#28202e');rect(x+11,y-26,3,2,'#28202e')}
+ else if(it.id==='door'||it.id==='exit'){rect(x-3,y-38,26,39,'#543b51');rect(x,y-35,20,35,'#9d796f');rect(x+15,y-19,2,2,'#f5d477')}
+ else if(it.id==='desk'){rect(x-10,y-12,36,8,'#7a554d');rect(x-7,y-4,3,17,'#483b48');rect(x+19,y-4,3,17,'#483b48')}
+ else if(it.id==='vending'){rect(x-5,y-31,27,32,'#47677a');rect(x-1,y-26,18,14,'#b5d4cb');rect(x+5,y-8,8,4,'#e5bd66')}
+ else if(it.id==='gloves'){rect(x,y-15,22,15,'#b94b56');rect(x+4,y-20,13,8,'#d8756b')}
+ else {rect(x-5,y-26,26,27,'#403349');rect(x-1,y-22,18,19,'#9a7785');}
+}
+function drawCharacter(){
+ const x=Math.round(S.x),y=Math.round(S.y),walk=keys.left||keys.right,leg=(walk&&S.ground&&Math.floor(S.frame/5)%2)?3:0;
+ // exact recurring silhouette: square blond head, black stepped outline, silver glasses, white shirt, navy trousers and oversized shoes
+ rect(x-8,y-31,16,14,'#17131b');rect(x-7,y-32,14,14,'#efbd8e');rect(x-8,y-34,16,5,'#17131b');rect(x-7,y-37,14,5,'#e6bd52');rect(x-5,y-39,11,3,'#17131b');rect(x-9,y-34,3,9,'#17131b');rect(x+6,y-34,3,9,'#17131b');
+ rect(x-5,y-31,4,1,'#d99c73');rect(x+2,y-31,4,1,'#d99c73');
+ // hair fringe
+ rect(x-7,y-34,3,5,'#e6bd52');rect(x-3,y-33,2,4,'#e6bd52');rect(x,y-35,2,5,'#e6bd52');rect(x+3,y-33,2,4,'#e6bd52');rect(x+6,y-34,2,5,'#e6bd52');
+ // glasses
+ rect(x-7,y-29,6,5,'#a9b5c5');rect(x+1,y-29,6,5,'#a9b5c5');rect(x-6,y-28,4,3,'#2b2c3b');rect(x+2,y-28,4,3,'#2b2c3b');rect(x-1,y-27,2,1,'#d6dbe2');rect(x-8,y-28,2,2,'#a9b5c5');rect(x+7,y-28,2,2,'#a9b5c5');
+ rect(x-3,y-22,6,3,'#efbd8e'); 
+ const shirt=S.outfit==='boxing'?'#9e3448':S.outfit==='concert'?'#292231':'#e8edf5';rect(x-7,y-20,14,13,'#17131b');rect(x-6,y-19,12,11,shirt);rect(x-2,y-18,4,3,'#fff');rect(x,y-15,1,6,'#a3afca');
+ if(S.outfit==='boxing'){rect(x-7,y-19,3,7,'#c75460');rect(x+4,y-19,3,7,'#c75460');}
+ if(S.outfit==='concert'){rect(x-6,y-18,12,2,'#c34b72');rect(x-1,y-15,2,4,'#f3d37b')}
+ rect(x-7,y-19,2,9,'#17131b');rect(x+5,y-19,2,9,'#17131b');
+ // hands
+ rect(x-9,y-12,3,4,'#e7b28b');rect(x+6,y-12,3,4,'#e7b28b');
+ // pants
+ rect(x-5,y-7,10,6,'#17131b');rect(x-5,y-6,4,7,'#202d55');rect(x+1,y-6,4,7,'#202d55');rect(x-5-leg,y-1,5,3,'#151523');rect(x+1+leg,y-1,7,3,'#151523');
+}
+const near=()=>{let arr=rooms[S.room].items;return arr.map(it=>({...it,d:Math.abs((it.x+it.w/2)-S.x)})).filter(it=>it.d<31).sort((a,b)=>a.d-b.d)[0]};
+function openDialog(tag,title,body,options){$('dlgTag').textContent=tag;$('dlgTitle').textContent=title;$('dlgText').textContent=body;const box=$('dlgChoices');box.innerHTML='';options.forEach(o=>{const b=document.createElement('button');b.className='choice';b.textContent=o.label;b.onclick=()=>{closeDialog();o.run()};box.appendChild(b)});$('modal').classList.add('show');}
+function closeDialog(){$('modal').classList.remove('show')}
+function setRoom(n,x=28){S.room=n;S.x=x;S.y=132;S.vy=0;S.ground=true;$('roomTitle').textContent=rooms[n].name;$('clock').textContent=rooms[n].clock;$('objective').textContent='ЗАДАЧА: '+rooms[n].objective;toast('Локация: '+rooms[n].name)}
+function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.display='none',1900)}
+function updateHud(){for(const [id,val,name] of [['luck',S.luck,'УДАЧА'],['mood',S.mood,'НАСТРОЙ'],['strength',S.strength,'СИЛА']]){$(id).textContent=name+' '+('▰'.repeat(Math.max(0,Math.ceil(val/20)))+'□'.repeat(5-Math.max(0,Math.ceil(val/20))))} $('fit').textContent='ОБРАЗ: '+({school:'ШКОЛА',concert:'КОНЦЕРТ',boxing:'БОКС'}[S.outfit]);}
+function wardrobe(){openDialog('ГАРДЕРОБ','Выбери экипировку','Марк открывает шкаф. Внутри три комплекта и одна старая квитанция, которая видела слишком многое.',[{label:'Школьная форма — белая рубашка и синие брюки',run:()=>setOutfit('school')},{label:'Концертный образ — тёмный и вызывающий',run:()=>setOutfit('concert')},{label:'Боксёрский комплект — спортивная форма',run:()=>setOutfit('boxing')}]);}
+function setOutfit(v){S.outfit=v;updateHud();toast('Образ изменён: '+v.toUpperCase());}
+function pauseGag(){if(S.puff>0)return;S.puff=1;let tick=0;const timer=setInterval(()=>{tick++;S.puff++;if(tick>26){clearInterval(timer);S.puff=0;toast('Марк выдохнул облачко пара. +1 к абсурду.');S.mood=Math.min(100,S.mood+2);updateHud()}},70);toast('ПАУЗА: Марк достал карманный ингалятор-парогенератор.');}
+function interact(){
+ const it=near();if(!it){toast('Тут ничего нет. Кроме проблем.');return}
+ switch(it.id){
+ case 'bed':openDialog('ОБЪЕКТ: КРОВАТЬ','Сделка с понедельником','Одеяло предлагает продлить контракт ещё на пять минут. У контракта мелкий шрифт.',[{label:'Встать. Я сильнее будильника.',run:()=>{S.mood+=4;toast('Марк встал. Исторический момент.')}} ,{label:'Ещё пять минут (это ловушка)',run:()=>{S.luck-=8;S.mood-=12;toast('Прошло 48 минут. Время — мошенник.')}}]);break;
+ case 'alarm':openDialog('07:00','Будильник орёт','На экране: «Вставай. У тебя сегодня английский и геометрия». Даже телефон знает, что день будет тяжёлым.',[{label:'Выключить и идти умываться',run:()=>{S.flags.alarm=true;toast('Будильник повержен. Пока что.')}}]);break;
+ case 'wardrobe':wardrobe();break;
+ case 'teacher':openDialog('КОНТРОЛЬ ОБРАЗА','Дежурный у входа','Он смотрит на Марка так, будто лично видел все его пропуски.',[{label:'Я в школьной форме. Честное слово.',run:()=>{if(S.outfit==='school'){S.mood+=5;toast('Проход открыт. Система доверяет рубашке.')}else{S.mood-=20;S.luck-=10;openDialog('НЕСООТВЕТСТВИЕ','Дресс-код победил','В неподходящем комплекте Марка отправляют переодеваться. Минус настроение.',[{label:'Ладно, переодеться',run:()=>wardrobe()}])}updateHud()}}]);break;
+ case 'door':setRoom(2,25);break;
+ case 'desk':openDialog('АНГЛИЙСКИЙ','Соседняя парта','У соседа есть домашка. У Марка есть план. У учителя есть периферическое зрение.',[{label:'Попробовать списать английский',run:()=>{let ok=Math.random()*100<S.luck+10;S.flags.english=true;if(ok){S.luck=Math.min(100,S.luck+7);S.mood+=7;toast('Списал. Оксфорд пока не звонит.')}else{S.luck-=12;S.mood-=16;toast('Попался. Английский стал международным конфликтом.')}updateHud()}},{label:'Сделать вид, что читаю учебник',run:()=>{S.mood-=2;toast('Учебник открыт вверх ногами. Уверенность — 100%.')}}]);break;
+ case 'teacher2':openDialog('ГЕОМЕТРИЯ','Внезапная проверка','Учитель просит тетради. Кубик судьбы уже покатился под шкаф.',[{label:'Проверить удачу',run:()=>{let ok=Math.random()*100<S.luck;if(ok){S.luck+=8;S.mood+=8;toast('Прокатило! Геометрия промахнулась.')}else{S.luck-=15;S.mood-=18;toast('Двойка. Даже циркуль отвернулся.')}updateHud()}}]);break;
+ case 'vending':openDialog('ПЕРЕМЕНА','Автомат с напитками','Автомат принимает монеты, но выдаёт только философские вопросы.',[{label:'Нажать случайную кнопку',run:()=>{S.mood=Math.min(100,S.mood+5);toast('Выпала вода. Самый неожиданный сюжетный поворот.');updateHud()}},{label:'Поговорить с автоматом',run:()=>{S.luck=Math.min(100,S.luck+3);toast('Автомат сказал: «42». Стало легче.')}}]);break;
+ case 'exit':setRoom(4,25);break;
+ case 'gloves':S.items.gloves=true;toast('Перчатки найдены. Они пахнут победой и старым спортзалом.');break;
+ case 'coach':openDialog('ТРЕНИРОВКА','Тренер ждёт','На тренировке пригодятся боксёрский комплект и перчатки. Здесь даже табурет выглядит спортивнее Марка.',[{label:'Переодеться и тренироваться',run:()=>{if(S.outfit!=='boxing'){S.mood-=12;openDialog('НЕ ТОТ КОМПЛЕКТ','Спортзал не подиум','Тренер отправляет Марка переодеться. Таймер тренировки уже ушёл в закат.',[{label:'Переодеться',run:()=>wardrobe()}]);}else if(S.items.gloves){S.strength=Math.min(100,S.strength+24);S.flags.boxing=true;S.mood+=7;toast('Тренировка пройдена! +24 силы.');}else{S.mood-=7;toast('Нет перчаток. Тренировка превратилась в экскурсию.')}updateHud()}}]);break;
+ case 'poster':openDialog('АФИША','Сегодня большой концерт','На афише три загадочных силуэта. Один похож на человека, который должен был вынести мусор ещё вчера.',[{label:'Проверить карманы на билет',run:()=>{S.items.ticket=true;toast('В кармане нашёлся билет. Откуда? Не задавай вопросов.')}}]);break;
+ case 'guard':if(S.outfit!=='concert'){openDialog('ОХРАНА','Стиль-контроль','Охранник смотрит на школьную форму. «У нас концерт, а не родительское собрание».', [{label:'Сменить образ',run:()=>wardrobe()},{label:'Попробовать пройти так',run:()=>{S.mood-=20;S.luck-=10;updateHud();finish(false)}}]);}else if(S.strength<25){openDialog('ОХРАНА','Вопрос на входе','«Назови группу». Марк забыл название группы. Сила есть, памяти нет.',[{label:'Сказать уверенно: “Та самая”',run:()=>finish(S.items.ticket)},{label:'Попросить второй шанс',run:()=>{S.mood-=5;toast('Охранник вздохнул. У него тоже понедельник.')}}]);}else{finish(true)}break;
+ }
+ updateHud();
+}
+function finish(good){S.ending=true;openDialog('ФИНАЛЬНЫЕ ТИТРЫ',good?'КОНЦЕРТ СОСТОЯЛСЯ':'ТАКОГО В ПЛАНЕ НЕ БЫЛО',good?'Марк попал на концерт. Пережил школу, геометрию, спортзал и охрану. В титрах указано: «основано на событиях, которых никто не помнит».':'Марк не попал на концерт. Зато понедельник получил достойного противника. Где-то вдалеке играет грустный синтезатор.',[{label:'Начать день заново',run:()=>location.reload()}]);}
+function action(){if(S.room===0&&S.x>230){wardrobe();return}if(S.room===1&&S.x>210){setRoom(2,25);return}if(S.room===3&&S.x>230){setRoom(4,25);return}if(S.room===4&&S.x>225){setRoom(5,25);return}if(S.room===5&&S.x>230){interact();return}interact();}
+function step(){
+ if(S.paused||$('modal').classList.contains('show'))return;
+ if(keys.left){S.x-=1.35;S.dir=-1;S.frame++}if(keys.right){S.x+=1.35;S.dir=1;S.frame++}
+ S.x=Math.max(12,Math.min(307,S.x));
+ if(keys.jump&&S.ground){S.vy=-4.5;S.ground=false}
+ if(!S.ground){S.y+=S.vy;S.vy+=.24;if(S.y>=132){S.y=132;S.vy=0;S.ground=true}}
+ const it=near();$('interactHint').style.display=it?'block':'none';if(it)$('interactHint').textContent='E — '+it.label;
+ drawRoom();requestAnimationFrame(step);
+}
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;const on=e=>{e.preventDefault();keys[k]=true;b.classList.add('down')},off=e=>{e.preventDefault();keys[k]=false;b.classList.remove('down')};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off))});
+$('useBtn').onclick=action;$('pauseBtn').onclick=pauseGag;$('wardrobeBtn').onclick=wardrobe;$('dlgClose').onclick=closeDialog;
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','ArrowUp'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=true;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=true;if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.jump=true;if(e.key.toLowerCase()==='e'||e.key===' '){if(!$('modal').classList.contains('show'))action()}});
+window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=false;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=false;if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.jump=false});
+$('startBtn').onclick=()=>{$('start').style.display='none';setRoom(0,45);step()};
+updateHud();drawRoom();
+})();
 </script></body></html>
