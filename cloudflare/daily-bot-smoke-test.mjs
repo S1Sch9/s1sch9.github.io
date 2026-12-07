@@ -149,7 +149,7 @@ assert.ok(!redoBlock.includes('env.AI.run(TEXT_MODEL'));
 assert.ok(!redoBlock.includes('Не удалось определить сюжет иллюстрации'));
 
 assert.ok(!daily.includes("reviewHolidayIllustration(env, dataUrl"));
-assert.ok(daily.includes("Use the local holiday-specific subject map"));
+assert.ok(daily.includes("imagePrompt = fallbackHolidayIllustrationSubject(chosen.title, chosen.description)"));
 assert.ok(daily.includes("for (let attempt = 0; attempt < 1; attempt++)"));
 assert.ok(daily.includes("const footerPlain = \"👉 С1Шк9.Сайт | TGK | MAX\""));
 assert.ok(daily.includes('captionHtml = captionPlain.endsWith(footerPlain)'));
