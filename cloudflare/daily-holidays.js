@@ -708,8 +708,7 @@ async function generateVerifiedHolidayIllustration(env, title, description, subj
   let reasons = [];
   for (let attempt = 0; attempt < 1; attempt++) {
     try {
-      const prompt = attempt === 0 ? basePrompt : basePrompt +
-        " STRICT CORRECTION RETRY " + attempt + ": simplify the image, use one unmistakable central subject, remove every secondary item, lettering, text-like marks, shadows and background. Pure white background only.";
+      const prompt = basePrompt;
       const form = new FormData();
       form.append("prompt", prompt);
       form.append("width", "1024");
@@ -746,7 +745,7 @@ async function generateVerifiedHolidayIllustration(env, title, description, subj
   // Keep the draft pipeline available when the vision reviewer rejects all generated
   // candidates. The deterministic local SVG is text-free and has a plain background.
   // This fallback is only used after Commons lookup and all three AI attempts fail.
-  console.warn("All AI illustration candidates failed visual review; using the local holiday-specific fallback artwork.", {
+  console.warn("AI illustration generation unavailable; using the local holiday-specific fallback artwork.", {
     holiday: String(title || "").slice(0, 100),
     reasons: reasons.join("; ").slice(0, 500)
   });
