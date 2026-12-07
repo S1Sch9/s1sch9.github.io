@@ -1020,19 +1020,19 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       if (key && !uniqueFacts.some(item => item.key === key)) uniqueFacts.push({ key, sentence });
       if (uniqueFacts.length >= 5) break;
     }
-    const lead = String(chosen.description || "").replace(/[.!?]+$/, "").trim().slice(0, 170);
+    const lead = String(chosen.description || "").replace(/[.!?]+$/, "").trim().slice(0, 140);
     if (lead.length < 25) throw new Error("Календарь не предоставил достаточно фактов для публикации без AI-квоты.");
-    const factA = uniqueFacts[0] && uniqueFacts[0].sentence;
-    const factB = uniqueFacts.find(item => item.sentence !== factA)?.sentence;
+    const factA = uniqueFacts[0] && uniqueFacts[0].sentence.slice(0, 115);
+    const factB = uniqueFacts.find(item => item.sentence !== uniqueFacts[0]?.sentence)?.sentence.slice(0, 115);
     body = [
-      "«" + chosen.title + "» посвящён теме: " + lead + ". Эта дата помогает выделить её среди повседневных событий и понять, почему она отмечена в календаре.",
-      (factA ? "Справочный материал уточняет: " + factA.replace(/[.!?]+$/, "") + ". " :
-        "Календарная заметка связывает дату с её основной темой. ") +
-        (factB ? "Ещё одна деталь: " + factB.replace(/[.!?]+$/, "") + "." :
-          "Такой контекст помогает внимательнее разобраться в содержании даты."),
-      "Тема праздника выходит за рамки календарной отметки и может встречаться в культуре, знаниях и общественной жизни. " +
-        "Полезно не просто запомнить название даты, а понять её смысл и опираться на проверенные сведения."
-    ].join("\n\n");
+      "«" + chosen.title + "» посвящён теме: " + lead + ". Эта тема объясняет, почему дата отмечена в календаре.",
+      (factA ? "В справочном материале отмечается: " + factA.replace(/[.!?]+$/, "") + ". " :
+        "Календарная заметка раскрывает основную идею даты. ") +
+        (factB ? "Дополнительная деталь: " + factB.replace(/[.!?]+$/, "") + "." :
+          "Она позволяет подробнее понять содержание праздника."),
+      "Тема даты связана с культурой, знаниями и общественной жизнью. " +
+        "Важно не только запомнить название, но и разобраться в его смысле, опираясь на подтверждённые сведения."
+    ].join("\\n\\n");
     if (!isQualityHolidayPostBody(body)) {
       throw new Error("Проверенные источники не дали достаточно материала для аккуратной статьи без AI. Черновик не создан.");
     }
@@ -1061,47 +1061,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         throw new Error("Название праздника слишком длинное для безопасной подписи к фотографии Telegram.");
       }
       if (body.length > bodyBudget) {
-        let compactBody = "";
-        let compactIssue = "";
-        // Use several progressively tighter editorial targets. The model must
-        // return a complete, quality-checked article; no text is ever clipped.
-        for (let attempt = 0; attempt < 4 && !compactBody; attempt++) {
-          const editorialTarget = Math.max(520, bodyBudget - 35 - attempt * 35);
-          try {
-            const previousResult = compactIssue
-              ? "\n\nПРЕДЫДУЩИЙ ВАРИАНТ НЕ ПОДОШЁЛ: " + compactIssue +
-                ". На этот раз обязательно уложись в " + editorialTarget + " символов, включая пробелы. Не превышай указанную длину."
-              : "";
-            const answer = await withTimeout(env.AI.run(TEXT_MODEL, {
-              messages: [
-                {
-                  role: "system",
-                  content: "Ты выпускающий редактор школьного познавательного канала. Бережно редактируй статью, а не пересказывай её заново. Сохраняй факты, естественный литературный язык и все три смысловые части. Точно соблюдай верхний предел длины. Не обрывай предложения и не превращай текст в краткую справку."
-                },
-                {
-                  role: "user",
-                  content: "Тема: " + chosen.title + "\n\nИСХОДНАЯ СТАТЬЯ:\n" + body +
-                    "\n\nЗадача: перепиши статью целиком, целевой максимум — " + editorialTarget +
-                    " символов с пробелами (абсолютный предел — " + bodyBudget + "). " +
-                    "Сначала мысленно проверь длину и при необходимости ещё сократи второстепенные пояснения, сохранив конкретные факты. " +
-                    "Обязательно: ровно три абзаца; в каждом 2–3 законченных предложения; сохранить фактическую суть и важные детали; не добавлять новых фактов; убрать только повторы и второстепенные формулировки; никаких обрывков, многоточий вместо продолжения или незаконченных фраз. Верни только три готовых абзаца." + previousResult
-                }
-              ],
-              chat_template_kwargs: { enable_thinking: false, clear_thinking: true },
-              max_tokens: 1100,
-              temperature: 0.2
-            }), AI_TIMEOUT_MS, "Аккуратное сокращение статьи под подпись Telegram");
-            const candidate = cleanHolidayPostBody(modelText(answer));
-            if (isQualityHolidayPostBody(candidate) && candidate.length <= bodyBudget) compactBody = candidate;
-            else compactIssue = holidayPostQualityIssue(candidate) || ("после редакторской проверки длина составила " + candidate.length + " символов при лимите " + bodyBudget + " (цель попытки: " + editorialTarget + ")");
-          } catch (error) {
-            compactIssue = String(error && error.message || "ошибка редакторской модели");
-          }
-        }
-        if (!compactBody) {
-          throw new Error("Не удалось подготовить завершённую статью в лимит подписи Telegram без потери качества. Черновик с фото не отправлен. " + compactIssue);
-        }
-        body = compactBody;
+        throw new Error("Статья не помещается в лимит Telegram. Без AI-квоты текст не обрезается и не переписывается автоматически; черновик не отправлен.");
       }
     }
 
