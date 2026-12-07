@@ -946,8 +946,8 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       chosen = safeList.find(item => item.title === manualHoliday.title && item.url === manualHoliday.url) || null;
       if (!chosen) throw new Error("Выбранный праздник больше не найден в календаре. Выбери его заново.");
     } else {
-      // Calendar candidates are date-specific and ordered by prominence.
-      // Automatic mode starts with the first safe featured holiday; only if
+      // Calendar candidates are date-specific and returned in source-page order.
+      // Automatic mode starts with the first safe listed holiday; only if
       // its article lacks usable facts do we inspect the next featured entries.
       const preferred = /образован|культур|наук|творч|природ|эколог|дет|доб|мир|друж|книг|музык|искусств|спорт|семь|волонт|професс|познав/i;
       chosen = force
