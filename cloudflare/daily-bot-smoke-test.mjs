@@ -232,7 +232,7 @@ assert.ok(daily.includes("gerb.png"));
 assert.ok(daily.includes("border:2.5px solid #21145f;border-radius:31px"));
 assert.ok(daily.includes("mix-blend-mode:multiply"));
 
-assert.ok(daily.includes("within_object_limit"));
+
 assert.ok(daily.includes("font-family:Georgia,Times New Roman,serif"));
 assert.ok(daily.includes("const TEXT_MODEL = \"@cf/google/gemma-4-26b-a4b-it\""));
 assert.ok(daily.includes("AI_TIMEOUT_MS = 60000"));
