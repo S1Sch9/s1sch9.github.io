@@ -5,12 +5,9 @@ import { handleSocialUpdate, processQueuedSocialPhotos } from "./social-publishe
 
 const API = "https://api.telegram.org/bot";
 const CHANNEL = "@dvizhenieschool9";
-const TEXT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
-const IMAGE_MODEL = "@cf/black-forest-labs/flux-2-dev";
 const POLL_CRON = "* * * * *";
 const DAILY_DRAFT_HOUR = 17;
 const REQUEST_TIMEOUT_MS = 25000;
-const AI_TIMEOUT_MS = 60000; // Allow retries for incomplete holiday text responses. // Smoke test assertion aligned. // Final smoke test wording updated.
 
 function dailyMenuMarkup() {
   return {
@@ -1003,10 +1000,8 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     const supplementarySourceText = supplementarySources.map(source =>
       "Дополнительный источник (" + source.title + "): " + source.text + (source.url ? " Источник: " + source.url : "")
     ).join("\n\n");
-    const sourceForPrompt = [chosen.description, verifiedSourceDetails, supplementarySourceText]
-      .filter(Boolean).join("\n\n").slice(0, 5600);
-    stage = "text-ai";
-    if (onProgress) await onProgress("text-ai-start");
+    stage = "article-compose";
+    if (onProgress) await onProgress("article-compose");
     let body = "";
     let imagePrompt = "";
     // Quota-free editorial mode: compose a source-backed article deterministically.
@@ -1914,7 +1909,7 @@ export async function runDailyHolidayCron(controller, env) {
         "sources-selected": { percent: 40, label: "🧾 Выбираю материал с достаточными фактами…" },
         "source-detail": { percent: 43, label: "🔍 Проверяю подробности и дополнительные подтверждения…" },
         "sources-complete": { percent: 47, label: "✅ Фактическая база подготовлена…" },
-        "text-ai-start": { percent: 49, label: "✍️ Передаю проверенные факты текстовой модели…" },
+        "article-compose": { percent: 49, label: "✍️ Собираю редакционный текст из проверенных источников…" },
         "text-ai-attempt-1": { percent: 51, label: "✍️ Создаю первый вариант статьи…" },
         "text-ai-attempt-2": { percent: 58, label: "📝 Переписываю вариант после редакторской проверки…" },
         "text-ai-attempt-3": { percent: 65, label: "📝 Уточняю связность и фактическую точность…" },
@@ -1963,7 +1958,7 @@ export async function runDailyHolidayCron(controller, env) {
       const polishWait = /^text-ai-polish-wait-(\d+)s$/.exec(stage);
       if (polishWait) step = { percent: 80, label: "⏳ Редакторская проверка выполняется " + polishWait[1] + " сек.; Cloudflare не сообщает внутренний процент." };
       const imageWait = /^image-ai-wait-(\d+)s$/.exec(stage);
-      if (imageWait) step = { percent: 84, label: "⏳ Подбор/генерация иллюстрации выполняется " + imageWait[1] + " сек.; точный внутренний процент недоступен." };
+      if (imageWait) step = { percent: 84, label: "⏳ Поиск лицензированной иллюстрации выполняется " + imageWait[1] + " сек.; точный внутренний процент недоступен." };
       const waitMatch = /^text-ai-attempt-(\\d+)-wait-(\\d+)s$/.exec(stage);
       if (waitMatch) {
         const base = progressText["text-ai-attempt-" + waitMatch[1]];
@@ -2051,7 +2046,7 @@ export async function runDailyHolidayCron(controller, env) {
         "source-probe-3": [31, "📚 Проверяю источник 3…"], "source-probe-done-3": [34, "📚 Источник 3 обработан…"],
         "source-probe-4": [35, "📚 Проверяю источник 4…"], "source-probe-done-4": [38, "📚 Источник 4 обработан…"],
         "sources-selected": [40, "🧾 Выбираю подтверждённый материал…"], "source-detail": [43, "🔍 Дополняю и проверяю факты…"], "sources-complete": [47, "✅ Факты собраны…"],
-        "text-ai-start": [49, "✍️ Передаю факты текстовой модели…"],
+        "article-compose": [49, "✍️ Собираю редакционный текст из проверенных источников…"],
         sources: [18, "🔎 Собираю факты из источников…"],
         "text-ai": [32, "✍️ Пишу и проверяю статью…"],
         "text-ai-attempt-1": [51, "✍️ Формирую первый вариант статьи…"],
