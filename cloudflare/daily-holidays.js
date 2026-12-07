@@ -1044,6 +1044,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     let lastAiCandidate = "";
     let textAiError = "";
     for (let attempt = 0; attempt < 4 && !isQualityHolidayPostBody(bestAiBody); attempt++) {
+      if (onProgress) await onProgress("text-ai-attempt-" + (attempt + 1));
       try {
         const retryNote = attempt
           ? "\n\nПРЕДЫДУЩИЙ ВАРИАНТ НЕ ПРИНЯТ. Причина: " + (holidayPostQualityIssue(lastAiCandidate) || "не выполнены редакторские требования") +
@@ -2040,6 +2041,10 @@ export async function runDailyHolidayCron(controller, env) {
         calendar: { percent: 8, label: "📅 Проверяю календарь и ищу праздники…" },
         sources: { percent: 18, label: "🔎 Проверяю источники и собираю факты…" },
         "text-ai": { percent: 32, label: "✍️ Пишу и проверяю статью…" },
+        "text-ai-attempt-1": { percent: 32, label: "✍️ Формирую первый вариант статьи…" },
+        "text-ai-attempt-2": { percent: 36, label: "📝 Проверяю связность и повторяющиеся фразы…" },
+        "text-ai-attempt-3": { percent: 40, label: "📝 Уточняю структуру и редакторскую проверку…" },
+        "text-ai-attempt-4": { percent: 44, label: "📝 Завершаю последнюю проверку текста…" },
         "image-ai": { percent: 55, label: "🎨 Создаю тематическую иллюстрацию…" },
         "template-render": { percent: 78, label: "🖼 Собираю фирменное изображение…" },
         "telegram-sendPhoto": { percent: 92, label: "📨 Отправляю готовый черновик тебе в Telegram…" },
@@ -2051,7 +2056,7 @@ export async function runDailyHolidayCron(controller, env) {
         const value = isProgress ? Math.max(0, Math.min(100, percent)) : 100;
         const filled = Math.round(value / 10);
         const rendered = isProgress
-          ? "⚙️ Бот работает · «Праздник каждый день»\n\n" + "▰".repeat(filled) + "▱".repeat(10-filled) + " " + value + "%\n" + message + "\n\nЭто не зависание — задача выполняется. Я сообщу, когда черновик будет готов."
+          ? "⚙️ Бот работает · «Праздник каждый день»\n\n" + "▰".repeat(filled) + "▱".repeat(10-filled) + " " + value + "%\n" + message + "\n\nИндикатор показывает текущий этап подготовки; после перехода к следующему этапу обновится."
           : message;
         try {
           await tg(env, "editMessageText", {
@@ -2148,6 +2153,10 @@ export async function runDailyHolidayCron(controller, env) {
         calendar: [8, "📅 Проверяю календарь…"],
         sources: [18, "🔎 Собираю факты из источников…"],
         "text-ai": [32, "✍️ Пишу и проверяю статью…"],
+        "text-ai-attempt-1": [32, "✍️ Формирую первый вариант статьи…"],
+        "text-ai-attempt-2": [36, "📝 Проверяю связность и повторы…"],
+        "text-ai-attempt-3": [40, "📝 Уточняю структуру статьи…"],
+        "text-ai-attempt-4": [44, "📝 Выполняю последнюю проверку текста…"],
         "image-ai": [55, "🎨 Создаю иллюстрацию…"],
         "template-render": [78, "🖼 Собираю фирменную карточку…"],
         "telegram-sendPhoto": [92, "📨 Отправляю черновик…"]
@@ -2158,7 +2167,7 @@ export async function runDailyHolidayCron(controller, env) {
         await tg(env, "editMessageText", {
           chat_id: String(env.TELEGRAM_ADMIN_ID),
           message_id: automaticStatusId,
-          text: "⚙️ Бот работает · автоматическая подготовка\n\n" + "▰".repeat(filled) + "▱".repeat(10-filled) + " " + step[0] + "%\n" + step[1] + "\n\nЯ продолжаю работу."
+          text: "⚙️ Бот работает · автоматическая подготовка\n\n" + "▰".repeat(filled) + "▱".repeat(10-filled) + " " + step[0] + "%\n" + step[1] + "\n\nИндикатор показывает текущий этап, а не точное время выполнения."
         });
       } catch {}
     };
