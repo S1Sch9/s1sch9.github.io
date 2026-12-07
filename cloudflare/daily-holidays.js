@@ -1009,11 +1009,10 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     if (onProgress) await onProgress("text-ai-start");
     let body = "";
     let imagePrompt = "";
-        // Quota-free editorial mode: derive a concise structured article from fetched
-    // calendar/source facts. No hosted language model is called.
+    // Quota-free editorial mode: compose a source-backed article deterministically.
     const sourceSentences = [chosen.description, verifiedSourceDetails, supplementarySourceText]
       .join(" ").replace(/\s+/g, " ").split(/(?<=[.!?])\s+/)
-      .map(value => value.trim()).filter(value => value.length >= 45 && value.length <= 260)
+      .map(value => value.trim()).filter(value => value.length >= 35 && value.length <= 180)
       .filter(value => !/подписывайтесь|реклама|комментарии|регистрация|calend\.ru/i.test(value));
     const uniqueFacts = [];
     for (const sentence of sourceSentences) {
@@ -1021,28 +1020,25 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       if (key && !uniqueFacts.some(item => item.key === key)) uniqueFacts.push({ key, sentence });
       if (uniqueFacts.length >= 5) break;
     }
-    const lead = String(chosen.description || "").replace(/[.!?]+$/, "").trim();
-    if (!lead || lead.length < 25) throw new Error("Календарь не предоставил достаточно фактов для публикации без AI-квоты.");
+    const lead = String(chosen.description || "").replace(/[.!?]+$/, "").trim().slice(0, 170);
+    if (lead.length < 25) throw new Error("Календарь не предоставил достаточно фактов для публикации без AI-квоты.");
     const factA = uniqueFacts[0] && uniqueFacts[0].sentence;
     const factB = uniqueFacts.find(item => item.sentence !== factA)?.sentence;
-    const body = [
-      "«" + chosen.title + "» напоминает о теме, которая лежит в основе этой даты: " + lead + ". " +
-        "Праздник помогает обратить внимание на эту область и разобраться, почему она отмечена в календаре.",
-      (factA ? "В справочном материале приводится конкретная подробность: " + factA.replace(/[.!?]+$/, "") + ". " :
-        "Смысл даты раскрывается через её основную тему и связанные с ней события. ") +
-        (factB ? "Дополнительный факт из источника: " + factB.replace(/[.!?]+$/, "") + "." :
-          "Такой контекст помогает отличить содержание даты от формального упоминания в календаре."),
-      "Сегодня эту тему можно рассматривать не только как повод для календарной публикации, но и как часть повседневной культуры, знаний и общественной жизни. " +
-        "Главное — опираться на подтверждённые сведения и понимать, какую идею дата предлагает заметить."
+    body = [
+      "«" + chosen.title + "» посвящён теме: " + lead + ". Эта дата помогает выделить её среди повседневных событий и понять, почему она отмечена в календаре.",
+      (factA ? "Справочный материал уточняет: " + factA.replace(/[.!?]+$/, "") + ". " :
+        "Календарная заметка связывает дату с её основной темой. ") +
+        (factB ? "Ещё одна деталь: " + factB.replace(/[.!?]+$/, "") + "." :
+          "Такой контекст помогает внимательнее разобраться в содержании даты."),
+      "Тема праздника выходит за рамки календарной отметки и может встречаться в культуре, знаниях и общественной жизни. " +
+        "Полезно не просто запомнить название даты, а понять её смысл и опираться на проверенные сведения."
     ].join("\n\n");
     if (!isQualityHolidayPostBody(body)) {
       throw new Error("Проверенные источники не дали достаточно материала для аккуратной статьи без AI. Черновик не создан.");
     }
-    let imagePrompt = "";
-imagePrompt = fallbackHolidayIllustrationSubject(chosen.title, chosen.description);
-      if (imagePrompt.length < 25) {
-        throw new Error("Не удалось сформировать описание иллюстрации даже из проверенных сведений календаря.");
-      }
+    if (draftMode !== "text") {
+      imagePrompt = fallbackHolidayIllustrationSubject(chosen.title, chosen.description);
+      if (imagePrompt.length < 25) throw new Error("Не удалось сформировать описание иллюстрации из проверенных сведений.");
     }
     const dateForPost = new Intl.DateTimeFormat("ru-RU", {
       timeZone: "Europe/Moscow", day: "numeric", month: "long"
