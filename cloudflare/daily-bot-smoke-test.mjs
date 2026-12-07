@@ -152,7 +152,11 @@ assert.ok(daily.includes("details.length >= 700"));
 assert.ok(daily.includes("workersAiQuotaExhausted"));
 assert.ok(daily.includes("sourceBackedHolidayFallback"));
 assert.ok(daily.includes('stage = "sources"'));
-assert.ok(daily.includes("sources: { percent: 18"));
+assert.ok(daily.includes('"calendar-fetch": [4'));
+assert.ok(daily.includes('"calendar-confirmed": [15'));
+assert.ok(daily.includes('"source-probe-done-4": [38'));
+assert.ok(daily.includes('"text-ai-result-4": [77'));
+assert.ok(daily.includes("общий лимит Cloudflare Workers AI"));
 assert.ok(daily.includes("!isQualityHolidayPostBody(body) && !workersAiQuotaExhausted"));
 assert.ok(daily.includes("if (/daily free allocation|used up.*allocation|10,000 neurons|quota.*exhaust|neurons.*upgrade/i.test(textAiError)) break"));
 
