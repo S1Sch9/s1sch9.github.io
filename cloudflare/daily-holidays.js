@@ -180,7 +180,8 @@ async function queueManualDraft(env, adminId, date) {
   const statusMessage = await tg(env, "sendMessage", {
     chat_id: adminId,
     text: "⚙️ Бот работает · «Праздник каждый день»\n\n▱▱▱▱▱▱▱▱▱▱ 2%\n⏳ Запрос принят, готовлю календарную проверку " + (draftMode === "text" ? "текстовый " : "") + "черновик на " + formatHolidayDate(date) + "…\n\nЯ буду обновлять это сообщение по мере выполнения. В канал пост попадёт только после твоего нажатия «Опубликовать».",
-    reply_markup: dailyMenuMarkup()
+    // Do not attach ReplyKeyboardMarkup to this status message: Telegram only permits
+    // InlineKeyboardMarkup on editMessageText, and otherwise every progress edit fails.
   });
   if (statusMessage && statusMessage.message_id) {
     await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES ('manual_draft_status_message_id', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
@@ -1017,8 +1018,8 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     }
     const lead = String(chosen.description || "").replace(/[.!?]+$/, "").trim().slice(0, 140);
     if (lead.length < 25) throw new Error("Календарь не предоставил достаточно фактов для публикации без AI-квоты.");
-    const factA = uniqueFacts[0] && uniqueFacts[0].sentence.slice(0, 115);
-    const factB = uniqueFacts.find(item => item.sentence !== uniqueFacts[0]?.sentence)?.sentence.slice(0, 115);
+    const factA = uniqueFacts[0] && uniqueFacts[0].sentence.slice(0, 180);
+    const factB = uniqueFacts.find(item => item.sentence !== uniqueFacts[0]?.sentence)?.sentence.slice(0, 180);
     body = [
       "«" + chosen.title + "» посвящён теме: " + lead + ". Эта тема объясняет, почему дата отмечена в календаре.",
       (factA ? "В справочном материале отмечается: " + factA.replace(/[.!?]+$/, "") + ". " :
@@ -1029,7 +1030,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         "Важно не только запомнить название, но и разобраться в его смысле, опираясь на подтверждённые сведения."
     ].join("\\n\\n");
     if (!isQualityHolidayPostBody(body)) {
-      throw new Error("Проверенные источники не дали достаточно материала для аккуратной статьи без AI. Черновик не создан.");
+      throw new Error("Текст не прошёл редакторскую проверку (" + holidayPostQualityIssue(body) + "). Источники: " + uniqueFacts.length + " фактов; черновик не создан.");
     }
     if (draftMode !== "text") {
       imagePrompt = fallbackHolidayIllustrationSubject(chosen.title, chosen.description);
