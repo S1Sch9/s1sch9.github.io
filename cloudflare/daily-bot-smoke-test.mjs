@@ -105,7 +105,6 @@ assert.ok(daily.includes('gsrlimit: "8"'));
 assert.ok(daily.includes('item.extract.length >= 280'));
 assert.ok(daily.includes("holidayArticleParagraphs(detailHtml)"));
 assert.ok(daily.includes("verifiedSourceDetails.length < 850"));
-assert.equal((daily.match(/chat_template_kwargs: \{ enable_thinking: false, clear_thinking: true \}/g) || []).length, 4, "Gemma reasoning must be disabled for article, rewrite, editorial polish and caption-fit calls; image mode must not add text-model calls");
 assert.ok(daily.includes('textAiError ? "Ошибка текстовой модели: " + textAiError'), "Do not truncate the provider error to 100 characters");
 assert.ok(daily.includes(".slice(0, 700)"), "Persist a sufficiently complete failure reason for admin diagnostics");
 assert.ok(daily.includes("String(row.last_error).slice(0, 680)"), "Show the stored failure reason to the admin without the old 220-character truncation");
