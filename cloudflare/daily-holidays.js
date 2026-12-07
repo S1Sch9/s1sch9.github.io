@@ -2135,6 +2135,8 @@ export async function runDailyHolidayCron(controller, env) {
           let step = progressText[stage] || { percent: 15, label: "⏳ Выполняю следующий этап…" };
       const polishWait = /^text-ai-polish-wait-(\d+)s$/.exec(stage);
       if (polishWait) step = { percent: 80, label: "⏳ Редакторская проверка выполняется " + polishWait[1] + " сек.; Cloudflare не сообщает внутренний процент." };
+      const imageWait = /^image-ai-wait-(\d+)s$/.exec(stage);
+      if (imageWait) step = { percent: 84, label: "⏳ Подбор/генерация иллюстрации выполняется " + imageWait[1] + " сек.; точный внутренний процент недоступен." };
       const waitMatch = /^text-ai-attempt-(\\d+)-wait-(\\d+)s$/.exec(stage);
       if (waitMatch) {
         const base = progressText["text-ai-attempt-" + waitMatch[1]];
@@ -2237,6 +2239,8 @@ export async function runDailyHolidayCron(controller, env) {
       let step = steps[stage] || [15, "⏳ Выполняю задачу…"];
       const polishWait = /^text-ai-polish-wait-(\d+)s$/.exec(stage);
       if (polishWait) step = [80, "⏳ Редакторская проверка выполняется " + polishWait[1] + " сек.; Cloudflare не сообщает внутренний процент."];
+      const imageWait = /^image-ai-wait-(\d+)s$/.exec(stage);
+      if (imageWait) step = [84, "⏳ Подбор/генерация иллюстрации выполняется " + imageWait[1] + " сек.; точный внутренний процент недоступен."];
       const waitMatch = /^text-ai-attempt-(\d+)-wait-(\d+)s$/.exec(stage);
       if (waitMatch) { const base = steps["text-ai-attempt-" + waitMatch[1]]; if (base) step = [base[0], "⏳ Запрос к Cloudflare AI выполняется " + waitMatch[2] + " сек.; точный внутренний процент не предоставляется."]; }
       const filled = Math.round(step[0] / 10);
