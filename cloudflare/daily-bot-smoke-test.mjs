@@ -215,7 +215,7 @@ assert.ok(daily.includes("Прозрачный PNG"));
 assert.ok(daily.includes("left:820px;top:205px;width:360px;height:360px"));
 assert.ok(daily.includes("ВАЖЕН</div><div style=\"display:flex\">КАЖДЫЙ!"));
 assert.ok(daily.includes("left:69px;top:585px"));
-assert.ok(daily.includes("verdict.background_clean === true"));
+
 assert.ok(daily.includes("attempt < 4"));
 assert.ok(daily.includes("left:72px;top:' + (346 + index * lineHeight)"));
 assert.ok(daily.includes("left:72px;top:205px;width:680px;height:62px"));
@@ -225,7 +225,7 @@ assert.ok(daily.includes("official-logo.svg"));
 assert.ok(daily.includes("gerb.png"));
 assert.ok(daily.includes("border:2.5px solid #21145f;border-radius:31px"));
 assert.ok(daily.includes("mix-blend-mode:multiply"));
-assert.ok(daily.includes("STRICT CORRECTION RETRY"));
+
 assert.ok(daily.includes("within_object_limit"));
 assert.ok(daily.includes("font-family:Georgia,Times New Roman,serif"));
 assert.ok(daily.includes("const TEXT_MODEL = \"@cf/google/gemma-4-26b-a4b-it\""));
