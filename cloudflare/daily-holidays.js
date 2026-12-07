@@ -1051,8 +1051,10 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         if (isQualityHolidayPostBody(candidate)) bestAiBody = candidate;
       } catch (error) {
         textAiError = String(error && error.message || "ошибка текстовой модели").slice(0, 650);
+        if (/daily free allocation|used up.*allocation|10,000 neurons|quota.*exhaust|neurons.*upgrade/i.test(textAiError)) break;
       }
     }
+    const workersAiQuotaExhausted = /daily free allocation|used up.*allocation|10,000 neurons|quota.*exhaust|neurons.*upgrade/i.test(textAiError);
     body = cleanHolidayPostBody(bestAiBody);
     if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(chosen.title)) {
       const childBody = childDayBody();
@@ -1061,7 +1063,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     // If the first generation did not pass editorial checks, make one separate
     // rewrite using only the verified article text. Raw source fragments are
     // never sent as a post, even when the model is unavailable.
-    if (!isQualityHolidayPostBody(body)) {
+    if (!isQualityHolidayPostBody(body) && !workersAiQuotaExhausted) {
       const sourceText = [chosen.description, verifiedSourceDetails, supplementarySourceText]
         .filter(Boolean).join("\n\n").slice(0, 5200);
       if (sourceText.length >= 240) {
