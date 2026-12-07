@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { buildHolidayIllustrationPrompt, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, holidayPostQualityIssue, isQualityHolidayPostBody } from "./daily-holidays.js";
 
 const sample = {
   selected_index: 1,
