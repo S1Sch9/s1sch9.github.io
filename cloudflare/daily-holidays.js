@@ -164,7 +164,7 @@ async function queueManualDraft(env, adminId, date) {
   const draftMode = String(modeRow && modeRow.value || "image");
   const statusMessage = await tg(env, "sendMessage", {
     chat_id: adminId,
-    text: "⚙️ Бот работает · «Праздник каждый день»\n\n▰▱▱▱▱▱▱▱▱▱ 5%\n📅 Запускаю " + (draftMode === "text" ? "текстовый " : "") + "черновик на " + formatHolidayDate(date) + "…\n\nЯ буду обновлять это сообщение по мере выполнения. В канал пост попадёт только после твоего нажатия «Опубликовать».",
+    text: "⚙️ Бот работает · «Праздник каждый день»\n\n▰▱▱▱▱▱▱▱▱▱ 8%\n📅 Проверяю календарь и запускаю " + (draftMode === "text" ? "текстовый " : "") + "черновик на " + formatHolidayDate(date) + "…\n\nЯ буду обновлять это сообщение по мере выполнения. В канал пост попадёт только после твоего нажатия «Опубликовать».",
     reply_markup: dailyMenuMarkup()
   });
   if (statusMessage && statusMessage.message_id) {
@@ -222,6 +222,19 @@ export function holidayPostQualityIssue(value) {
 
 export function isQualityHolidayPostBody(value) {
   return !holidayPostQualityIssue(value);
+}
+
+// Quota-safe fallback: publish only validated source paragraphs, never invented facts.
+export function sourceBackedHolidayFallback(sourceText) {
+  const candidates = String(sourceText || "").split(/\n\s*\n/)
+    .map(value => cleanHolidaySourceText(value))
+    .filter(value => value.length >= 100 && (value.match(/[.!?](?:\s|$)/g) || []).length >= 2)
+    .filter(value => !/calend\.ru|подписывайтесь|реклама|комментарии|регистрация/i.test(value));
+  for (let start = 0; start + 2 < candidates.length; start++) {
+    const body = candidates.slice(start, start + 3).join("\n\n");
+    if (isQualityHolidayPostBody(body)) return body;
+  }
+  return "";
 }
 
 async function candidatesFor(date) {
@@ -938,7 +951,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       !/войск|артиллер|оруж|военн|войн|трагед|смерт|болезн|медицин|курен|туалет|алкогол|вин[оа]|наркот|террор/i.test(item.title + " " + item.description)
     );
     if (!safeList.length) throw new Error("На эту дату не найдено подходящего для школьной рубрики праздника.");
-    stage = "text-ai";
+    stage = "sources";
     if (onProgress) await onProgress(stage);
     let chosen = null;
     let automaticSourceDetails = "";
@@ -1009,6 +1022,8 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     ).join("\n\n");
     const sourceForPrompt = [chosen.description, verifiedSourceDetails, supplementarySourceText]
       .filter(Boolean).join("\n\n").slice(0, 5600);
+    stage = "text-ai";
+    if (onProgress) await onProgress(stage);
     let body = "";
     let imagePrompt = "";
     const bodyPrompt = [
@@ -1056,6 +1071,10 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     }
     const workersAiQuotaExhausted = /daily free allocation|used up.*allocation|10,000 neurons|quota.*exhaust|neurons.*upgrade/i.test(textAiError);
     body = cleanHolidayPostBody(bestAiBody);
+    if (workersAiQuotaExhausted && !isQualityHolidayPostBody(body)) {
+      const fallbackBody = sourceBackedHolidayFallback(verifiedSourceDetails);
+      if (fallbackBody) { body = fallbackBody; console.warn("Workers AI allocation exhausted; using validated source-backed fallback."); }
+    }
     if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(chosen.title)) {
       const childBody = childDayBody();
       if (isQualityHolidayPostBody(childBody)) body = childBody;
@@ -1098,7 +1117,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     }
     // Mandatory editorial polish: strict format checks alone do not catch robotic fact-dumps,
     // disconnected sentences, generic filler or abrupt topic changes.
-    try {
+    if (!workersAiQuotaExhausted) try {
       const polished = await withTimeout(env.AI.run(TEXT_MODEL, {
         messages: [
           { role: "system", content: "Ты опытный литературный редактор научно-популярного журнала. Сделай статью цельной, живой и действительно интересной для чтения: естественный русский язык, ясные переходы, единая мысль. Не добавляй фактов и не меняй смысл." },
@@ -2019,8 +2038,9 @@ export async function runDailyHolidayCron(controller, env) {
       let statusMessageId = Number(statusRow && statusRow.value || 0);
       const progressText = {
         calendar: { percent: 8, label: "📅 Проверяю календарь и ищу праздники…" },
-        "text-ai": { percent: 28, label: "✍️ Выбираю подходящий праздник и пишу текст…" },
-        "image-ai": { percent: 52, label: "🎨 Создаю тематическую иллюстрацию…" },
+        sources: { percent: 18, label: "🔎 Проверяю источники и собираю факты…" },
+        "text-ai": { percent: 32, label: "✍️ Пишу и проверяю статью…" },
+        "image-ai": { percent: 55, label: "🎨 Создаю тематическую иллюстрацию…" },
         "template-render": { percent: 78, label: "🖼 Собираю фирменное изображение…" },
         "telegram-sendPhoto": { percent: 92, label: "📨 Отправляю готовый черновик тебе в Telegram…" },
         "telegram-sendMessage": { percent: 92, label: "📨 Отправляю текстовый черновик тебе в Telegram…" }
@@ -2118,7 +2138,7 @@ export async function runDailyHolidayCron(controller, env) {
     try {
       const status = await tg(env, "sendMessage", {
         chat_id: String(env.TELEGRAM_ADMIN_ID),
-        text: "⚙️ Бот работает · автоматическая подготовка «Праздник каждый день»\n\n▰▱▱▱▱▱▱▱▱▱ 5%\nЗапускаю проверку календаря…"
+        text: "⚙️ Бот работает · автоматическая подготовка «Праздник каждый день»\n\n▰▱▱▱▱▱▱▱▱▱ 8%\nПроверяю календарь и ищу праздники…"
       });
       automaticStatusId = Number(status && status.message_id || 0);
     } catch {}
@@ -2126,8 +2146,9 @@ export async function runDailyHolidayCron(controller, env) {
       if (!automaticStatusId) return;
       const steps = {
         calendar: [8, "📅 Проверяю календарь…"],
-        "text-ai": [28, "✍️ Готовлю текст праздника…"],
-        "image-ai": [52, "🎨 Создаю иллюстрацию…"],
+        sources: [18, "🔎 Собираю факты из источников…"],
+        "text-ai": [32, "✍️ Пишу и проверяю статью…"],
+        "image-ai": [55, "🎨 Создаю иллюстрацию…"],
         "template-render": [78, "🖼 Собираю фирменную карточку…"],
         "telegram-sendPhoto": [92, "📨 Отправляю черновик…"]
       };
