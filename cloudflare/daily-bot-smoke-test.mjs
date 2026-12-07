@@ -96,7 +96,7 @@ const social = fs.readFileSync(new URL("./social-publisher.js", import.meta.url)
 
 assert.ok(daily.includes('generator: "search"'));
 assert.ok(daily.includes("Quota-free editorial mode"));
-assert.ok(daily.includes("No hosted language model is called"));
+assert.ok(daily.includes("compose a source-backed article deterministically"));
 assert.ok(!daily.includes("env.AI.run(TEXT_MODEL"));
 assert.ok(!daily.includes("env.AI.run(IMAGE_MODEL"));
 assert.ok(daily.includes("Wikimedia Commons, public-domain/CC0 only"));
