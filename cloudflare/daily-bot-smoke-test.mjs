@@ -108,7 +108,7 @@ assert.ok(daily.includes("Ты профессиональный русскояз
 assert.equal((daily.match(/chat_template_kwargs: \{ enable_thinking: false, clear_thinking: true \}/g) || []).length, 5, "Gemma 4 reasoning must be disabled for article, rewrite, editorial polish, caption-fit and illustration text calls");
 assert.ok(daily.includes("Текстовая модель вернула пустой ответ."));
 assert.ok(daily.includes("textAiError.slice(0, 650)"), "Keep enough of the provider error to diagnose Cloudflare AI failures");
-assert.ok(daily.includes("textAiError ? \\"Ошибка текстовой модели: \\" + textAiError"), "Do not truncate the provider error to 100 characters");
+assert.ok(daily.includes('textAiError ? "Ошибка текстовой модели: " + textAiError'), "Do not truncate the provider error to 100 characters");
 assert.ok(daily.includes(".slice(0, 700)"), "Persist a sufficiently complete failure reason for admin diagnostics");
 assert.ok(daily.includes("String(row.last_error).slice(0, 680)"), "Show the stored failure reason to the admin without the old 220-character truncation");
 assert.ok(!daily.includes("const sentenceList = sourceText.match"));
