@@ -146,7 +146,7 @@ assert.ok(daily.includes("workersAiQuotaExhausted"));
 assert.ok(daily.includes("!isQualityHolidayPostBody(body) && !workersAiQuotaExhausted"));
 assert.ok(daily.includes("if (/daily free allocation|used up.*allocation|10,000 neurons|quota.*exhaust|neurons.*upgrade/i.test(textAiError)) break"));
 
-assert.ok(daily.includes("Calend.ru presents its daily candidates in editorial prominence order"));
+assert.ok(daily.includes("Calendar candidates are date-specific and returned in source-page order"));
 assert.ok(daily.includes('deleteMessage", { chat_id: String(chat.id), message_id: q.message.message_id'));
 assert.ok(!daily.includes("Передать шаблон для настройки"));
 const redoBlock = daily.slice(daily.indexOf('if (action === "redoimage")'), daily.indexOf('if (action === "skip")'));
