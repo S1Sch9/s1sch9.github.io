@@ -941,36 +941,63 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     stage = "text-ai";
     if (onProgress) await onProgress(stage);
     let chosen = null;
+    let automaticSourceDetails = "";
     if (manualHoliday && typeof manualHoliday.title === "string") {
       chosen = safeList.find(item => item.title === manualHoliday.title && item.url === manualHoliday.url) || null;
       if (!chosen) throw new Error("Выбранный праздник больше не найден в календаре. Выбери его заново.");
     } else {
-      // Calendar candidates are already sourced and date-specific. Avoid asking
-      // a text model to return an index: malformed AI JSON should never block drafts.
+      // Calendar candidates are date-specific and ordered by prominence.
+      // Automatic mode starts with the first safe featured holiday; only if
+      // its article lacks usable facts do we inspect the next featured entries.
       const preferred = /образован|культур|наук|творч|природ|эколог|дет|доб|мир|друж|книг|музык|искусств|спорт|семь|волонт|професс|познав/i;
-      // Calend.ru presents its daily candidates in editorial prominence order.
-      // Automatic mode takes the first safe featured holiday instead of an arbitrary
-      // topic-keyword match that may be obscure or poorly documented.
       chosen = force
         ? safeList.find(item => preferred.test(item.title + " " + item.description)) || safeList[0]
         : safeList[0];
-    }
-    // Expand the verified source BEFORE asking the model to write. The previous
-    // flow gave the model only the calendar's short teaser and fetched the
-    // article details only after a short answer, creating a circular failure.
-    let verifiedSourceDetails = String(manualHoliday && manualHoliday.sourceDetails || "").trim();
-    try {
-      const detailResponse = await fetchWithTimeout(chosen.url, {
-        headers: { "Accept": "text/html", "Accept-Language": "ru-RU,ru;q=0.9" }
-      }, REQUEST_TIMEOUT_MS, "Страница выбранного праздника");
-      if (detailResponse.ok) {
-        const detailHtml = await detailResponse.text();
-        const articleParagraphs = holidayArticleParagraphs(detailHtml);
-        const expanded = articleParagraphs.filter(Boolean).join("\n\n");
-        if (expanded.length > verifiedSourceDetails.length) verifiedSourceDetails = expanded;
+      if (!force) {
+        let bestCandidate = chosen;
+        let bestDetails = "";
+        for (const candidate of safeList.slice(0, 4)) {
+          try {
+            const response = await fetchWithTimeout(candidate.url, {
+              headers: { "Accept": "text/html", "Accept-Language": "ru-RU,ru;q=0.9" }
+            }, 12000, "Проверка фактического материала праздника");
+            const details = response.ok
+              ? holidayArticleParagraphs(await response.text()).filter(Boolean).join("\n\n")
+              : "";
+            if (details.length > bestDetails.length) {
+              bestCandidate = candidate;
+              bestDetails = details;
+            }
+            // Prefer the highest-listed holiday once its source has enough
+            // concrete material; otherwise use the best-documented of top four.
+            if (details.length >= 700) {
+              bestCandidate = candidate;
+              bestDetails = details;
+              break;
+            }
+          } catch (error) {
+            console.warn("Automatic holiday source probe failed:", error && error.message ? error.message : "unknown error");
+          }
+        }
+        chosen = bestCandidate;
+        automaticSourceDetails = bestDetails;
       }
-    } catch (error) {
-      console.warn("Could not preload holiday source details:", error && error.message ? error.message : "unknown error");
+    }
+    // Reuse the automatic probe result to avoid downloading the same article twice.
+    let verifiedSourceDetails = String(manualHoliday && manualHoliday.sourceDetails || automaticSourceDetails || "").trim();
+    if (!verifiedSourceDetails) {
+      try {
+        const detailResponse = await fetchWithTimeout(chosen.url, {
+          headers: { "Accept": "text/html", "Accept-Language": "ru-RU,ru;q=0.9" }
+        }, REQUEST_TIMEOUT_MS, "Страница выбранного праздника");
+        if (detailResponse.ok) {
+          const detailHtml = await detailResponse.text();
+          const articleParagraphs = holidayArticleParagraphs(detailHtml);
+          verifiedSourceDetails = articleParagraphs.filter(Boolean).join("\n\n");
+        }
+      } catch (error) {
+        console.warn("Could not preload holiday source details:", error && error.message ? error.message : "unknown error");
+      }
     }
     // Use encyclopedic fallback only when the actual article body is genuinely
     // too short. Never mix broad search snippets into an already complete article.
