@@ -1151,7 +1151,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     // Mandatory editorial polish: strict format checks alone do not catch robotic fact-dumps,
     // disconnected sentences, generic filler or abrupt topic changes.
     if (!workersAiQuotaExhausted) try {
-      const polished = await withTimeout(env.AI.run(TEXT_MODEL, {
+      const polished = await withProgressHeartbeat(withTimeout(env.AI.run(TEXT_MODEL, {
         messages: [
           { role: "system", content: "Ты опытный литературный редактор научно-популярного журнала. Сделай статью цельной, живой и действительно интересной для чтения: естественный русский язык, ясные переходы, единая мысль. Не добавляй фактов и не меняй смысл." },
           { role: "user", content: "Тема: " + chosen.title + "\n\nПроверенные сведения:\n" + sourceForPrompt + "\n\nЧерновик:\n" + body + "\n\nОтредактируй статью целиком. Первый абзац начни с содержательного, любопытного захода (наблюдение, смысл или точный контраст — без выдуманной сценки и искусственного риторического вопроса), затем объясни тему и подтверждённое происхождение. Второй абзац логично продолжает первый: выбери максимум две интересные конкретные детали и объясни их, не превращая текст в перечень фактов. Третий естественно выводит тему в современную жизнь и завершает точной, запоминающейся мыслью, а не дежурным морализаторством. Каждое предложение должно подхватывать предыдущее; между абзацами должна быть последовательность «почему важно → что особенно интересно → что это значит сейчас». Убери канцелярит («повестка рассматривает»), статистику ради объёма, резкие скачки темы, повторы и общие фразы, подходящие к любому празднику. Цифры оставляй лишь при надёжном подтверждении и органичной связи с мыслью. Формат: ровно три абзаца, в каждом 2–3 законченных предложения, примерно 650–850 символов всего. Только подтверждённые факты, уважительные точные формулировки. Без заголовка, приветствия, пожелания, ссылок и подписи. Верни только окончательный текст." }
@@ -1290,12 +1290,12 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     const queuedIllustration = await env.DB.prepare("SELECT mime_type, content_base64 FROM daily_holiday_assets WHERE key = 'next_illustration'").first();
     const illustrationDataUrl = queuedIllustration && queuedIllustration.mime_type === "image/png" && queuedIllustration.content_base64
       ? "data:image/png;base64," + queuedIllustration.content_base64
-      : await generateVerifiedHolidayIllustration(
+      : await withProgressHeartbeat(generateVerifiedHolidayIllustration(
           env,
           chosen.title,
           chosen.description,
           holidayIllustrationSubjectForTitle(chosen.title, chosen.description, body, imagePrompt)
-        );
+        ), onProgress, "image-ai");
 
     stage = "template-render";
     if (onProgress) await onProgress(stage);
@@ -2133,6 +2133,8 @@ export async function runDailyHolidayCron(controller, env) {
         const draftMode = String(modeRow && modeRow.value || "image");
         result = await makeDraft(env, true, requestedDate, async stage => {
           let step = progressText[stage] || { percent: 15, label: "⏳ Выполняю следующий этап…" };
+      const polishWait = /^text-ai-polish-wait-(\d+)s$/.exec(stage);
+      if (polishWait) step = { percent: 80, label: "⏳ Редакторская проверка выполняется " + polishWait[1] + " сек.; Cloudflare не сообщает внутренний процент." };
       const waitMatch = /^text-ai-attempt-(\\d+)-wait-(\\d+)s$/.exec(stage);
       if (waitMatch) {
         const base = progressText["text-ai-attempt-" + waitMatch[1]];
@@ -2232,7 +2234,9 @@ export async function runDailyHolidayCron(controller, env) {
         "template-render": [78, "🖼 Собираю фирменную карточку…"],
         "telegram-sendPhoto": [92, "📨 Отправляю черновик…"]
       };
-      let step = steps[stage] || [15, "⏳ Выполняю задачу…"];\n      const waitMatch = /^text-ai-attempt-(\\d+)-wait-(\\d+)s$/.exec(stage);\n      if (waitMatch) { const base = steps["text-ai-attempt-" + waitMatch[1]]; if (base) step = [base[0], "⏳ Запрос к Cloudflare AI выполняется " + waitMatch[2] + " сек.; точный внутренний процент не предоставляется."]; }
+      let step = steps[stage] || [15, "⏳ Выполняю задачу…"];
+      const polishWait = /^text-ai-polish-wait-(\d+)s$/.exec(stage);
+      if (polishWait) step = [80, "⏳ Редакторская проверка выполняется " + polishWait[1] + " сек.; Cloudflare не сообщает внутренний процент."];\n      const waitMatch = /^text-ai-attempt-(\\d+)-wait-(\\d+)s$/.exec(stage);\n      if (waitMatch) { const base = steps["text-ai-attempt-" + waitMatch[1]]; if (base) step = [base[0], "⏳ Запрос к Cloudflare AI выполняется " + waitMatch[2] + " сек.; точный внутренний процент не предоставляется."]; }
       const filled = Math.round(step[0] / 10);
       try {
         await tg(env, "editMessageText", {
