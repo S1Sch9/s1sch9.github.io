@@ -164,7 +164,7 @@ async function queueManualDraft(env, adminId, date) {
   const draftMode = String(modeRow && modeRow.value || "image");
   const statusMessage = await tg(env, "sendMessage", {
     chat_id: adminId,
-    text: "⚙️ Бот работает · «Праздник каждый день»\n\n▰▱▱▱▱▱▱▱▱▱ 8%\n📅 Проверяю календарь и запускаю " + (draftMode === "text" ? "текстовый " : "") + "черновик на " + formatHolidayDate(date) + "…\n\nЯ буду обновлять это сообщение по мере выполнения. В канал пост попадёт только после твоего нажатия «Опубликовать».",
+    text: "⚙️ Бот работает · «Праздник каждый день»\n\n▱▱▱▱▱▱▱▱▱▱ 2%\n⏳ Запрос принят, готовлю календарную проверку " + (draftMode === "text" ? "текстовый " : "") + "черновик на " + formatHolidayDate(date) + "…\n\nЯ буду обновлять это сообщение по мере выполнения. В канал пост попадёт только после твоего нажатия «Опубликовать».",
     reply_markup: dailyMenuMarkup()
   });
   if (statusMessage && statusMessage.message_id) {
@@ -2071,14 +2071,14 @@ export async function runDailyHolidayCron(controller, env) {
         "sources-complete": { percent: 47, label: "✅ Фактическая база подготовлена…" },
         "text-ai-start": { percent: 49, label: "✍️ Передаю проверенные факты текстовой модели…" },
         "text-ai-attempt-1": { percent: 51, label: "✍️ Создаю первый вариант статьи…" },
-        "text-ai-attempt-2": { percent: 57, label: "📝 Переписываю вариант после редакторской проверки…" },
-        "text-ai-attempt-3": { percent: 63, label: "📝 Уточняю связность и фактическую точность…" },
-        "text-ai-attempt-4": { percent: 69, label: "📝 Выполняю последнюю редакторскую попытку…" },
-        "text-ai-result-1": { percent: 73, label: "🧩 Первый вариант получен, проверяю структуру…" },
-        "text-ai-result-2": { percent: 76, label: "🧩 Проверяю исправленный вариант…" },
-        "text-ai-result-3": { percent: 79, label: "🧩 Проверяю повторения и завершённость…" },
-        "text-ai-result-4": { percent: 82, label: "🧩 Завершаю контроль текста…" },
-        "text-ai-error": { percent: 70, label: "⚠️ Модель вернула ошибку; проверяю доступный резервный сценарий…" },
+        "text-ai-attempt-2": { percent: 58, label: "📝 Переписываю вариант после редакторской проверки…" },
+        "text-ai-attempt-3": { percent: 65, label: "📝 Уточняю связность и фактическую точность…" },
+        "text-ai-attempt-4": { percent: 72, label: "📝 Выполняю последнюю редакторскую попытку…" },
+        "text-ai-result-1": { percent: 56, label: "🧩 Первый вариант получен, проверяю структуру…" },
+        "text-ai-result-2": { percent: 63, label: "🧩 Проверяю исправленный вариант…" },
+        "text-ai-result-3": { percent: 70, label: "🧩 Проверяю повторения и завершённость…" },
+        "text-ai-result-4": { percent: 77, label: "🧩 Завершаю контроль текста…" },
+        "text-ai-error": { percent: 78, label: "⚠️ Модель вернула ошибку; проверяю доступный резервный сценарий…" },
         "image-ai": { percent: 84, label: "🎨 Генерирую/подбираю иллюстрацию…" },
         "template-render": { percent: 91, label: "🖼 Собираю фирменную карточку…" },
         "telegram-sendPhoto": { percent: 97, label: "📨 Передаю изображение и текст в Telegram…" },
@@ -2177,7 +2177,7 @@ export async function runDailyHolidayCron(controller, env) {
     try {
       const status = await tg(env, "sendMessage", {
         chat_id: String(env.TELEGRAM_ADMIN_ID),
-        text: "⚙️ Бот работает · автоматическая подготовка «Праздник каждый день»\n\n▰▱▱▱▱▱▱▱▱▱ 8%\nПроверяю календарь и ищу праздники…"
+        text: "⚙️ Бот работает · автоматическая подготовка «Праздник каждый день»\n\n▱▱▱▱▱▱▱▱▱▱ 2%\n⏳ Запрос принят, готовлю календарную проверку…"
       });
       automaticStatusId = Number(status && status.message_id || 0);
     } catch {}
@@ -2200,10 +2200,10 @@ export async function runDailyHolidayCron(controller, env) {
         sources: [18, "🔎 Собираю факты из источников…"],
         "text-ai": [32, "✍️ Пишу и проверяю статью…"],
         "text-ai-attempt-1": [51, "✍️ Формирую первый вариант статьи…"],
-        "text-ai-attempt-2": [57, "📝 Проверяю связность и повторы…"],
-        "text-ai-attempt-3": [63, "📝 Уточняю структуру статьи…"],
-        "text-ai-attempt-4": [69, "📝 Выполняю последнюю проверку текста…"],
-        "text-ai-result-1": [73, "🧩 Проверяю первый вариант…"], "text-ai-result-2": [76, "🧩 Проверяю редактуру…"], "text-ai-result-3": [79, "🧩 Проверяю повторы…"], "text-ai-result-4": [82, "🧩 Завершаю контроль текста…"], "text-ai-error": [70, "⚠️ Ошибка AI, проверяю резервный путь…"],
+        "text-ai-attempt-2": [58, "📝 Проверяю связность и повторы…"],
+        "text-ai-attempt-3": [65, "📝 Уточняю структуру статьи…"],
+        "text-ai-attempt-4": [72, "📝 Выполняю последнюю проверку текста…"],
+        "text-ai-result-1": [56, "🧩 Проверяю первый вариант…"], "text-ai-result-2": [63, "🧩 Проверяю редактуру…"], "text-ai-result-3": [70, "🧩 Проверяю повторы…"], "text-ai-result-4": [77, "🧩 Завершаю контроль текста…"], "text-ai-error": [78, "⚠️ Ошибка AI, проверяю резервный путь…"],
         "image-ai": [84, "🎨 Создаю иллюстрацию…"],
         "template-render": [78, "🖼 Собираю фирменную карточку…"],
         "telegram-sendPhoto": [92, "📨 Отправляю черновик…"]
