@@ -624,34 +624,6 @@ function holidaySvgDataUrl(svg) {
   return "data:image/svg+xml;base64," + btoa(binary);
 }
 
-async function reviewHolidayIllustration(env, dataUrl, title, subject) {
-  const review = await withTimeout(env.AI.run(TEXT_MODEL, {
-    messages: [
-      {
-        role: "system",
-        content: "You are a strict visual quality-control inspector. Inspect the actual supplied image. Return ONLY one JSON object with boolean fields relevant, text_free, background_clean, within_object_limit, and a short reason. Approve background_clean only if the subject is isolated on transparency or a perfectly plain pure-white background. Any coloured/cream background, panel, texture, gradient, scenery, floor or strong cast shadow means false. Any visible text or pseudo-writing means text_free false. More than two distinct foreground objects or people means within_object_limit false. The subject must clearly match the exact holiday. Never approve uncertainty."
-      },
-      {
-        role: "user",
-        content: [
-          { type: "text", text: "Exact holiday: " + String(title || "") + ". Required subject: " + String(subject || "") + ". Inspect this actual image, not just the brief. Return JSON only." },
-          { type: "image_url", image_url: { url: dataUrl, detail: "high" } }
-        ]
-      }
-    ],
-    max_tokens: 180,
-    temperature: 0
-  }), AI_TIMEOUT_MS, "Проверка качества иллюстрации");
-  let verdict;
-  try { verdict = parseObject(modelText(review)); } catch { verdict = null; }
-  // A false-negative on background cleanliness should not discard an otherwise
-  // relevant, text-free, simple image. The prompt still requests a clean background.
-  return verdict && verdict.relevant === true && verdict.text_free === true &&
-    verdict.background_clean === true && verdict.within_object_limit === true
-    ? { approved: true, reason: "" }
-    : { approved: false, reason: verdict && verdict.reason ? String(verdict.reason).slice(0, 180) : "проверка не подтвердила соответствие сюжета, отсутствие текста и чистый фон" };
-}
-
 async function findCommonsHolidayIllustration(env, title, description, subject) {
   const holidayName = String(title || "").toLocaleLowerCase("ru");
   const query = /гиннесс|рекорд/i.test(holidayName)
@@ -1116,16 +1088,6 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     }
     imagePrompt = "";
     if (draftMode !== "text") {
-      let imageOnlyAnswer = null;
-      try {
-        // Use the local holiday-specific subject map. The former extra Gemma
-        // request made image drafts exceed the same daily neuron budget that
-        // text-only drafts successfully used.
-        imageOnlyAnswer = null;
-      } catch (error) {
-        console.warn("Holiday illustration subject AI failed; using source-based fallback:",
-          error && error.message ? error.message : "unknown error");
-      }
       imagePrompt = fallbackHolidayIllustrationSubject(chosen.title, chosen.description);
       if (imagePrompt.length < 25) {
         throw new Error("Не удалось сформировать описание иллюстрации даже из проверенных сведений календаря.");
