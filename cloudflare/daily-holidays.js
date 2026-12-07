@@ -51,6 +51,24 @@ async function withTimeout(promise, timeoutMs, label) {
   }
 }
 
+async function withProgressHeartbeat(promise, onProgress, phase, intervalMs = 15000) {
+  if (typeof onProgress !== "function") return promise;
+  let elapsed = intervalMs;
+  let finished = false;
+  let timer = null;
+  const schedule = () => {
+    timer = setTimeout(async () => {
+      if (finished) return;
+      try { await onProgress(phase + "-wait-" + Math.round(elapsed / 1000) + "s"); } catch {}
+      elapsed += intervalMs;
+      schedule();
+    }, intervalMs);
+  };
+  schedule();
+  try { return await promise; }
+  finally { finished = true; if (timer !== null) clearTimeout(timer); }
+}
+
 async function tg(env, method, payload) {
   const response = await fetchWithTimeout(API + env.SOVETTG_BOT_TOKEN + "/" + method, {
     method: "POST",
@@ -1061,7 +1079,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
           ? "\n\nПРЕДЫДУЩИЙ ВАРИАНТ НЕ ПРИНЯТ. Причина: " + (holidayPostQualityIssue(lastAiCandidate) || "не выполнены редакторские требования") +
             ". Перепиши статью заново, исправив именно эту проблему. Не урезай фактическое содержание и не добавляй неподтверждённые сведения."
           : "";
-        const bodyAnswer = await withTimeout(env.AI.run(TEXT_MODEL, {
+        const bodyAnswer = await withProgressHeartbeat(withTimeout(env.AI.run(TEXT_MODEL, {
           messages: [
             {
               role: "system",
@@ -1072,7 +1090,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
           chat_template_kwargs: { enable_thinking: false, clear_thinking: true },
           max_tokens: 1100,
           temperature: attempt === 0 ? 0.55 : attempt === 1 ? 0.65 : 0.5
-        }), AI_TIMEOUT_MS, "Текстовая AI-модель");
+        }), AI_TIMEOUT_MS, "Текстовая AI-модель"), onProgress, "text-ai-attempt-" + (attempt + 1));
         const candidate = cleanHolidayPostBody(modelText(bodyAnswer));
         lastAiCandidate = candidate;
         if (isQualityHolidayPostBody(candidate)) bestAiBody = candidate;
@@ -2114,7 +2132,13 @@ export async function runDailyHolidayCron(controller, env) {
         const modeRow = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = 'manual_draft_mode'").first();
         const draftMode = String(modeRow && modeRow.value || "image");
         result = await makeDraft(env, true, requestedDate, async stage => {
-          const step = progressText[stage] || { percent: 15, label: "⏳ Выполняю следующий этап…" };
+          let step = progressText[stage] || { percent: 15, label: "⏳ Выполняю следующий этап…" };
+      const waitMatch = /^text-ai-attempt-(\\d+)-wait-(\\d+)s$/.exec(stage);
+      if (waitMatch) {
+        const base = progressText["text-ai-attempt-" + waitMatch[1]];
+        if (base) step = { percent: base.percent, label: "⏳ Запрос к Cloudflare AI выполняется " + waitMatch[2] + " сек.; сервис не передаёт внутренний процент готовности." };
+      }
+
           await updateStatus(step.label, step.percent);
         }, manualHoliday, draftMode);
         const message = result && result.ok
@@ -2208,7 +2232,7 @@ export async function runDailyHolidayCron(controller, env) {
         "template-render": [78, "🖼 Собираю фирменную карточку…"],
         "telegram-sendPhoto": [92, "📨 Отправляю черновик…"]
       };
-      const step = steps[stage] || [15, "⏳ Выполняю задачу…"];
+      let step = steps[stage] || [15, "⏳ Выполняю задачу…"];\n      const waitMatch = /^text-ai-attempt-(\\d+)-wait-(\\d+)s$/.exec(stage);\n      if (waitMatch) { const base = steps["text-ai-attempt-" + waitMatch[1]]; if (base) step = [base[0], "⏳ Запрос к Cloudflare AI выполняется " + waitMatch[2] + " сек.; точный внутренний процент не предоставляется."]; }
       const filled = Math.round(step[0] / 10);
       try {
         await tg(env, "editMessageText", {
