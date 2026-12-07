@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { buildHolidayIllustrationPrompt, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, holidayPostQualityIssue, isQualityHolidayPostBody } from "./daily-holidays.js";
+import { buildHolidayIllustrationPrompt, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, holidayPostQualityIssue, isQualityHolidayPostBody, sourceBackedHolidayFallback } from "./daily-holidays.js";
 
 const sample = {
   selected_index: 1,
@@ -57,6 +57,13 @@ assert.match(pollutedDescription, /правах детей/);
 assert.doesNotMatch(pollutedDescription, /Именины|налоговых органов|holidays/i);
 assert.match(childDayBody(), /защите прав детей/);
 assert.match(childDayBody(), /учиться, дружить, развиваться/);
+const sourceFallback = sourceBackedHolidayFallback([
+  "Первый абзац содержит подтверждённые сведения о происхождении и значении праздника. В источнике также описывается исторический контекст и связь события с общественной инициативой.",
+  "Второй абзац приводит две конкретные детали традиции и объясняет, почему они стали частью памятной даты. Эти сведения представлены в исходной статье без предположений и неподтверждённых цифр.",
+  "Третий абзац рассказывает о современном проведении праздника и его общественном значении. Материал подчёркивает, что участники используют дату для просвещения и практической поддержки соответствующей идеи."
+].join("\n\n"));
+assert.ok(isQualityHolidayPostBody(sourceFallback), "quota fallback must preserve three complete factual paragraphs");
+
 
 
 const fallbackWithCalendar = fallbackHolidayIllustrationSubject(
@@ -143,6 +150,9 @@ assert.ok(daily.includes("automatic_draft_last_run_date"));
 assert.ok(daily.includes("for (const candidate of safeList.slice(0, 4))"));
 assert.ok(daily.includes("details.length >= 700"));
 assert.ok(daily.includes("workersAiQuotaExhausted"));
+assert.ok(daily.includes("sourceBackedHolidayFallback"));
+assert.ok(daily.includes('stage = "sources"'));
+assert.ok(daily.includes("sources: { percent: 18"));
 assert.ok(daily.includes("!isQualityHolidayPostBody(body) && !workersAiQuotaExhausted"));
 assert.ok(daily.includes("if (/daily free allocation|used up.*allocation|10,000 neurons|quota.*exhaust|neurons.*upgrade/i.test(textAiError)) break"));
 
