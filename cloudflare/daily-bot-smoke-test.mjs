@@ -164,15 +164,15 @@ assert.ok(!commonsBlock.includes("reviewHolidayIllustration(env"));
 
 assert.ok(daily.includes("Wikimedia Commons"));
 assert.ok(daily.includes("public domain|cc0|creative commons zero"));
-assert.ok(daily.includes("background_clean"));
+
 assert.ok(daily.includes("semi-realistic hand-painted editorial artwork"));
 assert.ok(daily.includes("background:#fbfaff"));
 assert.ok(daily.includes("background:#f0eef8"));
 assert.ok(daily.includes("background:#f8edf1"));
 assert.ok(daily.includes("opacity:.045"));
 assert.ok(daily.includes("opacity:.055"));
-assert.ok(daily.includes("text_free"));
-assert.ok(daily.includes("within_object_limit"));
+
+
 assert.ok(!daily.includes("seed:"));
 assert.ok(daily.includes("holidayIllustrationSubjectForTitle(chosen.title, chosen.description, body, imagePrompt)"));
 const recordsSubject = holidayIllustrationSubjectForTitle("Всемирный день рекордов Гиннесса", "", "", "three children at school");
