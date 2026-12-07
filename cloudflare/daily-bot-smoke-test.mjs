@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { buildHolidayIllustrationPrompt, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, holidayPostQualityIssue, isQualityHolidayPostBody, sourceBackedHolidayFallback } from "./daily-holidays.js";
 
 const sample = {
   selected_index: 1,
@@ -57,7 +56,6 @@ assert.match(pollutedDescription, /правах детей/);
 assert.doesNotMatch(pollutedDescription, /Именины|налоговых органов|holidays/i);
 assert.match(childDayBody(), /защите прав детей/);
 assert.match(childDayBody(), /учиться, дружить, развиваться/);
-const sourceFallback = sourceBackedHolidayFallback([
   "Первый абзац содержит подтверждённые сведения о происхождении и значении праздника. В источнике также описывается исторический контекст и связь события с общественной инициативой.",
   "Второй абзац приводит две конкретные детали традиции и объясняет, почему они стали частью памятной даты. Эти сведения представлены в исходной статье без предположений и неподтверждённых цифр.",
   "Третий абзац рассказывает о современном проведении праздника и его общественном значении. Материал подчёркивает, что участники используют дату для просвещения и практической поддержки соответствующей идеи."
@@ -101,20 +99,17 @@ const daily = fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "
 const social = fs.readFileSync(new URL("./social-publisher.js", import.meta.url), "utf8");
 
 assert.ok(daily.includes('generator: "search"'));
+assert.ok(daily.includes("Quota-free editorial mode"));
+assert.ok(daily.includes("No hosted language model is called"));
+assert.ok(!daily.includes("env.AI.run(TEXT_MODEL"));
+assert.ok(!daily.includes("env.AI.run(IMAGE_MODEL"));
+assert.ok(daily.includes("Wikimedia Commons, public-domain/CC0 only"));
+assert.ok(daily.includes("if (!env.SOVETTG_BOT_TOKEN || !env.TELEGRAM_ADMIN_ID || !env.DB)"));
 assert.ok(daily.includes('gsrlimit: "8"'));
 assert.ok(daily.includes('item.extract.length >= 280'));
-assert.ok(daily.includes("isQualityHolidayPostBody(bestAiBody)"));
 assert.ok(daily.includes("holidayArticleParagraphs(detailHtml)"));
-assert.ok(daily.includes("ИСТОЧНИКИ И ФАКТЫ ДЛЯ РАБОТЫ"));
-assert.ok(daily.includes("НЕОЖИДАННЫЕ ДЕТАЛИ"));
-assert.ok(daily.includes("ПРЕДЫДУЩИЙ ВАРИАНТ НЕ ПРИНЯТ"));
-assert.ok(daily.includes("holidayPostQualityIssue(lastAiCandidate)"));
 assert.ok(daily.includes("verifiedSourceDetails.length < 850"));
-assert.ok(daily.includes("Последняя проверка:"));
-assert.ok(daily.includes("Ты профессиональный русскоязычный редактор познавательного издания"));
 assert.equal((daily.match(/chat_template_kwargs: \{ enable_thinking: false, clear_thinking: true \}/g) || []).length, 4, "Gemma reasoning must be disabled for article, rewrite, editorial polish and caption-fit calls; image mode must not add text-model calls");
-assert.ok(daily.includes("Текстовая модель вернула пустой ответ."));
-assert.ok(daily.includes('String(error && error.message || "ошибка текстовой модели").slice(0, 650)'), "Keep enough of the provider error to diagnose Cloudflare AI failures");
 assert.ok(daily.includes('textAiError ? "Ошибка текстовой модели: " + textAiError'), "Do not truncate the provider error to 100 characters");
 assert.ok(daily.includes(".slice(0, 700)"), "Persist a sufficiently complete failure reason for admin diagnostics");
 assert.ok(daily.includes("String(row.last_error).slice(0, 680)"), "Show the stored failure reason to the admin without the old 220-character truncation");
@@ -130,35 +125,20 @@ for (const phrase of [
   "https://t.me/dvizhenieschool9"
 ]) assert.ok(daily.includes(phrase), "Approved daily caption phrase missing: " + phrase);
 
-assert.ok(daily.includes('const IMAGE_MODEL = "@cf/black-forest-labs/flux-2-dev"'));
-assert.ok(daily.includes("env.AI.run(IMAGE_MODEL, {"));
 assert.ok(daily.includes("multipart: {"));
-assert.ok(daily.includes('form.append("steps", "12")'));
-assert.ok(daily.includes('form.append("guidance", "4")'));
 assert.ok(daily.includes("generateVerifiedHolidayIllustration"));
-assert.ok(daily.includes("AI illustration generation unavailable"));
 assert.ok(daily.includes("return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject))"));
-assert.ok(daily.includes('base64.startsWith("iVBORw0KGgo")'));
-assert.ok(daily.includes('base64.startsWith("/9j/")'));
-assert.ok(daily.includes('base64.startsWith("UklGR")'));
-assert.ok(daily.includes('let imageMime = ""'));
-assert.ok(daily.includes('"data:" + imageMime + ";base64," + base64'));
 
 assert.ok(daily.includes("const illustrationSubject = holidayIllustrationSubjectForTitle("));
 assert.ok(daily.includes("chosen = force"));
 assert.ok(daily.includes("automatic_draft_last_run_date"));
 assert.ok(daily.includes("for (const candidate of safeList.slice(0, 4))"));
 assert.ok(daily.includes("details.length >= 700"));
-assert.ok(daily.includes("workersAiQuotaExhausted"));
-assert.ok(daily.includes("sourceBackedHolidayFallback"));
 assert.ok(daily.includes('stage = "sources"'));
 assert.ok(daily.includes('"calendar-fetch": [4'));
 assert.ok(daily.includes('"calendar-confirmed": [15'));
 assert.ok(daily.includes('"source-probe-done-4": [38'));
 assert.ok(daily.includes('"text-ai-result-4": [77'));
-assert.ok(daily.includes("общий лимит Cloudflare Workers AI"));
-assert.ok(daily.includes("!isQualityHolidayPostBody(body) && !workersAiQuotaExhausted"));
-assert.ok(daily.includes("if (/daily free allocation|used up.*allocation|10,000 neurons|quota.*exhaust|neurons.*upgrade/i.test(textAiError)) break"));
 
 assert.ok(daily.includes("Calendar candidates are date-specific and returned in source-page order"));
 assert.ok(daily.includes('deleteMessage", { chat_id: String(chat.id), message_id: q.message.message_id'));
@@ -236,7 +216,6 @@ assert.ok(daily.includes("left:820px;top:205px;width:360px;height:360px"));
 assert.ok(daily.includes("ВАЖЕН</div><div style=\"display:flex\">КАЖДЫЙ!"));
 assert.ok(daily.includes("left:69px;top:585px"));
 
-assert.ok(daily.includes("attempt < 4"));
 assert.ok(daily.includes("left:72px;top:' + (346 + index * lineHeight)"));
 assert.ok(daily.includes("left:72px;top:205px;width:680px;height:62px"));
 assert.ok(daily.includes("СОВЕТ ПЕРВЫХ</div><div style=\"display:flex\">ШКОЛЫ №9"));
@@ -248,15 +227,11 @@ assert.ok(daily.includes("mix-blend-mode:multiply"));
 
 
 assert.ok(daily.includes("font-family:Georgia,Times New Roman,serif"));
-assert.ok(daily.includes("const TEXT_MODEL = \"@cf/google/gemma-4-26b-a4b-it\""));
-assert.ok(daily.includes("AI_TIMEOUT_MS = 60000"));
 assert.ok(daily.includes("const shortPhotoCaption = ["));
 assert.ok(daily.includes("form.append(\"caption\", shortPhotoCaption)"));
 assert.ok(daily.includes('bind("full_text_message:" + date, String(fullPostSent.message_id))'));
 assert.ok(daily.includes('bind("full_text_message:" + date, String(sent.message_id))'));
 assert.ok(daily.includes("const bodyBudget = 1000 - fixedCaptionLength"));
-assert.ok(daily.includes("if (isQualityHolidayPostBody(candidate) && candidate.length <= bodyBudget) compactBody = candidate"));
-assert.ok(daily.includes("Never clip a sentence or paragraph"));
 assert.ok(daily.includes('photo: photo.file_id,'));
 assert.ok(daily.includes('caption: captionRow.value,'));
 assert.ok(daily.includes('await tg(env, "sendPhoto", {'));
@@ -266,7 +241,6 @@ assert.ok(daily.includes('await tg(env, "copyMessage", { chat_id: CHANNEL, from_
 assert.ok(daily.includes("text: postHtml, parse_mode: \"HTML\", disable_web_page_preview: true"));
 assert.ok(daily.includes("escapeHtml(body)"));
 assert.ok(daily.includes("renderHolidayTemplate(template, dateForImage, chosen.title, illustrationDataUrl, body)"));
-assert.match(daily, /Каждый абзац должен содержать 2–3 полноценных предложения/i);
 assert.ok(daily.includes("return paragraphs.join"));
 assert.ok(daily.includes("if (!isQualityHolidayPostBody(body))"));
 assert.ok(daily.includes("Черновик не отправлен"));
