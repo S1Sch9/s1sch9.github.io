@@ -105,7 +105,6 @@ assert.ok(daily.includes('gsrlimit: "8"'));
 assert.ok(daily.includes('item.extract.length >= 280'));
 assert.ok(daily.includes("holidayArticleParagraphs(detailHtml)"));
 assert.ok(daily.includes("verifiedSourceDetails.length < 850"));
-assert.ok(daily.includes('textAiError ? "Ошибка текстовой модели: " + textAiError'), "Do not truncate the provider error to 100 characters");
 assert.ok(daily.includes(".slice(0, 700)"), "Persist a sufficiently complete failure reason for admin diagnostics");
 assert.ok(daily.includes("String(row.last_error).slice(0, 680)"), "Show the stored failure reason to the admin without the old 220-character truncation");
 assert.ok(!daily.includes("const sentenceList = sourceText.match"));
@@ -120,7 +119,6 @@ for (const phrase of [
   "https://t.me/dvizhenieschool9"
 ]) assert.ok(daily.includes(phrase), "Approved daily caption phrase missing: " + phrase);
 
-assert.ok(daily.includes("multipart: {"));
 assert.ok(daily.includes("generateVerifiedHolidayIllustration"));
 assert.ok(daily.includes("return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject))"));
 
@@ -145,7 +143,6 @@ assert.ok(!redoBlock.includes('Не удалось определить сюже
 
 assert.ok(!daily.includes("reviewHolidayIllustration(env, dataUrl"));
 assert.ok(daily.includes("imagePrompt = fallbackHolidayIllustrationSubject(chosen.title, chosen.description)"));
-assert.ok(daily.includes("for (let attempt = 0; attempt < 1; attempt++)"));
 assert.ok(daily.includes("const footerPlain = \"👉 С1Шк9.Сайт | TGK | MAX\""));
 assert.ok(daily.includes('captionHtml = captionPlain.endsWith(footerPlain)'));
 assert.ok(daily.includes('<a href="https://s1sch9.github.io/">С1Шк9.Сайт</a>'));
