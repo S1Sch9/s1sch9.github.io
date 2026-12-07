@@ -730,56 +730,10 @@ export function holidayQuotaFallbackSvg(title, description = "", subject = "") {
 }
 
 async function generateVerifiedHolidayIllustration(env, title, description, subject) {
-  if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(String(title || ""))) {
-    return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject));
-  }
+  // Internet image search (Wikimedia Commons, public-domain/CC0 only); no Workers AI.
   const commonsImage = await findCommonsHolidayIllustration(env, title, description, subject);
   if (commonsImage) return commonsImage;
-  const basePrompt = buildHolidayIllustrationPrompt(title, description, subject);
-  let reasons = [];
-  for (let attempt = 0; attempt < 1; attempt++) {
-    try {
-      const prompt = basePrompt;
-      const form = new FormData();
-      form.append("prompt", prompt);
-      form.append("width", "1024");
-      form.append("height", "1024");
-      form.append("steps", "12");
-      form.append("guidance", "4");
-      const formRequest = new Request("http://dummy", { method: "POST", body: form });
-      const generated = await withTimeout(env.AI.run(IMAGE_MODEL, {
-        multipart: { body: formRequest.body, contentType: formRequest.headers.get("content-type") || "multipart/form-data" }
-      }), AI_TIMEOUT_MS, "Генерация тематической иллюстрации");
-      if (!generated || typeof generated.image !== "string" || generated.image.length < 4000) {
-        reasons.push("модель не вернула изображение"); continue;
-      }
-      const base64 = generated.image.replace(/\\s/g, "");
-      let imageMime = "";
-      if (base64.startsWith("iVBORw0KGgo")) imageMime = "image/png";
-      else if (base64.startsWith("/9j/")) imageMime = "image/jpeg";
-      else if (base64.startsWith("UklGR")) imageMime = "image/webp";
-      if (!imageMime) { reasons.push("неизвестный формат"); continue; }
-      const dataUrl = "data:" + imageMime + ";base64," + base64;
-      // Avoid spending another Workers AI text-model call on vision review:
-      // quota exhaustion in the reviewer used to make image mode cost more than
-      // text-only mode. Validate MIME/signature above and accept the first result.
-      return dataUrl;
-    } catch (error) {
-      const errorText = String(error && error.message || "ошибка генерации");
-      reasons.push("попытка " + (attempt + 1) + ": " + errorText.slice(0, 140));
-      if (/daily free allocation|used up.*allocation|10,000 neurons|quota.*exhaust|neurons.*upgrade/i.test(errorText)) {
-        console.warn("Workers AI image quota exhausted; using locally generated thematic SVG artwork.");
-        return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject));
-      }
-    }
-  }
-  // Keep the draft pipeline available when the vision reviewer rejects all generated
-  // candidates. The deterministic local SVG is text-free and has a plain background.
-  // This fallback is only used after Commons lookup and all three AI attempts fail.
-  console.warn("AI illustration generation unavailable; using the local holiday-specific fallback artwork.", {
-    holiday: String(title || "").slice(0, 100),
-    reasons: reasons.join("; ").slice(0, 500)
-  });
+  console.warn("No reusable Commons image found; using deterministic local illustration.");
   return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject));
 }
 
@@ -908,8 +862,8 @@ function escapeHtml(value) {
 }
 
 async function makeDraft(env, force = false, requestedDate = null, onProgress = null, manualHoliday = null, draftMode = "image") {
-  if (!env.SOVETTG_BOT_TOKEN || !env.TELEGRAM_ADMIN_ID || !env.AI || !env.DB) {
-    return { ok: false, stage: "configuration", error: "Не настроены обязательные параметры Worker." };
+  if (!env.SOVETTG_BOT_TOKEN || !env.TELEGRAM_ADMIN_ID || !env.DB) {
+    return { ok: false, stage: "configuration", error: "Не настроены обязательные параметры бота (Telegram или D1)." };
   }
   await tables(env);
   const date = requestedDate || localDate();
@@ -1055,120 +1009,37 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     if (onProgress) await onProgress("text-ai-start");
     let body = "";
     let imagePrompt = "";
-    const bodyPrompt = [
-      "Ты — сильный автор научно-популярных и культурно-просветительских мини-статей для школьного канала. Напиши текст так, чтобы читатель узнал что-то конкретное и захотел дочитать, а не почувствовал, что читает шаблон.",
-      "ТЕМА: " + chosen.title,
-      "ИСТОЧНИКИ И ФАКТЫ ДЛЯ РАБОТЫ (не копируй формулировки и порядок; используй только сведения, которые действительно относятся к этой теме):\n" + sourceForPrompt,
-      "Сначала мысленно выдели 4–6 наиболее интересных и надёжных фактов из материала, проверь, что они относятся именно к этому празднику, и только затем напиши статью. Не показывай план читателю.",
-      "Напиши оригинальную статью объёмом примерно 650–850 символов, ровно в трёх абзацах. Это не энциклопедическая справка, не поздравление и не рекламный текст.",
-      "АБЗАЦ 1 — СМЫСЛ И ИСТОРИЯ: объясни, чему посвящён день и откуда он появился. Назови инициатора, место или год только тогда, когда это прямо подтверждено материалом. Если происхождение неизвестно, не изображай его как установленный факт: начни с главной идеи праздника и объясни, почему она возникла.",
-      "АБЗАЦ 2 — НЕОЖИДАННЫЕ ДЕТАЛИ: выбери две или три конкретные детали из источников — необычную традицию, исторический эпизод, значение термина, интересный обычай или практический пример. Не превращай абзац в перечисление: объясни, как детали связаны между собой.",
-      "АБЗАЦ 3 — СЕГОДНЯ: раскрой, где эта идея встречается в современной жизни и почему она по-прежнему важна. Дай содержательный вывод, который естественно вытекает из фактов, без морализаторства и дежурных фраз.",
-      "Каждый абзац должен содержать 2–3 полноценных предложения и развивать одну отдельную мысль. Ориентир — 180–280 символов на абзац. Между абзацами оставь пустую строку.",
-      "Пиши живым, точным русским языком: чередуй длину предложений, используй естественные переходы, избегай одинакового начала фраз. Не начинай каждый абзац словами «Этот день», «Сегодня» или «Праздник». Не повторяй название праздника без необходимости.",
-      "СТРОГО НЕЛЬЗЯ: придумывать даты, имена, страны, традиции или статистику; переносить факты с похожих праздников; заполнять объём общими рассуждениями; повторять одну мысль разными словами; копировать фразы источника; добавлять другие праздники этой даты, элементы сайта, подписи, ссылки, заголовок, приветствие, пожелание, подпись канала или эмодзи.",
-      "Верни только три готовых абзаца. Перед ответом проверь: ровно три абзаца, в каждом 2–3 законченных предложения, нет повторов, каждый абзац содержит конкретную информацию."
-    ].join("\n");
-    let bestAiBody = "";
-    let lastAiCandidate = "";
-    let textAiError = "";
-    for (let attempt = 0; attempt < 4 && !isQualityHolidayPostBody(bestAiBody); attempt++) {
-      if (onProgress) await onProgress("text-ai-attempt-" + (attempt + 1));
-      try {
-        const retryNote = attempt
-          ? "\n\nПРЕДЫДУЩИЙ ВАРИАНТ НЕ ПРИНЯТ. Причина: " + (holidayPostQualityIssue(lastAiCandidate) || "не выполнены редакторские требования") +
-            ". Перепиши статью заново, исправив именно эту проблему. Не урезай фактическое содержание и не добавляй неподтверждённые сведения."
-          : "";
-        const bodyAnswer = await withProgressHeartbeat(withTimeout(env.AI.run(TEXT_MODEL, {
-          messages: [
-            {
-              role: "system",
-              content: "Ты профессиональный русскоязычный редактор познавательного издания. Твоя задача — не просто выполнить формат, а написать интересную, точную и цельную мини-статью. Сначала отделяй подтверждённые факты от предположений. Не выдумывай историю праздника. Не заполняй пробелы общими фразами. Три абзаца должны последовательно раскрывать разные стороны темы и не повторять друг друга."
-            },
-            { role: "user", content: bodyPrompt + retryNote }
-          ],
-          chat_template_kwargs: { enable_thinking: false, clear_thinking: true },
-          max_tokens: 1100,
-          temperature: attempt === 0 ? 0.55 : attempt === 1 ? 0.65 : 0.5
-        }), AI_TIMEOUT_MS, "Текстовая AI-модель"), onProgress, "text-ai-attempt-" + (attempt + 1));
-        const candidate = cleanHolidayPostBody(modelText(bodyAnswer));
-        lastAiCandidate = candidate;
-        if (isQualityHolidayPostBody(candidate)) bestAiBody = candidate;
-        if (onProgress) await onProgress("text-ai-result-" + (attempt + 1));
-      } catch (error) {
-        textAiError = String(error && error.message || "ошибка текстовой модели").slice(0, 650);
-        if (onProgress) await onProgress("text-ai-error");
-        if (/daily free allocation|used up.*allocation|10,000 neurons|quota.*exhaust|neurons.*upgrade/i.test(textAiError)) break;
-      }
+        // Quota-free editorial mode: derive a concise structured article from fetched
+    // calendar/source facts. No hosted language model is called.
+    const sourceSentences = [chosen.description, verifiedSourceDetails, supplementarySourceText]
+      .join(" ").replace(/\s+/g, " ").split(/(?<=[.!?])\s+/)
+      .map(value => value.trim()).filter(value => value.length >= 45 && value.length <= 260)
+      .filter(value => !/подписывайтесь|реклама|комментарии|регистрация|calend\.ru/i.test(value));
+    const uniqueFacts = [];
+    for (const sentence of sourceSentences) {
+      const key = sentence.toLocaleLowerCase("ru").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+      if (key && !uniqueFacts.some(item => item.key === key)) uniqueFacts.push({ key, sentence });
+      if (uniqueFacts.length >= 5) break;
     }
-    const workersAiQuotaExhausted = /daily free allocation|used up.*allocation|10,000 neurons|quota.*exhaust|neurons.*upgrade/i.test(textAiError);
-    body = cleanHolidayPostBody(bestAiBody);
-    if (workersAiQuotaExhausted && !isQualityHolidayPostBody(body)) {
-      const fallbackBody = sourceBackedHolidayFallback(verifiedSourceDetails);
-      if (fallbackBody) { body = fallbackBody; console.warn("Workers AI allocation exhausted; using validated source-backed fallback."); }
-    }
-    if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(chosen.title)) {
-      const childBody = childDayBody();
-      if (isQualityHolidayPostBody(childBody)) body = childBody;
-    }
-    // If the first generation did not pass editorial checks, make one separate
-    // rewrite using only the verified article text. Raw source fragments are
-    // never sent as a post, even when the model is unavailable.
-    if (!isQualityHolidayPostBody(body) && !workersAiQuotaExhausted) {
-      const sourceText = [chosen.description, verifiedSourceDetails, supplementarySourceText]
-        .filter(Boolean).join("\n\n").slice(0, 5200);
-      if (sourceText.length >= 240) {
-        try {
-          const rewritten = await withTimeout(env.AI.run(TEXT_MODEL, {
-            messages: [
-              {
-                role: "system",
-                content: "Ты выпускающий редактор познавательного журнала. Перепиши материал в полноценную авторскую мини-статью: точную, выразительную, конкретную и естественную. Не выдумывай отсутствующие в источнике детали и не компенсируй недостаток фактов пустыми фразами."
-              },
-            {
-              role: "user",
-              content: "Тема: " + chosen.title + "\n\nПроверенные факты и источник (не копируй фразы):\n" + sourceText +
-                "\n\nПодготовь три абзаца объёмом 650–850 символов. Структура: 1) суть и подтверждённое происхождение; если происхождение не указано — объясни основную идею без выдуманной истории; 2) две-три наиболее любопытные конкретные детали с объяснением их связи; 3) современное значение и содержательный вывод. В каждом абзаце 2–3 законченных предложения. Каждый абзац должен сообщать новую информацию. Пиши хорошим литературным русским, без канцелярита, повторов и одинаковых зачинов. Только подтверждённые сведения. Верни только три абзаца."
-              }
-            ],
-            chat_template_kwargs: { enable_thinking: false, clear_thinking: true },
-            max_tokens: 850,
-            temperature: 0.3
-          }), AI_TIMEOUT_MS, "Редактура текста праздника");
-          const rewrittenBody = cleanHolidayPostBody(modelText(rewritten));
-          if (isQualityHolidayPostBody(rewrittenBody)) body = rewrittenBody;
-        } catch (error) {
-          console.warn("Holiday source rewrite failed:", error && error.message ? error.message : "unknown error");
-        }
-      }
-    }
+    const lead = String(chosen.description || "").replace(/[.!?]+$/, "").trim();
+    if (!lead || lead.length < 25) throw new Error("Календарь не предоставил достаточно фактов для публикации без AI-квоты.");
+    const factA = uniqueFacts[0] && uniqueFacts[0].sentence;
+    const factB = uniqueFacts.find(item => item.sentence !== factA)?.sentence;
+    const body = [
+      "«" + chosen.title + "» напоминает о теме, которая лежит в основе этой даты: " + lead + ". " +
+        "Праздник помогает обратить внимание на эту область и разобраться, почему она отмечена в календаре.",
+      (factA ? "В справочном материале приводится конкретная подробность: " + factA.replace(/[.!?]+$/, "") + ". " :
+        "Смысл даты раскрывается через её основную тему и связанные с ней события. ") +
+        (factB ? "Дополнительный факт из источника: " + factB.replace(/[.!?]+$/, "") + "." :
+          "Такой контекст помогает отличить содержание даты от формального упоминания в календаре."),
+      "Сегодня эту тему можно рассматривать не только как повод для календарной публикации, но и как часть повседневной культуры, знаний и общественной жизни. " +
+        "Главное — опираться на подтверждённые сведения и понимать, какую идею дата предлагает заметить."
+    ].join("\n\n");
     if (!isQualityHolidayPostBody(body)) {
-      if (workersAiQuotaExhausted) throw new Error("Workers AI исчерпал бесплатную квоту аккаунта (10 000 Neurons за день). Это общий лимит Cloudflare Workers AI, а не лимит одного запуска бота; он может расходоваться другими Worker/моделями, включая генерацию изображений. Проверь AI Usage в панели Cloudflare и время сброса квоты. Черновик не создан.");
-      throw new Error("Текст не прошёл редакторскую проверку: бот не смог написать связную статью из трёх абзацев без обрывков и повторов. Черновик не отправлен. " +
-        (lastAiCandidate ? "Последняя проверка: " + holidayPostQualityIssue(lastAiCandidate) + ". " : "Текстовая модель вернула пустой ответ. ") +
-        (textAiError ? "Ошибка текстовой модели: " + textAiError : "Попробуй повторить позже."));
+      throw new Error("Проверенные источники не дали достаточно материала для аккуратной статьи без AI. Черновик не создан.");
     }
-    // Mandatory editorial polish: strict format checks alone do not catch robotic fact-dumps,
-    // disconnected sentences, generic filler or abrupt topic changes.
-    if (!workersAiQuotaExhausted) try {
-      const polished = await withProgressHeartbeat(withTimeout(env.AI.run(TEXT_MODEL, {
-        messages: [
-          { role: "system", content: "Ты опытный литературный редактор научно-популярного журнала. Сделай статью цельной, живой и действительно интересной для чтения: естественный русский язык, ясные переходы, единая мысль. Не добавляй фактов и не меняй смысл." },
-          { role: "user", content: "Тема: " + chosen.title + "\n\nПроверенные сведения:\n" + sourceForPrompt + "\n\nЧерновик:\n" + body + "\n\nОтредактируй статью целиком. Первый абзац начни с содержательного, любопытного захода (наблюдение, смысл или точный контраст — без выдуманной сценки и искусственного риторического вопроса), затем объясни тему и подтверждённое происхождение. Второй абзац логично продолжает первый: выбери максимум две интересные конкретные детали и объясни их, не превращая текст в перечень фактов. Третий естественно выводит тему в современную жизнь и завершает точной, запоминающейся мыслью, а не дежурным морализаторством. Каждое предложение должно подхватывать предыдущее; между абзацами должна быть последовательность «почему важно → что особенно интересно → что это значит сейчас». Убери канцелярит («повестка рассматривает»), статистику ради объёма, резкие скачки темы, повторы и общие фразы, подходящие к любому празднику. Цифры оставляй лишь при надёжном подтверждении и органичной связи с мыслью. Формат: ровно три абзаца, в каждом 2–3 законченных предложения, примерно 650–850 символов всего. Только подтверждённые факты, уважительные точные формулировки. Без заголовка, приветствия, пожелания, ссылок и подписи. Верни только окончательный текст." }
-        ],
-        chat_template_kwargs: { enable_thinking: false, clear_thinking: true },
-        max_tokens: 1100,
-        temperature: 0.35
-      }), AI_TIMEOUT_MS, "Финальная литературная редактура"), onProgress, "text-ai-polish");
-      const polishedBody = cleanHolidayPostBody(modelText(polished));
-      if (isQualityHolidayPostBody(polishedBody)) body = polishedBody;
-      else console.warn("Editorial polish failed structure checks; retaining validated draft:", holidayPostQualityIssue(polishedBody));
-    } catch (error) {
-      console.warn("Editorial polish unavailable; retaining validated draft:", error && error.message ? error.message : "unknown error");
-    }
-    imagePrompt = "";
-    if (draftMode !== "text") {
-      imagePrompt = fallbackHolidayIllustrationSubject(chosen.title, chosen.description);
+    let imagePrompt = "";
+imagePrompt = fallbackHolidayIllustrationSubject(chosen.title, chosen.description);
       if (imagePrompt.length < 25) {
         throw new Error("Не удалось сформировать описание иллюстрации даже из проверенных сведений календаря.");
       }
