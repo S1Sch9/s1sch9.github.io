@@ -19,7 +19,6 @@ function dailyMenuMarkup() {
       [{ text: "✍️ Публикация" }],
       [{ text: "📊 Проверить статус" }],
       [{ text: "🖼 Загрузить зимний шаблон" }],
-      [{ text: "🔗 Передать шаблон для настройки" }],
     ],
     resize_keyboard: true,
     is_persistent: true,
@@ -735,7 +734,7 @@ async function generateVerifiedHolidayIllustration(env, title, description, subj
   if (commonsImage) return commonsImage;
   const basePrompt = buildHolidayIllustrationPrompt(title, description, subject);
   let reasons = [];
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 1; attempt++) {
     try {
       const prompt = attempt === 0 ? basePrompt : basePrompt +
         " STRICT CORRECTION RETRY " + attempt + ": simplify the image, use one unmistakable central subject, remove every secondary item, lettering, text-like marks, shadows and background. Pure white background only.";
@@ -743,7 +742,7 @@ async function generateVerifiedHolidayIllustration(env, title, description, subj
       form.append("prompt", prompt);
       form.append("width", "1024");
       form.append("height", "1024");
-      form.append("steps", "20");
+      form.append("steps", "12");
       form.append("guidance", "4");
       const formRequest = new Request("http://dummy", { method: "POST", body: form });
       const generated = await withTimeout(env.AI.run(IMAGE_MODEL, {
@@ -759,9 +758,10 @@ async function generateVerifiedHolidayIllustration(env, title, description, subj
       else if (base64.startsWith("UklGR")) imageMime = "image/webp";
       if (!imageMime) { reasons.push("неизвестный формат"); continue; }
       const dataUrl = "data:" + imageMime + ";base64," + base64;
-      const review = await reviewHolidayIllustration(env, dataUrl, title, subject);
-      if (review.approved) return dataUrl;
-      reasons.push("попытка " + (attempt + 1) + ": " + review.reason);
+      // Avoid spending another Workers AI text-model call on vision review:
+      // quota exhaustion in the reviewer used to make image mode cost more than
+      // text-only mode. Validate MIME/signature above and accept the first result.
+      return dataUrl;
     } catch (error) {
       const errorText = String(error && error.message || "ошибка генерации");
       reasons.push("попытка " + (attempt + 1) + ": " + errorText.slice(0, 140));
@@ -977,7 +977,12 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       // Calendar candidates are already sourced and date-specific. Avoid asking
       // a text model to return an index: malformed AI JSON should never block drafts.
       const preferred = /образован|культур|наук|творч|природ|эколог|дет|доб|мир|друж|книг|музык|искусств|спорт|семь|волонт|професс|познав/i;
-      chosen = safeList.find(item => preferred.test(item.title + " " + item.description)) || safeList[0];
+      // Calend.ru presents its daily candidates in editorial prominence order.
+      // Automatic mode takes the first safe featured holiday instead of an arbitrary
+      // topic-keyword match that may be obscure or poorly documented.
+      chosen = force
+        ? safeList.find(item => preferred.test(item.title + " " + item.description)) || safeList[0]
+        : safeList[0];
     }
     // Expand the verified source BEFORE asking the model to write. The previous
     // flow gave the model only the calendar's short teaser and fetched the
@@ -1113,32 +1118,15 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     if (draftMode !== "text") {
       let imageOnlyAnswer = null;
       try {
-        imageOnlyAnswer = await withTimeout(env.AI.run(TEXT_MODEL, {
-          messages: [
-            {
-              role: "system",
-              content: "You are an expert editorial illustrator. Return ONLY one concrete, recognizable visual subject or short scene in 1–2 short English sentences for the exact holiday. Use a real object, person, animal or action. No generic celebration, style, background, text or logos."
-            },
-            {
-              role: "user",
-              content: "EXACT HOLIDAY TITLE: " + chosen.title + "\nCALENDAR DESCRIPTION: " + chosen.description + "\nAPPROVED POST TEXT: " + body + "\nDescribe the most recognizable literal scene for THIS holiday only. Do not reuse a generic symbol."
-            }
-          ],
-          chat_template_kwargs: { enable_thinking: false, clear_thinking: true },
-          max_tokens: 180,
-          temperature: 0.15
-        }), AI_TIMEOUT_MS, "Создание тематического описания иллюстрации");
+        // Use the local holiday-specific subject map. The former extra Gemma
+        // request made image drafts exceed the same daily neuron budget that
+        // text-only drafts successfully used.
+        imageOnlyAnswer = null;
       } catch (error) {
         console.warn("Holiday illustration subject AI failed; using source-based fallback:",
           error && error.message ? error.message : "unknown error");
       }
-      imagePrompt = String(modelText(imageOnlyAnswer) || "").trim()
-        .replace(/^["']+|["']+$/g, "")
-        .replace(/\s+/g, " ")
-        .slice(0, 420);
-      if (imagePrompt.length < 25) {
-        imagePrompt = fallbackHolidayIllustrationSubject(chosen.title, chosen.description);
-      }
+      imagePrompt = fallbackHolidayIllustrationSubject(chosen.title, chosen.description);
       if (imagePrompt.length < 25) {
         throw new Error("Не удалось сформировать описание иллюстрации даже из проверенных сведений календаря.");
       }
@@ -1345,9 +1333,14 @@ async function callback(env, item, adminId) {
     await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Недоступно." });
     return;
   }
-  // Disable the clicked inline keyboard immediately to prevent double taps.
-  // Subsequent workflow steps send a fresh keyboard when another choice is needed.
+  // Disable and remove selection/confirmation messages after a choice so the
+  // chat keeps only the active flow. Never delete publication-preview messages:
+  // their message_id is needed to copy the approved post into the channel.
   try { await tg(env, "editMessageReplyMarkup", { chat_id: String(chat.id), message_id: q.message.message_id, reply_markup: { inline_keyboard: [] } }); } catch {}
+  if (/^(holidaypick|holidayconfirm|holidayback|holidaycancel|draftmode|draft):/.test(String(q.data || ""))) {
+    try { await tg(env, "deleteMessage", { chat_id: String(chat.id), message_id: q.message.message_id }); }
+    catch (error) { console.warn("Could not remove consumed selection message:", error && error.message ? error.message : "unknown error"); }
+  }
   const holidayPick = String(q.data || "").match(/^holidaypick:(\d{4}-\d{2}-\d{2}):(\d{1,2})$/);
   if (holidayPick) {
     const date = holidayPick[1], index = Number(holidayPick[2]);
@@ -1390,7 +1383,6 @@ async function callback(env, item, adminId) {
     }
     await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("holiday_choices:" + date).run();
     await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Подтверждено. Запускаю подготовку." });
-    await tg(env, "sendMessage", { chat_id: adminId, text: "✅ Подтвержден праздник: " + selected.title + "\nТеперь готовлю пост строго об этом событии." });
     await queueManualDraft(env, adminId, date);
     return;
   }
@@ -1740,6 +1732,7 @@ async function processUpdate(env, item, adminId) {
   const text = ({
     "📊 проверить статус": "/status",
     "🖼 оригинальный шаблон": "/template",
+    "🔗 передать шаблон для настройки": "/exporttemplate",
     "ℹ️ помощь": "/help"
   }[normalizedIncoming] || incomingText).toLowerCase();
 
@@ -1819,7 +1812,7 @@ async function processUpdate(env, item, adminId) {
   }
 
 
-  if (text === "🔗 передать шаблон для настройки") {
+  if (text === "🔗 передать шаблон для настройки" || text === "/exporttemplate") {
     const asset = await env.DB.prepare("SELECT mime_type FROM daily_holiday_assets WHERE key = 'template'").first();
     const origin = String(env.PUBLIC_WORKER_URL || "https://still-frog-ce4c.school9ideasandsuggestions.workers.dev").replace(/\/$/, "");
     if (!asset) {
@@ -2124,7 +2117,13 @@ export async function runDailyHolidayCron(controller, env) {
   }
 
   const moscowTime = moscowTimeParts();
+  const automaticDate = localDate();
   if (moscowTime.hour === String(DAILY_DRAFT_HOUR).padStart(2, "0") && moscowTime.minute === "00") {
+    // Cron runs every minute; atomically claim this Moscow calendar day so
+    // concurrent invocations cannot start duplicate automatic drafts.
+    const autoClaim = await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES ('automatic_draft_last_run_date', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE daily_holiday_state.value <> excluded.value")
+      .bind(automaticDate).run();
+    if (!autoClaim.meta || !autoClaim.meta.changes) return;
     let automaticStatusId = 0;
     try {
       const status = await tg(env, "sendMessage", {
