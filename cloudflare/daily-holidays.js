@@ -1159,7 +1159,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         chat_template_kwargs: { enable_thinking: false, clear_thinking: true },
         max_tokens: 1100,
         temperature: 0.35
-      }), AI_TIMEOUT_MS, "Финальная литературная редактура");
+      }), AI_TIMEOUT_MS, "Финальная литературная редактура"), onProgress, "text-ai-polish");
       const polishedBody = cleanHolidayPostBody(modelText(polished));
       if (isQualityHolidayPostBody(polishedBody)) body = polishedBody;
       else console.warn("Editorial polish failed structure checks; retaining validated draft:", holidayPostQualityIssue(polishedBody));
