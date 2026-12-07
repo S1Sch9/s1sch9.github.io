@@ -2236,7 +2236,9 @@ export async function runDailyHolidayCron(controller, env) {
       };
       let step = steps[stage] || [15, "⏳ Выполняю задачу…"];
       const polishWait = /^text-ai-polish-wait-(\d+)s$/.exec(stage);
-      if (polishWait) step = [80, "⏳ Редакторская проверка выполняется " + polishWait[1] + " сек.; Cloudflare не сообщает внутренний процент."];\n      const waitMatch = /^text-ai-attempt-(\\d+)-wait-(\\d+)s$/.exec(stage);\n      if (waitMatch) { const base = steps["text-ai-attempt-" + waitMatch[1]]; if (base) step = [base[0], "⏳ Запрос к Cloudflare AI выполняется " + waitMatch[2] + " сек.; точный внутренний процент не предоставляется."]; }
+      if (polishWait) step = [80, "⏳ Редакторская проверка выполняется " + polishWait[1] + " сек.; Cloudflare не сообщает внутренний процент."];
+      const waitMatch = /^text-ai-attempt-(\d+)-wait-(\d+)s$/.exec(stage);
+      if (waitMatch) { const base = steps["text-ai-attempt-" + waitMatch[1]]; if (base) step = [base[0], "⏳ Запрос к Cloudflare AI выполняется " + waitMatch[2] + " сек.; точный внутренний процент не предоставляется."]; }
       const filled = Math.round(step[0] / 10);
       try {
         await tg(env, "editMessageText", {
