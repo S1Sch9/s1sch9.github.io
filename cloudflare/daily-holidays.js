@@ -921,18 +921,22 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     return { ok: false, stage: "cooldown", error: "Недавно уже была попытка. Для ручной проверки используй /draft." };
   }
   let stage = "calendar";
-  if (onProgress) await onProgress(stage);
+  if (onProgress) await onProgress("calendar-start");
   await env.DB.prepare("INSERT INTO daily_holiday_drafts (date, chat_id, status, created_at) VALUES (?, ?, 'generating', ?) ON CONFLICT(date) DO UPDATE SET chat_id=excluded.chat_id, message_id=NULL, status='generating', created_at=excluded.created_at, holiday_title='', source_url='', last_error=NULL, last_stage=NULL")
     .bind(date, String(env.TELEGRAM_ADMIN_ID), Math.floor(Date.now() / 1000)).run();
 
   try {
+    if (onProgress) await onProgress("calendar-fetch");
     const list = await candidatesFor(date);
+    if (onProgress) await onProgress("calendar-candidates-loaded");
     if (!list.length) throw new Error("На сайте календаря не найдены праздники для этой даты.");
+    if (onProgress) await onProgress("calendar-confirm");
     const calendarPage = await fetchWithTimeout("https://www.calend.ru/holidays/" + date + "/", {
       headers: { "Accept": "text/html", "Accept-Language": "ru-RU,ru;q=0.9" }
     }, REQUEST_TIMEOUT_MS, "Проверка даты календаря");
     if (!calendarPage.ok) throw new Error("Не удалось подтвердить дату в календаре.");
     const calendarHtml = await calendarPage.text();
+    if (onProgress) await onProgress("calendar-confirmed");
     const calendarHeading = calendarHtml.match(/<meta property="og:title" content="([^"]+)"/i);
     const expectedCalendarDate = new Intl.DateTimeFormat("ru-RU", {
       timeZone: "Europe/Moscow", day: "numeric", month: "long"
@@ -952,7 +956,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     );
     if (!safeList.length) throw new Error("На эту дату не найдено подходящего для школьной рубрики праздника.");
     stage = "sources";
-    if (onProgress) await onProgress(stage);
+    if (onProgress) await onProgress("sources-start");
     let chosen = null;
     let automaticSourceDetails = "";
     if (manualHoliday && typeof manualHoliday.title === "string") {
@@ -969,7 +973,10 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       if (!force) {
         let bestCandidate = chosen;
         let bestDetails = "";
+        let sourceProbeIndex = 0;
         for (const candidate of safeList.slice(0, 4)) {
+          sourceProbeIndex++;
+          if (onProgress) await onProgress("source-probe-" + sourceProbeIndex);
           try {
             const response = await fetchWithTimeout(candidate.url, {
               headers: { "Accept": "text/html", "Accept-Language": "ru-RU,ru;q=0.9" }
@@ -977,6 +984,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
             const details = response.ok
               ? holidayArticleParagraphs(await response.text()).filter(Boolean).join("\n\n")
               : "";
+            if (onProgress) await onProgress("source-probe-done-" + sourceProbeIndex);
             if (details.length > bestDetails.length) {
               bestCandidate = candidate;
               bestDetails = details;
@@ -997,6 +1005,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       }
     }
     // Reuse the automatic probe result to avoid downloading the same article twice.
+    if (onProgress) await onProgress("sources-selected");
     let verifiedSourceDetails = String(manualHoliday && manualHoliday.sourceDetails || automaticSourceDetails || "").trim();
     if (!verifiedSourceDetails) {
       try {
@@ -1014,16 +1023,18 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     }
     // Use encyclopedic fallback only when the actual article body is genuinely
     // too short. Never mix broad search snippets into an already complete article.
+    if (onProgress) await onProgress("source-detail");
     const supplementarySources = verifiedSourceDetails.length < 850
       ? await supplementaryHolidaySources(chosen.title, chosen.description)
       : [];
+    if (onProgress) await onProgress("sources-complete");
     const supplementarySourceText = supplementarySources.map(source =>
       "Дополнительный источник (" + source.title + "): " + source.text + (source.url ? " Источник: " + source.url : "")
     ).join("\n\n");
     const sourceForPrompt = [chosen.description, verifiedSourceDetails, supplementarySourceText]
       .filter(Boolean).join("\n\n").slice(0, 5600);
     stage = "text-ai";
-    if (onProgress) await onProgress(stage);
+    if (onProgress) await onProgress("text-ai-start");
     let body = "";
     let imagePrompt = "";
     const bodyPrompt = [
@@ -1065,8 +1076,10 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         const candidate = cleanHolidayPostBody(modelText(bodyAnswer));
         lastAiCandidate = candidate;
         if (isQualityHolidayPostBody(candidate)) bestAiBody = candidate;
+        if (onProgress) await onProgress("text-ai-result-" + (attempt + 1));
       } catch (error) {
         textAiError = String(error && error.message || "ошибка текстовой модели").slice(0, 650);
+        if (onProgress) await onProgress("text-ai-error");
         if (/daily free allocation|used up.*allocation|10,000 neurons|quota.*exhaust|neurons.*upgrade/i.test(textAiError)) break;
       }
     }
@@ -1112,6 +1125,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       }
     }
     if (!isQualityHolidayPostBody(body)) {
+      if (workersAiQuotaExhausted) throw new Error("Workers AI исчерпал бесплатную квоту аккаунта (10 000 Neurons за день). Это общий лимит Cloudflare Workers AI, а не лимит одного запуска бота; он может расходоваться другими Worker/моделями, включая генерацию изображений. Проверь AI Usage в панели Cloudflare и время сброса квоты. Черновик не создан.");
       throw new Error("Текст не прошёл редакторскую проверку: бот не смог написать связную статью из трёх абзацев без обрывков и повторов. Черновик не отправлен. " +
         (lastAiCandidate ? "Последняя проверка: " + holidayPostQualityIssue(lastAiCandidate) + ". " : "Текстовая модель вернула пустой ответ. ") +
         (textAiError ? "Ошибка текстовой модели: " + textAiError : "Попробуй повторить позже."));
@@ -2038,17 +2052,37 @@ export async function runDailyHolidayCron(controller, env) {
       const statusRow = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = 'manual_draft_status_message_id'").first();
       let statusMessageId = Number(statusRow && statusRow.value || 0);
       const progressText = {
-        calendar: { percent: 8, label: "📅 Проверяю календарь и ищу праздники…" },
-        sources: { percent: 18, label: "🔎 Проверяю источники и собираю факты…" },
-        "text-ai": { percent: 32, label: "✍️ Пишу и проверяю статью…" },
-        "text-ai-attempt-1": { percent: 32, label: "✍️ Формирую первый вариант статьи…" },
-        "text-ai-attempt-2": { percent: 36, label: "📝 Проверяю связность и повторяющиеся фразы…" },
-        "text-ai-attempt-3": { percent: 40, label: "📝 Уточняю структуру и редакторскую проверку…" },
-        "text-ai-attempt-4": { percent: 44, label: "📝 Завершаю последнюю проверку текста…" },
-        "image-ai": { percent: 55, label: "🎨 Создаю тематическую иллюстрацию…" },
-        "template-render": { percent: 78, label: "🖼 Собираю фирменное изображение…" },
-        "telegram-sendPhoto": { percent: 92, label: "📨 Отправляю готовый черновик тебе в Telegram…" },
-        "telegram-sendMessage": { percent: 92, label: "📨 Отправляю текстовый черновик тебе в Telegram…" }
+        "calendar-start": { percent: 2, label: "⏳ Запрос принят, готовлю календарную проверку…" },
+        "calendar-fetch": { percent: 4, label: "📅 Загружаю список праздников на выбранную дату…" },
+        "calendar-candidates-loaded": { percent: 9, label: "📅 Список датных событий получен, сверяю дату…" },
+        "calendar-confirm": { percent: 11, label: "🔎 Проверяю страницу календаря и подтверждение даты…" },
+        "calendar-confirmed": { percent: 15, label: "✅ Дата календаря подтверждена…" },
+        "sources-start": { percent: 16, label: "🔎 Начинаю проверку источников праздника…" },
+        "source-probe-1": { percent: 19, label: "📚 Проверяю материал первого кандидата…" },
+        "source-probe-done-1": { percent: 23, label: "📚 Первый источник обработан…" },
+        "source-probe-2": { percent: 25, label: "📚 Проверяю следующий материал, если требуется…" },
+        "source-probe-done-2": { percent: 29, label: "📚 Материалы сопоставлены…" },
+        "source-probe-3": { percent: 31, label: "📚 Проверяю дополнительный источник…" },
+        "source-probe-done-3": { percent: 34, label: "📚 Дополнительный источник обработан…" },
+        "source-probe-4": { percent: 35, label: "📚 Последняя проверка кандидата…" },
+        "source-probe-done-4": { percent: 38, label: "📚 Проверка кандидатов завершена…" },
+        "sources-selected": { percent: 40, label: "🧾 Выбираю материал с достаточными фактами…" },
+        "source-detail": { percent: 43, label: "🔍 Проверяю подробности и дополнительные подтверждения…" },
+        "sources-complete": { percent: 47, label: "✅ Фактическая база подготовлена…" },
+        "text-ai-start": { percent: 49, label: "✍️ Передаю проверенные факты текстовой модели…" },
+        "text-ai-attempt-1": { percent: 51, label: "✍️ Создаю первый вариант статьи…" },
+        "text-ai-attempt-2": { percent: 57, label: "📝 Переписываю вариант после редакторской проверки…" },
+        "text-ai-attempt-3": { percent: 63, label: "📝 Уточняю связность и фактическую точность…" },
+        "text-ai-attempt-4": { percent: 69, label: "📝 Выполняю последнюю редакторскую попытку…" },
+        "text-ai-result-1": { percent: 73, label: "🧩 Первый вариант получен, проверяю структуру…" },
+        "text-ai-result-2": { percent: 76, label: "🧩 Проверяю исправленный вариант…" },
+        "text-ai-result-3": { percent: 79, label: "🧩 Проверяю повторения и завершённость…" },
+        "text-ai-result-4": { percent: 82, label: "🧩 Завершаю контроль текста…" },
+        "text-ai-error": { percent: 70, label: "⚠️ Модель вернула ошибку; проверяю доступный резервный сценарий…" },
+        "image-ai": { percent: 84, label: "🎨 Генерирую/подбираю иллюстрацию…" },
+        "template-render": { percent: 91, label: "🖼 Собираю фирменную карточку…" },
+        "telegram-sendPhoto": { percent: 97, label: "📨 Передаю изображение и текст в Telegram…" },
+        "telegram-sendMessage": { percent: 97, label: "📨 Передаю текстовый черновик в Telegram…" },
       };
       const updateStatus = async (message, percent = null) => {
         if (!statusMessageId) return false;
@@ -2150,14 +2184,27 @@ export async function runDailyHolidayCron(controller, env) {
     const automaticProgress = async (stage) => {
       if (!automaticStatusId) return;
       const steps = {
-        calendar: [8, "📅 Проверяю календарь…"],
+        calendar: [3, "📅 Проверяю календарь…"],
+        "calendar-start": [2, "⏳ Запрос принят…"],
+        "calendar-fetch": [4, "📅 Загружаю список праздников…"],
+        "calendar-candidates-loaded": [9, "📅 Сверяю дату…"],
+        "calendar-confirm": [11, "🔎 Подтверждаю дату календаря…"],
+        "calendar-confirmed": [15, "✅ Дата подтверждена…"],
+        "sources-start": [16, "🔎 Проверяю источники…"],
+        "source-probe-1": [19, "📚 Проверяю источник 1…"], "source-probe-done-1": [23, "📚 Источник 1 обработан…"],
+        "source-probe-2": [25, "📚 Проверяю источник 2…"], "source-probe-done-2": [29, "📚 Источник 2 обработан…"],
+        "source-probe-3": [31, "📚 Проверяю источник 3…"], "source-probe-done-3": [34, "📚 Источник 3 обработан…"],
+        "source-probe-4": [35, "📚 Проверяю источник 4…"], "source-probe-done-4": [38, "📚 Источник 4 обработан…"],
+        "sources-selected": [40, "🧾 Выбираю подтверждённый материал…"], "source-detail": [43, "🔍 Дополняю и проверяю факты…"], "sources-complete": [47, "✅ Факты собраны…"],
+        "text-ai-start": [49, "✍️ Передаю факты текстовой модели…"],
         sources: [18, "🔎 Собираю факты из источников…"],
         "text-ai": [32, "✍️ Пишу и проверяю статью…"],
-        "text-ai-attempt-1": [32, "✍️ Формирую первый вариант статьи…"],
-        "text-ai-attempt-2": [36, "📝 Проверяю связность и повторы…"],
-        "text-ai-attempt-3": [40, "📝 Уточняю структуру статьи…"],
-        "text-ai-attempt-4": [44, "📝 Выполняю последнюю проверку текста…"],
-        "image-ai": [55, "🎨 Создаю иллюстрацию…"],
+        "text-ai-attempt-1": [51, "✍️ Формирую первый вариант статьи…"],
+        "text-ai-attempt-2": [57, "📝 Проверяю связность и повторы…"],
+        "text-ai-attempt-3": [63, "📝 Уточняю структуру статьи…"],
+        "text-ai-attempt-4": [69, "📝 Выполняю последнюю проверку текста…"],
+        "text-ai-result-1": [73, "🧩 Проверяю первый вариант…"], "text-ai-result-2": [76, "🧩 Проверяю редактуру…"], "text-ai-result-3": [79, "🧩 Проверяю повторы…"], "text-ai-result-4": [82, "🧩 Завершаю контроль текста…"], "text-ai-error": [70, "⚠️ Ошибка AI, проверяю резервный путь…"],
+        "image-ai": [84, "🎨 Создаю иллюстрацию…"],
         "template-render": [78, "🖼 Собираю фирменную карточку…"],
         "telegram-sendPhoto": [92, "📨 Отправляю черновик…"]
       };
