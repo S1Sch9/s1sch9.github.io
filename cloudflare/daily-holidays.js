@@ -623,15 +623,14 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
 
 export function buildHolidayIllustrationPrompt(title, description, subject) {
   return [
-    "Create a premium, beautifully art-directed editorial illustration for a school holiday poster. Draw ONLY the isolated subject, not a poster, card, banner, infographic or full environment.",
-    "THE EXACT HOLIDAY IS: " + String(title || "") + ".",
-    "THE ONLY ALLOWED SUBJECT: " + String(subject || "") + ". Follow this brief literally. Do not substitute schoolchildren, generic people, a celebration, or any unrelated motif.",
-    "OBJECT LIMIT: show exactly the one or two objects/subjects named in the brief, and absolutely nothing else. No extra people, props, decorations, stars, sparkles, icons, labels or symbols.",
-    "ART STYLE: refined semi-realistic hand-painted editorial artwork, like a high-end illustrated magazine or beautiful contemporary children's book. Natural believable proportions, rich but tasteful real-world colours, soft dimensional shading, delicate painterly texture, carefully rendered materials, elegant light and depth. NOT a flat vector icon, NOT clip-art, NOT a cartoon sticker, NOT a geometric pictogram. Avoid thick black outlines; if an outline is essential, use only the Council's deep navy #21145f. No electric or unrelated blue.",
-    "BACKGROUND: isolated cut-out subject on transparent background if supported; otherwise perfectly pure white #FFFFFF. No cream, beige, coloured panel, paper texture, gradient, room, landscape, scenery, floor, horizon, frame, vignette or cast shadow.",
-    "TEXT BAN: ZERO text of any kind. No letters, words, numbers, typography, handwriting, book titles, labels, signs, captions, logos, watermarks, pseudo-writing or marks resembling writing. Any book, page or object surface that could contain writing must be completely blank.",
-    "COMPOSITION: one large central subject, fully visible, occupying most of the square canvas, balanced silhouette, enough clean margin, no cropping.",
-    "No collage, no poster layout, no generic holiday-party imagery."
+    "Create a highly detailed, premium editorial photograph-style illustration for a beautifully designed school holiday card. The result must look professionally art-directed, richly detailed and visually memorable — never like a flat icon.",
+    "EXACT HOLIDAY: " + String(title || "") + ".",
+    "MAIN STORY / SUBJECT: " + String(subject || "") + ". Keep the central subject unmistakably recognizable and faithful to this brief.",
+    "ART DIRECTION: realistic materials and believable proportions; fine surface detail, subtle imperfections, layered depth, natural shadows, sophisticated cinematic studio lighting, controlled highlights, nuanced reflections, rich but tasteful colour grading, professional still-life or documentary photography quality. Use a thoughtfully composed real-world setting when it helps explain the holiday. Include a few contextually essential supporting details rather than leaving the subject floating in empty space.",
+    "VISUAL QUALITY: premium museum catalogue / editorial magazine image, crisp focal detail, soft depth of field, beautiful light falloff, balanced composition, tactile textures. Absolutely avoid flat vector art, simplistic geometry, pictograms, clip-art, emoji-like shapes, childish cartoons, thick outlines and generic AI-looking decoration.",
+    "BACKGROUND: clean and harmonious, preferably warm neutral studio or a softly blurred authentic environment; no loud gradients, graphic panels, frames or artificial glow.",
+    "TEXT BAN: no text, letters, numbers, labels, logos, watermarks or pseudo-writing.",
+    "The image should fill the square canvas with a clear focal point and enough breathing room; no awkward cropping, no collage, no poster typography."
   ].join(" ").slice(0, 2048);
 }
 
@@ -740,7 +739,38 @@ export function holidayQuotaFallbackSvg(title, description = "", subject = "") {
   const text = [title, description, subject].join(" ").toLocaleLowerCase("ru");
   let artwork = "";
   if (/геро[ея]в?\s+отечества|геро[ея]\s+россии|день\s+героя/.test(text)) {
-    artwork = '<defs><linearGradient id="heroGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b0"/><stop offset=".48" stop-color="#d9a53b"/><stop offset="1" stop-color="#9b681c"/></linearGradient></defs><g stroke="#21145f" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"><path d="M92 360 Q35 270 95 150 Q125 105 165 130 Q115 185 128 260 Q140 320 190 350" fill="none" stroke="#47734c" stroke-width="19"/><path d="M408 360 Q465 270 405 150 Q375 105 335 130 Q385 185 372 260 Q360 320 310 350" fill="none" stroke="#47734c" stroke-width="19"/><path d="M92 290 L53 264 M108 225 L65 210 M128 174 L91 150 M408 290 L447 264 M392 225 L435 210 M372 174 L409 150" fill="none" stroke="#47734c" stroke-width="13"/><path d="M250 65 L278 155 L374 155 L297 212 L326 306 L250 250 L174 306 L203 212 L126 155 L222 155Z" fill="url(#heroGold)"/><path d="M250 250 L250 385" stroke="#a51d35" stroke-width="28"/><path d="M220 370 L250 425 L280 370" fill="#a51d35"/></g>';
+    artwork = '<defs>' +
+      '<linearGradient id="heroGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff9d8"/><stop offset=".18" stop-color="#f4d77d"/><stop offset=".42" stop-color="#b77b22"/><stop offset=".62" stop-color="#f9e6a1"/><stop offset=".82" stop-color="#c28a2e"/><stop offset="1" stop-color="#76501b"/></linearGradient>' +
+      '<linearGradient id="heroRibbon" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#650d20"/><stop offset=".22" stop-color="#c51e3a"/><stop offset=".5" stop-color="#f04b5c"/><stop offset=".78" stop-color="#b31332"/><stop offset="1" stop-color="#56091b"/></linearGradient>' +
+      '<radialGradient id="heroBg"><stop offset="0" stop-color="#fffdf7"/><stop offset="1" stop-color="#eee9df"/></radialGradient>' +
+      '<filter id="heroShadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="13"/></filter>' +
+      '<filter id="heroMetal"><feGaussianBlur stdDeviation="1.2"/></filter>' +
+      '</defs>' +
+      '<rect width="500" height="500" rx="34" fill="url(#heroBg)"/>' +
+      '<ellipse cx="250" cy="414" rx="145" ry="25" fill="#47351f" opacity=".18" filter="url(#heroShadow)"/>' +
+      '<g fill="none" stroke="#355b3d" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M92 393 C38 322 66 192 147 115 C125 191 131 293 206 365" stroke-width="13"/>' +
+        '<path d="M408 393 C462 322 434 192 353 115 C375 191 369 293 294 365" stroke-width="13"/>' +
+      '</g>' +
+      '<g fill="#537b4c" stroke="#31583a" stroke-width="2">' +
+        '<path d="M111 330 Q52 301 63 254 Q112 258 130 303Z"/><path d="M119 270 Q65 226 91 185 Q137 204 143 248Z"/><path d="M142 210 Q111 160 147 130 Q184 164 169 203Z"/><path d="M164 338 Q116 324 122 285 Q165 286 184 323Z"/>' +
+        '<path d="M389 330 Q448 301 437 254 Q388 258 370 303Z"/><path d="M381 270 Q435 226 409 185 Q363 204 357 248Z"/><path d="M358 210 Q389 160 353 130 Q316 164 331 203Z"/><path d="M336 338 Q384 324 378 285 Q335 286 316 323Z"/>' +
+      '</g>' +
+      '<path d="M224 118 L190 75 L164 95 L202 163Z" fill="url(#heroRibbon)" stroke="#79152a" stroke-width="4"/>' +
+      '<path d="M276 118 L310 75 L336 95 L298 163Z" fill="url(#heroRibbon)" stroke="#79152a" stroke-width="4"/>' +
+      '<path d="M211 115 Q250 137 289 115 L319 341 Q250 380 181 341Z" fill="url(#heroRibbon)" stroke="#771329" stroke-width="5"/>' +
+      '<path d="M222 130 L235 344 M278 130 L265 344" stroke="#ff9aa2" stroke-width="5" opacity=".5"/>' +
+      '<path d="M181 330 L218 342 L205 435 L166 405Z" fill="url(#heroRibbon)" stroke="#771329" stroke-width="4"/>' +
+      '<path d="M319 330 L282 342 L295 435 L334 405Z" fill="url(#heroRibbon)" stroke="#771329" stroke-width="4"/>' +
+      '<circle cx="250" cy="235" r="112" fill="#4a3215" opacity=".16" filter="url(#heroShadow)"/>' +
+      '<circle cx="250" cy="225" r="104" fill="url(#heroGold)" stroke="#8b5a17" stroke-width="8"/>' +
+      '<circle cx="250" cy="225" r="91" fill="none" stroke="#fff1b7" stroke-width="3"/>' +
+      '<circle cx="250" cy="225" r="81" fill="none" stroke="#9d6c20" stroke-width="2" stroke-dasharray="2 7"/>' +
+      '<path d="M250 151 L270 194 L318 201 L283 235 L291 284 L250 261 L209 284 L217 235 L182 201 L230 194Z" fill="#fff1b3" stroke="#9a671b" stroke-width="6" stroke-linejoin="round"/>' +
+      '<path d="M250 168 L263 201 L299 207 L273 232 L280 266 L250 248 L220 266 L227 232 L201 207 L237 201Z" fill="url(#heroGold)" stroke="#d19a3e" stroke-width="3" stroke-linejoin="round"/>' +
+      '<circle cx="250" cy="225" r="18" fill="#fff7d6" opacity=".85"/>' +
+      '<g fill="#fff7d6" opacity=".85"><circle cx="250" cy="132" r="4"/><circle cx="316" cy="159" r="4"/><circle cx="343" cy="225" r="4"/><circle cx="316" cy="291" r="4"/><circle cx="250" cy="318" r="4"/><circle cx="184" cy="291" r="4"/><circle cx="157" cy="225" r="4"/><circle cx="184" cy="159" r="4"/></g>' +
+      '<path d="M203 128 Q250 145 297 128" fill="none" stroke="#fff8d9" stroke-width="5" opacity=".75"/>';
   } else
   if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/.test(text)) {
     artwork = '<g stroke="#21145f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><circle cx="145" cy="125" r="43" fill="#f2c39a"/><circle cx="250" cy="95" r="48" fill="#d99b72"/><circle cx="355" cy="125" r="43" fill="#f0c69e"/><path d="M82 345 Q78 230 145 205 Q212 230 208 345Z" fill="#e76c83"/><path d="M175 365 Q168 215 250 190 Q332 215 325 365Z" fill="#70b9e4"/><path d="M292 345 Q288 230 355 205 Q422 230 418 345Z" fill="#65b78b"/><path d="M190 270 Q220 300 250 270 Q280 300 310 270" fill="none" stroke="#21145f" stroke-width="13"/></g>';
