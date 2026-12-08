@@ -202,7 +202,8 @@ function plain(html) {
 // also collects the date timeline, unrelated holidays, captions and footer.
 export function holidayArticleParagraphs(html) {
   const source = String(html || "");
-  const article = source.match(/<div\b[^>]*class=["'][^"']*\bmaintext\b[^"']*["'][^>]*>([\s\S]*?)<\/div>\s*<p\b[^>]*class=["'][^"']*\bbigLink\b/i);
+  const article = source.match(/<div\b[^>]*class=["'][^"']*\bmaintext\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)
+    || source.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i);
   if (!article) return [];
   return Array.from(article[1].matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
     .filter(match => !/<img\b/i.test(match[1]) && !/<sup\b/i.test(match[1]))
@@ -1008,7 +1009,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     // Quota-free editorial mode: compose a source-backed article deterministically.
     const sourceSentences = [chosen.description, verifiedSourceDetails, supplementarySourceText]
       .join(" ").replace(/\s+/g, " ").split(/(?<=[.!?])\s+/)
-      .map(value => value.trim()).filter(value => value.length >= 35 && value.length <= 180)
+      .map(value => value.trim()).filter(value => value.length >= 35 && value.length <= 420)
       .filter(value => !/подписывайтесь|реклама|комментарии|регистрация|calend\.ru/i.test(value));
     const uniqueFacts = [];
     for (const sentence of sourceSentences) {
@@ -1892,6 +1893,15 @@ export async function runDailyHolidayCron(controller, env) {
       let result;
       const statusRow = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = 'manual_draft_status_message_id'").first();
       let statusMessageId = Number(statusRow && statusRow.value || 0);
+      if (statusMessageId) {
+        try { await tg(env, "deleteMessage", { chat_id: String(env.TELEGRAM_ADMIN_ID), message_id: statusMessageId }); } catch {}
+      }
+      const freshStatus = await tg(env, "sendMessage", {
+        chat_id: String(env.TELEGRAM_ADMIN_ID),
+        text: "🗓 «Праздник каждый день»\\n\\n⏳ Подготовка черновика на " + formatHolidayDate(requestedDate) + "\\n\\n🔄 Сейчас: запускаю календарную проверку.\\n\\nПубликация — только после твоего подтверждения."
+      });
+      statusMessageId = Number(freshStatus && freshStatus.message_id || 0);
+      if (statusMessageId) await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES ('manual_draft_status_message_id', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(String(statusMessageId)).run();
       const progressText = {
         "calendar-start": { percent: 2, label: "⏳ Запрос принят, готовлю календарную проверку…" },
         "calendar-fetch": { percent: 4, label: "📅 Загружаю список праздников на выбранную дату…" },
@@ -1931,7 +1941,7 @@ export async function runDailyHolidayCron(controller, env) {
         const value = isProgress ? Math.max(0, Math.min(100, percent)) : 100;
         const filled = Math.round(value / 10);
         const rendered = isProgress
-          ? "⚙️ Бот работает · «Праздник каждый день»\n\n" + "▰".repeat(filled) + "▱".repeat(10-filled) + " " + value + "%\n" + message + "\n\nИндикатор показывает текущий этап подготовки; после перехода к следующему этапу обновится."
+          ? "🗓 «Праздник каждый день»\n\n" + "▓".repeat(filled) + "░".repeat(10-filled) + " " + value + "%\n\n🔄 Сейчас: " + message + "\n\nПубликация — только после твоего подтверждения."
           : message;
         try {
           await tg(env, "editMessageText", {
