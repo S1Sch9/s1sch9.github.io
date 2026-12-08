@@ -225,7 +225,11 @@ assert.ok(daily.includes('bind("full_text_message:" + date, String(fullPostSent.
 assert.ok(daily.includes('bind("full_text_message:" + date, String(sent.message_id))'));
 assert.ok(daily.includes("const bodyBudget = 1000 - fixedCaptionLength"));
 assert.ok(daily.includes('photo: photo.file_id,'));
-assert.ok(daily.includes('caption: captionRow.value,'));
+const textPhotoBlock = daily.slice(daily.indexOf("if (photoDraft && waiting"), daily.indexOf('await tg(env, "sendMessage", { chat_id: adminId, text: "📷 Фото получил!'));
+assert.ok(textPhotoBlock.includes("caption: shortCaption,"), "Photo caption must stay short to respect Telegram's 1024-character caption limit");
+assert.ok(!textPhotoBlock.includes("caption: captionRow.value,"), "Never put the full article in a Telegram photo caption");
+assert.ok(textPhotoBlock.includes("text: captionRow.value,"), "Preserve the complete article as a separate Telegram message");
+assert.ok(textPhotoBlock.includes('"full_text_message:" + photoDraft.date'), "Link the full article to the photo draft for publication");
 assert.ok(daily.includes('await tg(env, "sendPhoto", {'));
 assert.ok(daily.includes('await tg(env, "deleteMessage", { chat_id: adminId, message_id: photoDraft.message_id }'));
 assert.ok(daily.includes('await tg(env, "copyMessage", { chat_id: CHANNEL, from_chat_id: adminId, message_id: fullTextMessageId })'));
