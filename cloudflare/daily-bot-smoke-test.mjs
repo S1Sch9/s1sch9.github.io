@@ -239,7 +239,7 @@ assert.ok(daily.includes('await tg(env, "sendPhoto", {'));
 assert.ok(daily.includes('await tg(env, "deleteMessage", { chat_id: adminId, message_id: photoDraft.message_id }'));
 assert.ok(daily.includes('await tg(env, "copyMessage", { chat_id: CHANNEL, from_chat_id: adminId, message_id: fullTextMessageId })'), "Keep backward compatibility for older pending drafts");
 assert.ok(daily.includes('await tg(env, "copyMessage", { chat_id: CHANNEL, from_chat_id: String(draft.chat_id), message_id: fullTextMessageId })'), "Keep backward compatibility for older scheduled drafts");
-assert.ok(daily.includes("text: postHtml, parse_mode: \"HTML\", disable_web_page_preview: true"));
+assert.ok(daily.includes('text: postHtml, parse_mode: "HTML", reply_markup: keyboard, disable_web_page_preview: true'), "Text-only mode remains a single complete text message until a photo is attached");
 assert.ok(daily.includes("escapeHtml(body)"));
 assert.ok(daily.includes("renderHolidayTemplate(safeTemplate, dateForImage, chosen.title, illustrationDataUrl, body)"));
 assert.ok(daily.includes("return paragraphs.join"));
