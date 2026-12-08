@@ -1038,6 +1038,22 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     let imagePrompt = "";
     const sourceForPrompt = [chosen.description, verifiedSourceDetails, supplementarySourceText]
       .filter(Boolean).join("\n\n").slice(0, 5600);
+    const editorialDateLabel = new Intl.DateTimeFormat("ru-RU", {
+      timeZone: "Europe/Moscow", day: "numeric", month: "long"
+    }).format(new Date(date + "T12:00:00+03:00"));
+    const editorialFixedParts = [
+      "Доброе утро! ☀️",
+      "Наша ежедневная рубрика «Праздник каждый день»!",
+      editorialDateLabel + "\n" + chosen.title,
+      "Желаем вам отличного дня! 😊",
+      "👉 С1Шк9.Сайт | TGK | MAX"
+    ];
+    const editorialBodyBudget = 1000 - editorialFixedParts.reduce((total, part) => total + part.length, 0) - 10;
+    const editorialBodyMax = Math.min(650, editorialBodyBudget - 24);
+    const editorialBodyMin = Math.min(480, editorialBodyMax - 80);
+    if (editorialBodyMax < 440) {
+      throw new Error("Название праздника слишком длинное для полноценной статьи в подписи Telegram.");
+    }
     if (sourceForPrompt.replace(/\s+/g, " ").trim().length < 240) {
       throw new Error("Недостаточно проверенного материала о празднике. Бот не будет придумывать содержание или заполнять текст общими фразами.");
     }
@@ -1057,17 +1073,17 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       "СВЯЗНОСТЬ: каждый абзац продолжает предыдущий; у статьи одна главная мысль и понятная логика. Не начинай все абзацы одинаково. Не повторяй название праздника без необходимости. Не используй фразы-заглушки вроде «эта тема объясняет», «в справочном материале отмечается», «праздник помогает узнать больше», «это напоминает нам о важности».",
       "СТИЛЬ: хороший естественный русский язык, живой и уважительный тон, конкретика, плавные переходы, чередование коротких и длинных предложений. Не канцелярит, не сухая энциклопедия, не рекламный текст.",
       "ТОЧНОСТЬ: не придумывай даты, имена, страны, традиции, статистику и причинно-следственные связи. Не переноси факты с похожих праздников. Если источник противоречив или ненадёжен, не используй спорный факт.",
-      "ОБЪЁМ И ФОРМАТ: примерно 650–850 символов; ровно три абзаца, по 2–3 полноценных предложения в каждом. Верни только текст этих трёх абзацев — без заголовка, даты, приветствия, пожелания, ссылок, подписи и эмодзи."
+      "ОБЪЁМ И ФОРМАТ: строго от " + editorialBodyMin + " до " + editorialBodyMax + " символов с пробелами. Это обязательный лимит: весь пост вместе с приветствием, датой, названием, пожеланием и подписью должен поместиться в одну подпись Telegram. Ровно три абзаца, по 2 полноценных предложения в каждом. Верни только текст этих трёх абзацев — без заголовка, даты, приветствия, пожелания, ссылок, подписи и эмодзи."
     ].join("\n");
 
     let lastAiCandidate = "";
     let textAiError = "";
-    for (let attempt = 0; attempt < 3 && !isQualityHolidayPostBody(body); attempt++) {
+    for (let attempt = 0; attempt < 3 && (!isQualityHolidayPostBody(body) || body.length > editorialBodyMax); attempt++) {
       try {
         const retryNote = attempt
           ? "\n\nПредыдущий вариант не прошёл редакторскую проверку: " +
-            (holidayPostQualityIssue(lastAiCandidate) || "не выполнены требования к связности и содержанию") +
-            ". Напиши статью заново. Исправь проблему, сохрани интересные факты, не добавляй неподтверждённое и не заменяй содержание общими словами."
+            (lastAiCandidate.length > editorialBodyMax ? "текст длиннее допустимого лимита " + editorialBodyMax + " символов (получено " + lastAiCandidate.length + ")" : holidayPostQualityIssue(lastAiCandidate) || "не выполнены требования к связности и содержанию") +
+            ". Напиши статью заново в пределах " + editorialBodyMin + "–" + editorialBodyMax + " символов с пробелами. Сохрани наиболее интересные факты и связность, сократи второстепенные детали, не обрывай предложения и не добавляй неподтверждённое."
           : "";
         const answer = await withTimeout(env.AI.run(TEXT_MODEL, {
           messages: [
@@ -1079,14 +1095,14 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
           temperature: attempt === 0 ? 0.58 : 0.42
         }), AI_TIMEOUT_MS, "Написание статьи о празднике");
         lastAiCandidate = cleanHolidayPostBody(modelText(answer));
-        if (isQualityHolidayPostBody(lastAiCandidate)) body = lastAiCandidate;
+        if (isQualityHolidayPostBody(lastAiCandidate) && lastAiCandidate.length <= editorialBodyMax) body = lastAiCandidate;
       } catch (error) {
         textAiError = String(error && error.message || "ошибка текстовой модели").slice(0, 650);
         if (/daily free allocation|used up.*allocation|10,000 neurons|quota.*exhaust|neurons.*upgrade/i.test(textAiError)) break;
       }
     }
 
-    if (!isQualityHolidayPostBody(body)) {
+    if (!isQualityHolidayPostBody(body) || body.length > editorialBodyMax) {
       throw new Error("Не удалось подготовить полноценную статью. Черновик не создан, чтобы не публиковать несвязный или шаблонный текст. " +
         (textAiError ? "Причина: " + textAiError : "Последняя редакторская проверка: " + (holidayPostQualityIssue(lastAiCandidate) || "модель не вернула подходящий текст")) +
         ". Попробуй создать черновик позже.");
@@ -1098,25 +1114,25 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       const polished = await withTimeout(env.AI.run(TEXT_MODEL, {
         messages: [
           { role: "system", content: "Ты опытный литературный редактор научно-популярного журнала. Отредактируй всю статью как единый рассказ: сделай её живой, ясной, логичной и увлекательной. Не добавляй фактов, не меняй смысл и не заполняй пробелы общими фразами." },
-          { role: "user", content: "Тема: " + chosen.title + "\n\nПроверенные материалы:\n" + sourceForPrompt + "\n\nЧерновик:\n" + body + "\n\nПроведи полноценную литературную редактуру. Первый абзац должен заинтересовать и раскрыть смысл/подтверждённое происхождение. Второй — естественно продолжить мысль двумя наиболее любопытными конкретными деталями. Третий — связать тему с сегодняшней жизнью и завершить запоминающейся точной мыслью. Каждое предложение должно логически подхватывать предыдущее. Убери повторы, сухое перечисление, канцелярит, шаблонные вводные и фразы, подходящие к любому празднику. Сохрани только факты, подтверждённые материалами. Ровно три абзаца, в каждом 2–3 законченных предложения, примерно 650–850 символов. Верни только окончательный текст." }
+          { role: "user", content: "Тема: " + chosen.title + "\n\nПроверенные материалы:\n" + sourceForPrompt + "\n\nЧерновик:\n" + body + "\n\nПроведи полноценную литературную редактуру. Первый абзац должен заинтересовать и раскрыть смысл/подтверждённое происхождение. Второй — естественно продолжить мысль двумя наиболее любопытными конкретными деталями. Третий — связать тему с сегодняшней жизнью и завершить запоминающейся точной мыслью. Каждое предложение должно логически подхватывать предыдущее. Убери повторы, сухое перечисление, канцелярит, шаблонные вводные и фразы, подходящие к любому празднику. Сохрани только факты, подтверждённые материалами. Ровно три абзаца, в каждом 2 законченных предложения. Итоговый объём — от " + editorialBodyMin + " до " + editorialBodyMax + " символов с пробелами; весь пост обязан поместиться в одну подпись Telegram. Верни только окончательный текст." }
         ],
         chat_template_kwargs: { enable_thinking: false, clear_thinking: true },
         max_tokens: 1100,
         temperature: 0.32
       }), AI_TIMEOUT_MS, "Финальная литературная редактура");
       const polishedBody = cleanHolidayPostBody(modelText(polished));
-      if (isQualityHolidayPostBody(polishedBody)) body = polishedBody;
+      if (isQualityHolidayPostBody(polishedBody) && polishedBody.length <= editorialBodyMax) body = polishedBody;
       else console.warn("Editorial polish rejected; retaining validated article:", holidayPostQualityIssue(polishedBody));
     } catch (error) {
       console.warn("Editorial polish unavailable; retaining validated article:", error && error.message ? error.message : "unknown error");
     }
 
-    if (!isQualityHolidayPostBody(body)) {
+    if (!isQualityHolidayPostBody(body) || body.length > editorialBodyMax) {
       throw new Error("Финальная редактура не прошла проверку. Черновик не создан.");
     }
     if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(chosen.title)) {
       const childBody = childDayBody();
-      if (isQualityHolidayPostBody(childBody)) body = childBody;
+      if (isQualityHolidayPostBody(childBody) && childBody.length <= editorialBodyMax) body = childBody;
     }
     if (draftMode !== "text") {
       imagePrompt = fallbackHolidayIllustrationSubject(chosen.title, chosen.description);
@@ -1170,7 +1186,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     ].join("\n\n");
     const visiblePostText = [postParts[0], postParts[1], postParts[2], body, postParts[4], "👉 С1Шк9.Сайт | TGK | MAX"].join("\n\n");
     if (visiblePostText.length > 1000) {
-      throw new Error("Полный пост не помещается в одну подпись Telegram. Черновик не отправлен, текст не обрезан.");
+      throw new Error("Редакторская проверка длины не пройдена: пост превышает безопасный лимит подписи Telegram. Черновик не отправлен и текст не обрезан.");
     }
     if (draftMode === "text") {
       const keyboard = { inline_keyboard: [
