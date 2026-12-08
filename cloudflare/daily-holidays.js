@@ -670,16 +670,16 @@ function holidaySvgDataUrl(svg) {
 async function findCommonsHolidayIllustration(env, title, description, subject) {
   const holidayName = String(title || "").toLocaleLowerCase("ru");
   const artHoliday = /худож|живопис|искусств|рисован|картин/.test(holidayName);
-  const heroHoliday = /геро[ея]в?\\s+отечества|геро[ея]\\s+россии|день\\s+героя/i.test(holidayName);
+  const heroHoliday = /геро[ея]в?\s+отечества|геро[ея]\s+россии|день\s+героя/i.test(holidayName);
   const query = heroHoliday
     ? "Russia Hero of the Fatherland Day state award medal gold star red ribbon laurel"
     : /гиннесс|рекорд/i.test(holidayName)
       ? "Guinness World Records trophy book"
       : artHoliday
         ? "artist painter painting canvas easel paintbrush palette art studio"
-        : /день\\s+реб[её]нка|прав\\w*\\s+реб[её]нка|детств/i.test(holidayName)
+        : /день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(holidayName)
           ? "World Children's Day children playing together friends school"
-          : [title, subject, description].filter(Boolean).join(" ").replace(/[^\\p{L}\\p{N} ]/gu, " ").replace(/\\s+/g, " ").slice(0, 150);
+          : [title, subject, description].filter(Boolean).join(" ").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").slice(0, 150);
   const api = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=" +
     encodeURIComponent(query) + "&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1600&format=json";
   try {
@@ -739,7 +739,7 @@ async function findCommonsHolidayIllustration(env, title, description, subject) 
 export function holidayQuotaFallbackSvg(title, description = "", subject = "") {
   const text = [title, description, subject].join(" ").toLocaleLowerCase("ru");
   let artwork = "";
-  if (/геро[ея]в?\\s+отечества|геро[ея]\\s+россии|день\\s+героя/.test(text)) {
+  if (/геро[ея]в?\s+отечества|геро[ея]\s+россии|день\s+героя/.test(text)) {
     artwork = '<defs><linearGradient id="heroGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b0"/><stop offset=".48" stop-color="#d9a53b"/><stop offset="1" stop-color="#9b681c"/></linearGradient></defs><g stroke="#21145f" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"><path d="M92 360 Q35 270 95 150 Q125 105 165 130 Q115 185 128 260 Q140 320 190 350" fill="none" stroke="#47734c" stroke-width="19"/><path d="M408 360 Q465 270 405 150 Q375 105 335 130 Q385 185 372 260 Q360 320 310 350" fill="none" stroke="#47734c" stroke-width="19"/><path d="M92 290 L53 264 M108 225 L65 210 M128 174 L91 150 M408 290 L447 264 M392 225 L435 210 M372 174 L409 150" fill="none" stroke="#47734c" stroke-width="13"/><path d="M250 65 L278 155 L374 155 L297 212 L326 306 L250 250 L174 306 L203 212 L126 155 L222 155Z" fill="url(#heroGold)"/><path d="M250 250 L250 385" stroke="#a51d35" stroke-width="28"/><path d="M220 370 L250 425 L280 370" fill="#a51d35"/></g>';
   } else
   if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/.test(text)) {
