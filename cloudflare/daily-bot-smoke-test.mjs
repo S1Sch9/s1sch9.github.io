@@ -49,6 +49,7 @@ assert.equal(holidayPostQualityIssue(qualityPost), "");
 assert.match(holidayPostQualityIssue("Один короткий абзац."), /ровно три отдельных абзаца/);
 assert.ok(isQualityHolidayPostBody(qualityPost.replace(/\n\n/g, "\n")), "AI output with single line breaks between paragraphs should pass editorial validation");
 assert.ok(!isQualityHolidayPostBody("Обрывок.\n\nДень работника свеклосахарной отрасли.\n\nФото: Shutterstock."));
+assert.ok(!isQualityHolidayPostBody("«Международный день художника» посвящён теме: 8 декабря отмечается творческий праздник. Эта тема объясняет, почему дата отмечена в календаре.\n\nВ справочном материале отмечается: праздник был учреждён в 2007 году М. Дополнительная деталь: праздник отмечается ежегодно.\n\nПраздник помогает узнать больше о людях и событиях. Он напоминает, почему важно сохранять интерес к этой теме."), "template filler and broken fragments must fail editorial validation");
 
 const pollutedTitle = normalizeHolidayTitle("Всемирный день ребенка /holidays/0/0/106/ Именины Елизавета, Валерий. День работника налоговых органов Российской Федерации");
 assert.equal(pollutedTitle, "Всемирный день ребенка");
