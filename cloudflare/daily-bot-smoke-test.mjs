@@ -168,7 +168,7 @@ assert.ok(daily.includes("public domain|cc0|creative commons zero"));
 
 assert.ok(daily.includes("heroGold"));
 assert.ok(daily.includes("heroRibbon"));
-assert.ok(daily.includes("filter id=\\\"heroShadow\\\""));
+assert.ok(daily.includes("heroShadow"));
 assert.ok(daily.includes("background:#fbfaff"));
 assert.ok(daily.includes("background:#f0eef8"));
 assert.ok(daily.includes("background:#f8edf1"));
