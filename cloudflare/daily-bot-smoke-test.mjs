@@ -9,6 +9,10 @@ const sample = {
 };
 
 assert.equal(modelText({ response: sample }), JSON.stringify(sample));
+const dailySource = fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "utf8");
+assert.match(dailySource, /const TEXT_MODEL = "@cf\/google\/gemma-4-26b-a4b-it";/);
+assert.match(dailySource, /const AI_TIMEOUT_MS = 60000;/);
+assert.ok(dailySource.includes("env.AI.run(TEXT_MODEL"), "holiday article generation must use the configured Workers AI model");
 assert.equal(modelText({ choices: [{ message: { content: JSON.stringify(sample) } }] }), JSON.stringify(sample));
 assert.equal(modelText({ choices: [{ message: { content: "Текст статьи", refusal: null } }], usage: { completion_tokens: 20 } }), "Текст статьи");
 assert.equal(modelText({ choices: [{ message: { content: [{ type: "text", text: JSON.stringify(sample) }] } }] }), JSON.stringify(sample));
