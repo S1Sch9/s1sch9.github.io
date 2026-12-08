@@ -582,6 +582,10 @@ export function fallbackHolidayIllustrationSubject(title, description, body = ""
   const clean = value => String(value || "").replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&")
     .replace(/\s+/g, " ").trim();
+  const name = clean(title).toLocaleLowerCase("ru");
+  if (/худож|живопис|искусств|рисован|картин/.test(name)) {
+    return "A real artist painting at a wooden easel, clearly visible canvas with a richly coloured landscape painting, artist's wooden palette with vivid paint dabs and several fine paintbrushes. The scene must unmistakably communicate painting and visual art.";
+  }
   const context = [clean(description), clean(body)].find(value => value.length >= 24) || "";
   if (context) {
     return ("A literal, recognizable scene based on the exact holiday “" +
@@ -599,6 +603,9 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
   const name = clean(title).toLocaleLowerCase("ru");
   if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/.test(name)) {
     return "Three real children of different ages standing together, smiling naturally and holding hands, joyful everyday childhood, unmistakably children and no globe or planet.";
+  }
+  if (/худож|живопис|искусств|рисован|картин/.test(name)) {
+    return "A skilled artist at a wooden easel, painting a vivid landscape on a canvas; show a wooden palette with distinct paint colours and several paintbrushes. The central subject must clearly read as painting and fine art.";
   }
   if (/гиннесс|рекорд/.test(name)) {
     return "Exactly two objects and nothing else: one elegant golden trophy standing beside one open, deep-navy record book. The book cover and all pages are completely blank, with absolutely no writing, lettering, symbols or numbers. No people.";
@@ -657,28 +664,40 @@ function holidaySvgDataUrl(svg) {
 
 async function findCommonsHolidayIllustration(env, title, description, subject) {
   const holidayName = String(title || "").toLocaleLowerCase("ru");
+  const artHoliday = /худож|живопис|искусств|рисован|картин/.test(holidayName);
   const query = /гиннесс|рекорд/i.test(holidayName)
     ? "Guinness World Records trophy book"
-    : /день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(holidayName)
-      ? "World Children's Day children playing together friends school"
-      : [title, subject, description].filter(Boolean).join(" ").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").slice(0, 150);
-  const api = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=10&gsrsearch=" +
-    encodeURIComponent(query) + "&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1200&format=json";
+    : artHoliday
+      ? "artist painter painting canvas easel paintbrush palette art studio"
+      : /день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(holidayName)
+        ? "World Children's Day children playing together friends school"
+        : [title, subject, description].filter(Boolean).join(" ").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").slice(0, 150);
+  const api = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=" +
+    encodeURIComponent(query) + "&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1600&format=json";
   try {
     const response = await fetchWithTimeout(api, { headers: { Accept: "application/json" } }, REQUEST_TIMEOUT_MS, "Поиск иллюстрации в Wikimedia Commons");
     if (!response.ok) return null;
     const payload = await response.json();
     const pages = Object.values(payload && payload.query && payload.query.pages || {});
     const rankedPages = pages.map(page => {
-      const label = String(page.title || "").toLocaleLowerCase("en");
-      let score = 0;
-      if (/children|child|childhood|kids|play|school|friend/.test(label)) score += 5;
-      if (/world.?children.?s.?day/.test(label)) score += 8;
-      if (/planet|earth|globe|space/.test(label) && /день\s+реб[её]нка|детств/i.test(holidayName)) score -= 8;
-      return { page, score };
-    }).sort((a, b) => b.score - a.score);
-    for (const { page } of rankedPages.slice(0, 8)) {
       const info = page.imageinfo && page.imageinfo[0];
+      const metadata = info && info.extmetadata || {};
+      const descriptionText = String(metadata.ImageDescription && metadata.ImageDescription.value || "").replace(/<[^>]*>/g, " ");
+      const objectName = String(metadata.ObjectName && metadata.ObjectName.value || "");
+      const label = [page.title, objectName, descriptionText].join(" ").toLocaleLowerCase("en");
+      let score = 0;
+      if (artHoliday) {
+        if (/artist|painter|painting|artwork|paintbrush|easel|canvas|palette|art studio|drawing|fine art|portrait|museum|gallery/.test(label)) score += 5;
+        if (/earth|globe|planet|world map|flag|logo|icon|clip.?art|diagram|poster/.test(label)) score -= 8;
+      } else {
+        if (/children|child|childhood|kids|play|school|friend/.test(label)) score += 5;
+        if (/world.?children.?s.?day/.test(label)) score += 8;
+        if (/planet|earth|globe|space/.test(label) && /день\s+реб[её]нка|детств/i.test(holidayName)) score -= 8;
+      }
+      return { page, score, info };
+    }).sort((a, b) => b.score - a.score);
+    for (const { page, score, info } of rankedPages.slice(0, 12)) {
+      if (artHoliday && score < 5) continue;
       if (!info || !info.thumburl || !["image/png", "image/jpeg", "image/webp"].includes(info.thumbmime || info.mime)) continue;
       if (Number(info.thumbwidth || info.width || 0) < 500 || Number(info.thumbheight || info.height || 0) < 500) continue;
       if (Number(info.size || 0) > 12000000) continue;
@@ -721,7 +740,9 @@ export function holidayQuotaFallbackSvg(title, description = "", subject = "") {
     artwork = '<path d="M250 80 C145 110 100 215 145 300 C190 360 310 360 355 300 C400 215 355 110 250 80Z" fill="#65b78b" stroke="#21145f" stroke-width="13"/><path d="M250 115 V330 M250 220 Q180 180 165 150 M250 270 Q320 225 340 190" stroke="#fff9e8" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M180 390 Q250 345 320 390" stroke="#d5a74a" stroke-width="20" stroke-linecap="round"/>';
   } else if (/спорт|футбол|олимп|здоров|игр/.test(text)) {
     artwork = '<circle cx="250" cy="250" r="165" fill="#f6f7fb" stroke="#21145f" stroke-width="13"/><path d="M250 190 L305 230 L285 295 L215 295 L195 230Z" fill="#21145f"/><path d="M250 190 L160 145 M305 230 L385 210 M285 295 L330 370 M215 295 L160 365 M195 230 L120 210" stroke="#21145f" stroke-width="12" fill="none"/><path d="M160 145 L120 210 L160 365 L330 370 L385 210 L250 190Z" stroke="#21145f" stroke-width="10" fill="none"/>';
-  } else if (/\bмир\b|планет|международ|глобал|страна|народ/.test(text)) {
+  } else if (/худож|живопис|искусств|рисован|картин/.test(text)) {
+    artwork = '<defs><linearGradient id="canvas" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8e7b5"/><stop offset="1" stop-color="#d9e7ef"/></linearGradient><linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9783f"/><stop offset="1" stop-color="#754326"/></linearGradient></defs><path d="M250 85 L250 410 M170 410 L250 85 L330 410 M125 410 H375" fill="none" stroke="#754326" stroke-width="16" stroke-linecap="round"/><rect x="142" y="95" width="216" height="185" rx="8" fill="url(#wood)" stroke="#21145f" stroke-width="8"/><rect x="158" y="111" width="184" height="153" rx="3" fill="url(#canvas)"/><circle cx="220" cy="170" r="32" fill="#e7ad45"/><path d="M158 230 Q210 175 255 220 T342 205 V264 H158Z" fill="#5b9872"/><path d="M158 245 Q220 220 270 245 T342 238" fill="none" stroke="#fff4d8" stroke-width="9"/><path d="M90 300 Q55 345 92 390 Q135 420 166 383 Q188 345 150 306Z" fill="#f3d9aa" stroke="#21145f" stroke-width="8"/><circle cx="112" cy="340" r="12" fill="#d65f56"/><circle cx="143" cy="353" r="12" fill="#4c83b5"/><circle cx="112" cy="378" r="12" fill="#e5b544"/><path d="M390 105 L300 300" stroke="#754326" stroke-width="12" stroke-linecap="round"/><path d="M382 90 Q404 65 417 87 L400 125Z" fill="#c45a45" stroke="#21145f" stroke-width="6"/>';
+  } else if (/день\s+земли|планет|глобус|земной\s+шар|защит[аы]\s+земли/.test(text)) {
     artwork = '<circle cx="250" cy="250" r="170" fill="#70b9e4" stroke="#21145f" stroke-width="13"/><path d="M145 135 Q190 115 210 170 L185 220 L225 260 L200 320 L155 300 L125 220Z M295 120 L350 155 L330 205 L370 235 L340 290 L285 270 L260 215 L280 170Z M220 335 L275 320 L290 365 L250 400 L215 375Z" fill="#65b78b" stroke="#21145f" stroke-width="7"/>';
   } else {
     artwork = '<path d="M250 80 C190 115 105 190 110 290 C120 365 195 410 250 420 C305 410 380 365 390 290 C395 190 310 115 250 80Z" fill="#e8b33d" stroke="#21145f" stroke-width="13"/><path d="M250 125 C210 180 175 230 180 290 C190 330 225 355 250 370 C275 355 310 330 320 290 C325 230 290 180 250 125Z" fill="#fff0a6" stroke="#21145f" stroke-width="8"/>';
@@ -1024,18 +1045,18 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       if (key && !uniqueFacts.some(item => item.key === key)) uniqueFacts.push({ key, sentence });
       if (uniqueFacts.length >= 5) break;
     }
-    const lead = String(chosen.description || "").replace(/[.!?]+$/, "").trim().slice(0, 140);
+    const lead = String(chosen.description || "").replace(/[.!?]+$/, "").trim().slice(0, 105);
     if (lead.length < 25) throw new Error("Календарь не предоставил достаточно фактов для публикации без AI-квоты.");
-    const factA = uniqueFacts[0] && uniqueFacts[0].sentence.slice(0, 180);
-    const factB = uniqueFacts.find(item => item.sentence !== uniqueFacts[0]?.sentence)?.sentence.slice(0, 180);
+    const factA = uniqueFacts[0] && uniqueFacts[0].sentence.slice(0, 118);
+    const factB = uniqueFacts.find(item => item.sentence !== uniqueFacts[0]?.sentence)?.sentence.slice(0, 118);
     body = [
       "«" + chosen.title + "» посвящён теме: " + lead + ". Эта тема объясняет, почему дата отмечена в календаре.",
       (factA ? "В справочном материале отмечается: " + factA.replace(/[.!?]+$/, "") + ". " :
         "Календарная заметка раскрывает основную идею даты. ") +
         (factB ? "Дополнительная деталь: " + factB.replace(/[.!?]+$/, "") + "." :
           "Она позволяет подробнее понять содержание праздника."),
-      "Тема даты связана с культурой, знаниями и общественной жизнью. " +
-        "Важно не только запомнить название, но и разобраться в его смысле, опираясь на подтверждённые сведения."
+      "Праздник помогает узнать больше о людях, событиях или идеях, с которыми связана эта дата. " +
+        "Он напоминает, почему важно сохранять интерес к этой теме."
     ].join("\n\n");
     if (!isQualityHolidayPostBody(body)) {
       throw new Error("Текст не прошёл редакторскую проверку (" + holidayPostQualityIssue(body) + "). Источники: " + uniqueFacts.length + " фактов; черновик не создан.");
@@ -1078,9 +1099,9 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       "👉 С1Шк9.Сайт | TGK | MAX"
     ];
     const fixedCaptionLength = postParts.reduce((total, part) => total + part.length, 0) + (postParts.length - 1) * 2;
-    // Preserve the full editorial body and template. Telegram photo captions
-    // have a 1024-character limit, so attach controls to a compact photo caption
-    // and send the full post as a separate HTML message.
+    // Telegram photo captions allow up to 1024 visible characters. Keep the
+    // entire publication in one media message; compose the article compactly
+    // rather than splitting the text into a second Telegram message.
     const post = postParts.join("\n\n");
     const postHtml = [
       escapeHtml("Доброе утро! ☀️"),
@@ -1090,8 +1111,9 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       escapeHtml("Желаем вам отличного дня! 😊"),
       '👉 <a href="https://s1sch9.github.io/">С1Шк9.Сайт</a> | <a href="https://t.me/dvizhenieschool9">TGK</a> | <a href="https://max.ru/join/R9RTsj6Z4VcAem7B3TH7kAKDHbU3Wkm5WuoYiXOxteI">MAX</a>'
     ].join("\n\n");
-    if (draftMode === "text" && postParts.reduce((total, part) => total + part.length, 0) + body.length + 5 * 2 > 1000) {
-      throw new Error("Готовый текст превышает безопасный лимит подписи Telegram. Черновик не отправлен, текст не обрезан.");
+    const visiblePostText = [postParts[0], postParts[1], postParts[2], body, postParts[4], "👉 С1Шк9.Сайт | TGK | MAX"].join("\n\n");
+    if (visiblePostText.length > 1000) {
+      throw new Error("Полный пост не помещается в одну подпись Telegram. Черновик не отправлен, текст не обрезан.");
     }
     if (draftMode === "text") {
       const keyboard = { inline_keyboard: [
@@ -1175,11 +1197,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     const form = new FormData();
     form.append("chat_id", String(env.TELEGRAM_ADMIN_ID));
     form.append("photo", new Blob([bytes], { type: "image/png" }), "holiday-" + date + ".png");
-    const shortPhotoCaption = [
-      escapeHtml("☀️ Праздник каждый день"),
-      escapeHtml(dateForPost + "\n" + chosen.title)
-    ].join("\n\n");
-    form.append("caption", shortPhotoCaption);
+    form.append("caption", postHtml);
     form.append("parse_mode", "HTML");
     form.append("reply_markup", JSON.stringify(keyboard));
     stage = "telegram-sendPhoto";
@@ -1189,15 +1207,10 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     if (!sentResponse.ok || !sent.ok || !sent.result || !sent.result.message_id) {
       throw new Error("Telegram sendPhoto: " + String(sent.description || sentResponse.status).slice(0, 180));
     }
-    // Send the complete, unchanged three-paragraph post as a normal message,
-    // where Telegram's message limit is larger than photo-caption limit.
-    const fullPostSent = await tg(env, "sendMessage", { chat_id: String(env.TELEGRAM_ADMIN_ID), text: postHtml, parse_mode: "HTML", disable_web_page_preview: true });
     await env.DB.prepare("UPDATE daily_holiday_drafts SET message_id = ?, status = 'pending', holiday_title = ?, source_url = ? WHERE date = ?")
       .bind(sent.result.message_id, chosen.title, chosen.url, date).run();
     await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
       .bind("caption:" + date, postHtml).run();
-    await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
-      .bind("full_text_message:" + date, String(fullPostSent.message_id)).run();
     if (queuedIllustration) {
       await env.DB.prepare("DELETE FROM daily_holiday_assets WHERE key = 'next_illustration'").run();
     }
@@ -1518,11 +1531,8 @@ async function saveCustomIllustrationFromTelegram(env, msg, adminId) {
       const form = new FormData();
       form.append("chat_id", adminId);
       form.append("photo", new Blob([rendered], { type: "image/png" }), "holiday-" + pending.date + "-custom.png");
-      const shortCaption = [
-        escapeHtml("☀️ Праздник каждый день"),
-        escapeHtml(dateLabel + "\n" + (pending.holiday_title || "Праздник"))
-      ].join("\n\n");
-      form.append("caption", shortCaption);
+      if (plain(captionRow.value).length > 1000) throw new Error("Полный пост не помещается в подпись Telegram; исходный предпросмотр сохранён.");
+      form.append("caption", captionRow.value);
       form.append("parse_mode", "HTML");
       form.append("reply_markup", JSON.stringify({ inline_keyboard: [
         [{ text: "✅ Опубликовать сейчас", callback_data: "publish:" + pending.date }],
@@ -1534,7 +1544,8 @@ async function saveCustomIllustrationFromTelegram(env, msg, adminId) {
       const sent = await sentResponse.json();
       if (!sentResponse.ok || !sent.ok || !sent.result || !sent.result.message_id) throw new Error("Не удалось отправить обновлённый предпросмотр: " + String(sent.description || sentResponse.status).slice(0, 140));
       await env.DB.prepare("UPDATE daily_holiday_drafts SET message_id = ? WHERE date = ? AND status = 'pending'").bind(sent.result.message_id, pending.date).run();
-      try { await tg(env, "editMessageReplyMarkup", { chat_id: adminId, message_id: pending.message_id, reply_markup: { inline_keyboard: [] } }); } catch {}
+      await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("full_text_message:" + pending.date).run();
+      try { await tg(env, "deleteMessage", { chat_id: adminId, message_id: pending.message_id }); } catch {}
       await tg(env, "sendMessage", { chat_id: adminId, text: "✅ Готово! Твоя иллюстрация вставлена в шаблон. Предыдущий предпросмотр отключён, проверь новое сообщение. В канал ничего не отправлял." , reply_markup: dailyMenuMarkup() });
       return true;
     }
@@ -1592,27 +1603,24 @@ async function processUpdate(env, item, adminId) {
       // Keep the photo caption short: Telegram limits photo captions to 1024
       // characters. Preserve the complete article as a separate message, just
       // like the image-first draft flow, and link it through full_text_message.
+      if (plain(captionRow.value).length > 1000) {
+        await tg(env, "sendMessage", { chat_id: adminId, text: "⚠️ Полный текст не помещается в подпись к фотографии Telegram. Исходный текстовый черновик сохранён без изменений." });
+        return;
+      }
       const sent = await tg(env, "sendPhoto", {
         chat_id: adminId,
         photo: photo.file_id,
-        caption: shortCaption,
+        caption: captionRow.value,
         parse_mode: "HTML",
         reply_markup: keyboard
       });
-      const fullTextSent = await tg(env, "sendMessage", {
-        chat_id: adminId,
-        text: captionRow.value,
-        parse_mode: "HTML",
-        disable_web_page_preview: true
-      });
       await env.DB.prepare("UPDATE daily_holiday_drafts SET message_id = ? WHERE date = ? AND status = 'pending'").bind(sent.message_id, photoDraft.date).run();
-      await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
-        .bind("full_text_message:" + photoDraft.date, String(fullTextSent.message_id)).run();
+      await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("full_text_message:" + photoDraft.date).run();
       await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("text_photo_wait:" + photoDraft.date).run();
       try { await tg(env, "deleteMessage", { chat_id: adminId, message_id: photoDraft.message_id }); } catch (error) {
         console.warn("Could not remove the replaced text-only preview:", error && error.message ? error.message : "unknown error");
       }
-      await tg(env, "sendMessage", { chat_id: adminId, text: "✅ Фото прикреплено! Полный текст отправлен отдельным сообщением, чтобы не обрезать его из-за ограничения Telegram. Проверь оба сообщения — в канал пост попадёт только после твоего подтверждения.", reply_markup: dailyMenuMarkup() });
+      await tg(env, "sendMessage", { chat_id: adminId, text: "✅ Фото и полный текст объединены в один пост. Проверь предпросмотр — в канал он попадёт только после твоего подтверждения.", reply_markup: dailyMenuMarkup() });
       return;
     }
     await tg(env, "sendMessage", { chat_id: adminId, text: "📷 Фото получил! Чтобы прикрепить его к посту, сначала создай черновик в режиме «Только текст ПКД»." });
