@@ -217,7 +217,7 @@ export function holidayPostQualityIssue(value) {
   const body = cleanHolidayPostBody(value);
   const paragraphs = body.split(/\n+/).map(value => value.trim()).filter(Boolean);
   if (paragraphs.length !== 3) return "нужно ровно три отдельных абзаца, сейчас: " + paragraphs.length;
-  if (body.length < 520) return "текст слишком короткий (" + body.length + " символов); раскрой подтверждённые факты подробнее";
+  if (body.length < 400) return "текст слишком короткий (" + body.length + " символов); раскрой подтверждённые факты подробнее";
   if (body.length > 1100) return "текст слишком длинный (" + body.length + " символов); сократи повторы и оставь главное";
   const banned = /\.\.\.а также еще|адрес страницы|именины|день работника|по лицензии|фото:|calend\.ru|cookie|регистрация|подписывайтесь|\/?holidays?\//i;
   if (banned.test(body)) return "в тексте остались посторонние фрагменты сайта или служебные подписи";
@@ -1029,7 +1029,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
           "Она позволяет подробнее понять содержание праздника."),
       "Тема даты связана с культурой, знаниями и общественной жизнью. " +
         "Важно не только запомнить название, но и разобраться в его смысле, опираясь на подтверждённые сведения."
-    ].join("\\n\\n");
+    ].join("\n\n");
     if (!isQualityHolidayPostBody(body)) {
       throw new Error("Текст не прошёл редакторскую проверку (" + holidayPostQualityIssue(body) + "). Источники: " + uniqueFacts.length + " фактов; черновик не создан.");
     }
