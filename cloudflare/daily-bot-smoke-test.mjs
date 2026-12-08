@@ -101,7 +101,7 @@ assert.ok(daily.includes("СВЯЗНОСТЬ: каждый абзац продо
 assert.ok(daily.includes("СТРУКТУРА — РОВНО ТРИ АБЗАЦА"));
 assert.ok(daily.includes("Финальная литературная редактура"));
 assert.ok(daily.includes("env.AI.run(TEXT_MODEL"));
-assert.ok(daily.includes("Не маскируй отсутствие информации общими фразами"));
+assert.ok(daily.includes("Никогда не маскируй отсутствие информации общими фразами"));
 assert.ok(!daily.includes("env.AI.run(IMAGE_MODEL"));
 assert.ok(daily.includes("Wikimedia Commons, public-domain/CC0 only"));
 assert.ok(daily.includes("if (!env.SOVETTG_BOT_TOKEN || !env.TELEGRAM_ADMIN_ID || !env.DB)"));
