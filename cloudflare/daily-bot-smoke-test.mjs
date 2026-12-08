@@ -254,7 +254,7 @@ assert.ok(daily.includes('text: postHtml, parse_mode: "HTML", reply_markup: keyb
 assert.ok(daily.includes("escapeHtml(body)"));
 assert.ok(daily.includes("renderHolidayTemplate(safeTemplate, dateForImage, chosen.title, illustrationDataUrl, body)"));
 assert.ok(daily.includes("return paragraphs.join"));
-assert.ok(daily.includes("if (!isQualityHolidayPostBody(body))"));
+assert.ok(daily.includes("if (!isQualityHolidayPostBody(body) || body.length > editorialBodyMax)"), "the final editorial validation must enforce the caption-safe article budget");
 assert.ok(daily.includes("Черновик не отправлен"));
 assert.ok(daily.includes("В канал ничего не публиковалось."));
 assert.ok(daily.includes("A slow unrelated social-photo job"));
