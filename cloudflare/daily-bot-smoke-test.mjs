@@ -96,9 +96,12 @@ const daily = fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "
 const social = fs.readFileSync(new URL("./social-publisher.js", import.meta.url), "utf8");
 
 assert.ok(daily.includes('generator: "search"'));
-assert.ok(daily.includes("Quota-free editorial mode"));
-assert.ok(daily.includes("compose a source-backed article deterministically"));
-assert.ok(!daily.includes("env.AI.run(TEXT_MODEL"));
+assert.ok(daily.includes("const bodyPrompt = ["));
+assert.ok(daily.includes("СВЯЗНОСТЬ: каждый абзац продолжает предыдущий"));
+assert.ok(daily.includes("СТРУКТУРА — РОВНО ТРИ АБЗАЦА"));
+assert.ok(daily.includes("Финальная литературная редактура"));
+assert.ok(daily.includes("env.AI.run(TEXT_MODEL"));
+assert.ok(daily.includes("Не маскируй отсутствие информации общими фразами"));
 assert.ok(!daily.includes("env.AI.run(IMAGE_MODEL"));
 assert.ok(daily.includes("Wikimedia Commons, public-domain/CC0 only"));
 assert.ok(daily.includes("if (!env.SOVETTG_BOT_TOKEN || !env.TELEGRAM_ADMIN_ID || !env.DB)"));
