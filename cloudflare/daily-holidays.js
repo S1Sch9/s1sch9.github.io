@@ -2013,8 +2013,6 @@ export async function runDailyHolidayCron(controller, env) {
           let step = progressText[stage] || { percent: 15, label: "⏳ Выполняю следующий этап…" };
       const renderWait = /^template-render-wait-(\d+)s$/.exec(stage);
       if (renderWait) step = { percent: 91, label: "⏳ Карточка собирается " + renderWait[1] + " сек.; размер вывода ограничен 1280×720." };
-      const renderWait = /^template-render-wait-(\d+)s$/.exec(stage);
-      if (renderWait) step = [91, "⏳ Карточка собирается " + renderWait[1] + " сек.; размер вывода ограничен 1280×720."];
       const polishWait = /^text-ai-polish-wait-(\d+)s$/.exec(stage);
       if (polishWait) step = { percent: 80, label: "⏳ Редакторская проверка выполняется " + polishWait[1] + " сек.; Cloudflare не сообщает внутренний процент." };
       const imageWait = /^image-ai-wait-(\d+)s$/.exec(stage);
@@ -2120,6 +2118,8 @@ export async function runDailyHolidayCron(controller, env) {
         "telegram-sendPhoto": [92, "📨 Отправляю черновик…"]
       };
       let step = steps[stage] || [15, "⏳ Выполняю задачу…"];
+      const renderWait = /^template-render-wait-(\d+)s$/.exec(stage);
+      if (renderWait) step = [91, "⏳ Карточка собирается " + renderWait[1] + " сек.; размер вывода ограничен 1280×720."];
       const polishWait = /^text-ai-polish-wait-(\d+)s$/.exec(stage);
       if (polishWait) step = [80, "⏳ Редакторская проверка выполняется " + polishWait[1] + " сек.; Cloudflare не сообщает внутренний процент."];
       const imageWait = /^image-ai-wait-(\d+)s$/.exec(stage);
