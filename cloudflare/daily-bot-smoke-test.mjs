@@ -166,7 +166,7 @@ assert.ok(!commonsBlock.includes("reviewHolidayIllustration(env"));
 assert.ok(daily.includes("Wikimedia Commons"));
 assert.ok(daily.includes("public domain|cc0|creative commons zero"));
 
-assert.ok(daily.includes("semi-realistic hand-painted editorial artwork"));
+assert.ok(daily.includes("heroGold"));\nassert.ok(daily.includes("heroRibbon"));\nassert.ok(daily.includes("filter id=\\\"heroShadow\\\""));
 assert.ok(daily.includes("background:#fbfaff"));
 assert.ok(daily.includes("background:#f0eef8"));
 assert.ok(daily.includes("background:#f8edf1"));
