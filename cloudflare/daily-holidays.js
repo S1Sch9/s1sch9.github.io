@@ -13,6 +13,7 @@ function dailyMenuMarkup() {
   return {
     keyboard: [
       [{ text: "📝 Создать черновик" }],
+      [{ text: "🛑 Отменить генерацию" }],
       [{ text: "✍️ Публикация" }],
       [{ text: "📊 Проверить статус" }],
       [{ text: "🖼 Загрузить зимний шаблон" }],
@@ -1702,6 +1703,31 @@ async function processUpdate(env, item, adminId) {
     await tg(env, "sendMessage", { chat_id: adminId, text: "📎 Пришли зимний макет как изображение или PNG/JPG-файл. Я сохраню оригинал. После загрузки проверим, как корректно менять только дату, название и тематическую картинку.", reply_markup: dailyMenuMarkup() });
     return;
   }
+  if (text === "🛑 отменить генерацию" || text === "/cancelgeneration") {
+    await tables(env);
+    const active = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = 'manual_draft_requested'").first();
+    const activeValue = String(active && active.value || "");
+    const processing = activeValue.match(/^processing:(\d{4}-\d{2}-\d{2})(?::(\d+))?$/);
+    if (!activeValue) {
+      await tg(env, "sendMessage", { chat_id: adminId, text: "ℹ️ Сейчас нет активной генерации. Можно сразу создать новый черновик.", reply_markup: dailyMenuMarkup() });
+      return;
+    }
+    if (processing) {
+      const cancelKey = "manual_draft_cancel:" + activeValue;
+      await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value = '1'").bind(cancelKey).run();
+      await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_requested' AND value = ?").bind(activeValue).run();
+      await tg(env, "sendMessage", { chat_id: adminId, text: "🛑 Отмена запрошена. Текущая задача остановится на ближайшей контрольной точке (если сейчас собирается картинка — после лимита ожидания). Она больше не должна отправить черновик. Можно запускать новую генерацию.", reply_markup: dailyMenuMarkup() });
+      return;
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(activeValue)) {
+      await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_requested' AND value = ?").bind(activeValue).run();
+      await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_status_message_id'").run();
+      await tg(env, "sendMessage", { chat_id: adminId, text: "🛑 Запрос в очереди отменён. Генерация ещё не началась. Можно создать новый черновик.", reply_markup: dailyMenuMarkup() });
+      return;
+    }
+    await tg(env, "sendMessage", { chat_id: adminId, text: "⚠️ Не удалось распознать состояние очереди. Нажми «Проверить статус» и попробуй ещё раз.", reply_markup: dailyMenuMarkup() });
+    return;
+  }
   if (text === "📝 создать черновик") {
     await tg(env, "sendMessage", {
       chat_id: adminId,
@@ -1876,12 +1902,18 @@ export async function runDailyHolidayCron(controller, env) {
         await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_requested' AND value = ?").bind(queueValue).run();
         if (oldDraft.status === "failed") await tg(env, "sendMessage", { chat_id: String(env.TELEGRAM_ADMIN_ID), text: "⚠️ Предыдущая фоновая попытка завершилась ошибкой. Зависшая отметка очищена; после проверки можно выбрать дату в меню и повторить.", reply_markup: dailyMenuMarkup() });
       } else {
-        const recovered = await env.DB.prepare("UPDATE daily_holiday_state SET value = ? WHERE key = 'manual_draft_requested' AND value = ?").bind(stuckDate, queueValue).run();
-        if (recovered.meta && recovered.meta.changes) {
-          queueValue = stuckDate;
-          requestedDate = stuckDate;
-          console.warn("Recovered stale manual daily draft lock for " + stuckDate);
+        // A generating row older than the recovery window is not safely
+        // resumable: restart it only after releasing the stale lock and marking
+        // the interrupted attempt failed. This avoids an endless 91% loop.
+        if (oldDraft && oldDraft.status === "generating") {
+          await env.DB.prepare("UPDATE daily_holiday_drafts SET status = 'failed', last_error = ?, last_stage = COALESCE(last_stage, 'worker-interrupted') WHERE date = ? AND status = 'generating'")
+            .bind("Фоновый Worker прервал генерацию; зависшая блокировка автоматически снята. Можно создать новый черновик.", stuckDate).run();
         }
+        await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_requested' AND value = ?").bind(queueValue).run();
+        await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_status_message_id'").run();
+        await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("manual_holiday:" + stuckDate).run();
+        await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_mode'").run();
+        await tg(env, "sendMessage", { chat_id: String(env.TELEGRAM_ADMIN_ID), text: "⚠️ Предыдущая генерация не завершилась и была остановлена. Зависшая блокировка снята — теперь можно создать новый черновик. Если старый Worker ещё завершает запрос, он проверит отмену перед отправкой.", reply_markup: dailyMenuMarkup() });
       }
     }
   }
@@ -1965,6 +1997,8 @@ export async function runDailyHolidayCron(controller, env) {
         const modeRow = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = 'manual_draft_mode'").first();
         const draftMode = String(modeRow && modeRow.value || "image");
         result = await makeDraft(env, true, requestedDate, async stage => {
+          const cancellation = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = ?").bind("manual_draft_cancel:" + processingValue).first();
+          if (cancellation && cancellation.value === "1") throw new Error("Генерация отменена пользователем.");
           let step = progressText[stage] || { percent: 15, label: "⏳ Выполняю следующий этап…" };
       const polishWait = /^text-ai-polish-wait-(\d+)s$/.exec(stage);
       if (polishWait) step = { percent: 80, label: "⏳ Редакторская проверка выполняется " + polishWait[1] + " сек.; Cloudflare не сообщает внутренний процент." };
@@ -1991,6 +2025,7 @@ export async function runDailyHolidayCron(controller, env) {
         await updateStatus(message);
       } finally {
         await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_requested' AND value = ?").bind(processingValue).run();
+        await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("manual_draft_cancel:" + processingValue).run();
         await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_status_message_id'").run();
         await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("manual_holiday:" + requestedDate).run();
         await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_mode'").run();
