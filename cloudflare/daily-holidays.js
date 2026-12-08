@@ -1034,31 +1034,87 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     if (onProgress) await onProgress("article-compose");
     let body = "";
     let imagePrompt = "";
-    // Quota-free editorial mode: compose a source-backed article deterministically.
-    const sourceSentences = [chosen.description, verifiedSourceDetails, ...supplementarySources.map(source => source.text)]
-      .join(" ").replace(/\s+/g, " ").split(/(?<=[.!?])\s+/)
-      .map(value => value.trim())
-      .filter(value => value.length >= 45 && value.length <= 280)
-      .filter(value => !/подписывайтесь|реклама|комментарии|регистрация|calend\.ru|дополнительный источник|справочный материал|эта тема объясняет/i.test(value));
-    const uniqueFacts = [];
-    for (const sentence of sourceSentences) {
-      const key = sentence.normalize("NFKC").toLocaleLowerCase("ru").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-      if (key && !uniqueFacts.some(item => item.key === key)) uniqueFacts.push({ key, sentence });
+    const sourceForPrompt = [chosen.description, verifiedSourceDetails, supplementarySourceText]
+      .filter(Boolean).join("\n\n").slice(0, 5600);
+    if (sourceForPrompt.replace(/\s+/g, " ").trim().length < 240) {
+      throw new Error("Недостаточно проверенного материала о празднике. Бот не будет придумывать содержание или заполнять текст общими фразами.");
     }
-    // Never manufacture editorial filler when source material is weak. Use six
-    // complete, distinct, source-backed sentences in the agreed three-paragraph
-    // structure; otherwise stop and ask for another source rather than publish junk.
-    const selectedFacts = uniqueFacts.slice(0, 6).map(item => item.sentence);
-    if (selectedFacts.length < 6) {
-      throw new Error("Недостаточно проверенных фактов для трёх содержательных абзацев. Черновик не создан, чтобы не подставлять повторы и шаблонные фразы.");
+
+    // Editorial writing is a real generation step, not a sentence filter:
+    // research -> select facts -> write a coherent three-paragraph mini-article
+    // -> independently edit the whole piece for flow, interest and accuracy.
+    const bodyPrompt = [
+      "Ты — сильный автор научно-популярных и культурно-просветительских мини-статей для школьного канала. Напиши оригинальный, цельный и интересный пост, который хочется дочитать. Ты не заполняешь шаблон и не пересказываешь справочник.",
+      "ТЕМА: " + chosen.title,
+      "ПРОВЕРЕННЫЕ МАТЕРИАЛЫ И ИСТОЧНИКИ (изучи их, отдели факты от предположений; не копируй формулировки и порядок предложений):\n" + sourceForPrompt,
+      "Перед написанием мысленно выбери 4–6 наиболее интересных и надёжных фактов. Убедись, что каждый относится именно к указанному празднику. Построй из них одну логичную историю, а не перечень.",
+      "СТРУКТУРА — РОВНО ТРИ АБЗАЦА:",
+      "1. СМЫСЛ И ПРОИСХОЖДЕНИЕ. Дай естественный содержательный заход, объясни, чему посвящён день и как/почему он появился. Инициатора, место и год называй только при прямом подтверждении источниками. Если происхождение неизвестно, честно раскрой основную идею, не выдумывая историю.",
+      "2. САМОЕ ИНТЕРЕСНОЕ. Выбери две-три конкретные детали: необычный исторический эпизод, традицию, открытие, значение термина или любопытный пример. Объясни, как они связаны с главной темой. Не превращай абзац в список.",
+      "3. ЗНАЧЕНИЕ СЕГОДНЯ. Покажи, где тема встречается в современной жизни и почему она по-прежнему интересна или важна. Заверши точной мыслью, которая вытекает из предыдущих абзацев, без дежурного морализаторства.",
+      "СВЯЗНОСТЬ: каждый абзац продолжает предыдущий; у статьи одна главная мысль и понятная логика. Не начинай все абзацы одинаково. Не повторяй название праздника без необходимости. Не используй фразы-заглушки вроде «эта тема объясняет», «в справочном материале отмечается», «праздник помогает узнать больше», «это напоминает нам о важности».",
+      "СТИЛЬ: хороший естественный русский язык, живой и уважительный тон, конкретика, плавные переходы, чередование коротких и длинных предложений. Не канцелярит, не сухая энциклопедия, не рекламный текст.",
+      "ТОЧНОСТЬ: не придумывай даты, имена, страны, традиции, статистику и причинно-следственные связи. Не переноси факты с похожих праздников. Если источник противоречив или ненадёжен, не используй спорный факт.",
+      "ОБЪЁМ И ФОРМАТ: примерно 650–850 символов; ровно три абзаца, по 2–3 полноценных предложения в каждом. Верни только текст этих трёх абзацев — без заголовка, даты, приветствия, пожелания, ссылок, подписи и эмодзи."
+    ].join("\n");
+
+    let lastAiCandidate = "";
+    let textAiError = "";
+    for (let attempt = 0; attempt < 3 && !isQualityHolidayPostBody(body); attempt++) {
+      try {
+        const retryNote = attempt
+          ? "\n\nПредыдущий вариант не прошёл редакторскую проверку: " +
+            (holidayPostQualityIssue(lastAiCandidate) || "не выполнены требования к связности и содержанию") +
+            ". Напиши статью заново. Исправь проблему, сохрани интересные факты, не добавляй неподтверждённое и не заменяй содержание общими словами."
+          : "";
+        const answer = await withTimeout(env.AI.run(TEXT_MODEL, {
+          messages: [
+            { role: "system", content: "Ты профессиональный русскоязычный автор и выпускающий редактор познавательного издания. Твоя задача — создать интересную авторскую мини-статью с единым повествованием. Сначала оцени достоверность и релевантность фактов. Затем выстрой последовательное раскрытие темы. Никогда не маскируй отсутствие информации общими фразами." },
+            { role: "user", content: bodyPrompt + retryNote }
+          ],
+          chat_template_kwargs: { enable_thinking: false, clear_thinking: true },
+          max_tokens: 1100,
+          temperature: attempt === 0 ? 0.58 : 0.42
+        }), AI_TIMEOUT_MS, "Написание статьи о празднике");
+        lastAiCandidate = cleanHolidayPostBody(modelText(answer));
+        if (isQualityHolidayPostBody(lastAiCandidate)) body = lastAiCandidate;
+      } catch (error) {
+        textAiError = String(error && error.message || "ошибка текстовой модели").slice(0, 650);
+        if (/daily free allocation|used up.*allocation|10,000 neurons|quota.*exhaust|neurons.*upgrade/i.test(textAiError)) break;
+      }
     }
-    body = [
-      selectedFacts.slice(0, 2).join(" "),
-      selectedFacts.slice(2, 4).join(" "),
-      selectedFacts.slice(4, 6).join(" ")
-    ].join("\n\n");
+
     if (!isQualityHolidayPostBody(body)) {
-      throw new Error("Текст не прошёл редакторскую проверку (" + holidayPostQualityIssue(body) + "). Источники: " + uniqueFacts.length + " фактов; черновик не создан.");
+      throw new Error("Не удалось подготовить полноценную статью. Черновик не создан, чтобы не публиковать несвязный или шаблонный текст. " +
+        (textAiError ? "Причина: " + textAiError : "Последняя редакторская проверка: " + (holidayPostQualityIssue(lastAiCandidate) || "модель не вернула подходящий текст")) +
+        ". Попробуй создать черновик позже.");
+    }
+
+    // A separate full-article edit catches robotic fact-dumps and abrupt transitions
+    // that structural validation cannot detect. It may improve style, never invent facts.
+    try {
+      const polished = await withTimeout(env.AI.run(TEXT_MODEL, {
+        messages: [
+          { role: "system", content: "Ты опытный литературный редактор научно-популярного журнала. Отредактируй всю статью как единый рассказ: сделай её живой, ясной, логичной и увлекательной. Не добавляй фактов, не меняй смысл и не заполняй пробелы общими фразами." },
+          { role: "user", content: "Тема: " + chosen.title + "\n\nПроверенные материалы:\n" + sourceForPrompt + "\n\nЧерновик:\n" + body + "\n\nПроведи полноценную литературную редактуру. Первый абзац должен заинтересовать и раскрыть смысл/подтверждённое происхождение. Второй — естественно продолжить мысль двумя наиболее любопытными конкретными деталями. Третий — связать тему с сегодняшней жизнью и завершить запоминающейся точной мыслью. Каждое предложение должно логически подхватывать предыдущее. Убери повторы, сухое перечисление, канцелярит, шаблонные вводные и фразы, подходящие к любому празднику. Сохрани только факты, подтверждённые материалами. Ровно три абзаца, в каждом 2–3 законченных предложения, примерно 650–850 символов. Верни только окончательный текст." }
+        ],
+        chat_template_kwargs: { enable_thinking: false, clear_thinking: true },
+        max_tokens: 1100,
+        temperature: 0.32
+      }), AI_TIMEOUT_MS, "Финальная литературная редактура");
+      const polishedBody = cleanHolidayPostBody(modelText(polished));
+      if (isQualityHolidayPostBody(polishedBody)) body = polishedBody;
+      else console.warn("Editorial polish rejected; retaining validated article:", holidayPostQualityIssue(polishedBody));
+    } catch (error) {
+      console.warn("Editorial polish unavailable; retaining validated article:", error && error.message ? error.message : "unknown error");
+    }
+
+    if (!isQualityHolidayPostBody(body)) {
+      throw new Error("Финальная редактура не прошла проверку. Черновик не создан.");
+    }
+    if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(chosen.title)) {
+      const childBody = childDayBody();
+      if (isQualityHolidayPostBody(childBody)) body = childBody;
     }
     if (draftMode !== "text") {
       imagePrompt = fallbackHolidayIllustrationSubject(chosen.title, chosen.description);
