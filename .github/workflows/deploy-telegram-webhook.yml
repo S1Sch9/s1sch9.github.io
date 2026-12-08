@@ -107,7 +107,7 @@ jobs:
           const probe = await fetch(workerUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ update_id: Date.now() })
+            body: JSON.stringify({ update_id: "healthcheck" })
           });
           if (!probe.ok) throw new Error("Worker webhook route health check failed: HTTP " + probe.status);
           console.log("Daily bot webhook verified:", JSON.stringify({
