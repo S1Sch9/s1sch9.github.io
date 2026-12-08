@@ -220,7 +220,7 @@ export function holidayPostQualityIssue(value) {
   if (paragraphs.length !== 3) return "нужно ровно три отдельных абзаца, сейчас: " + paragraphs.length;
   if (body.length < 400) return "текст слишком короткий (" + body.length + " символов); раскрой подтверждённые факты подробнее";
   if (body.length > 1100) return "текст слишком длинный (" + body.length + " символов); сократи повторы и оставь главное";
-  const banned = /\.\.\.а также еще|адрес страницы|именины|день работника|по лицензии|фото:|calend\.ru|cookie|регистрация|подписывайтесь|\/?holidays?\//i;
+  const banned = /\.\.\.а также еще|адрес страницы|именины|день работника|по лицензии|фото:|calend\.ru|cookie|регистрация|подписывайтесь|\/?holidays?\/|эта тема объясняет|в справочном материале отмечается|дополнительная деталь:|праздник помогает узнать больше о людях/i;
   if (banned.test(body)) return "в тексте остались посторонние фрагменты сайта или служебные подписи";
   const seen = new Set();
   for (let index = 0; index < paragraphs.length; index++) {
@@ -1035,28 +1035,27 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     let body = "";
     let imagePrompt = "";
     // Quota-free editorial mode: compose a source-backed article deterministically.
-    const sourceSentences = [chosen.description, verifiedSourceDetails, supplementarySourceText]
+    const sourceSentences = [chosen.description, verifiedSourceDetails, ...supplementarySources.map(source => source.text)]
       .join(" ").replace(/\s+/g, " ").split(/(?<=[.!?])\s+/)
-      .map(value => value.trim()).filter(value => value.length >= 35 && value.length <= 420)
-      .filter(value => !/подписывайтесь|реклама|комментарии|регистрация|calend\.ru/i.test(value));
+      .map(value => value.trim())
+      .filter(value => value.length >= 45 && value.length <= 280)
+      .filter(value => !/подписывайтесь|реклама|комментарии|регистрация|calend\.ru|дополнительный источник|справочный материал|эта тема объясняет/i.test(value));
     const uniqueFacts = [];
     for (const sentence of sourceSentences) {
-      const key = sentence.toLocaleLowerCase("ru").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+      const key = sentence.normalize("NFKC").toLocaleLowerCase("ru").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
       if (key && !uniqueFacts.some(item => item.key === key)) uniqueFacts.push({ key, sentence });
-      if (uniqueFacts.length >= 5) break;
     }
-    const lead = String(chosen.description || "").replace(/[.!?]+$/, "").trim().slice(0, 105);
-    if (lead.length < 25) throw new Error("Календарь не предоставил достаточно фактов для публикации без AI-квоты.");
-    const factA = uniqueFacts[0] && uniqueFacts[0].sentence.slice(0, 118);
-    const factB = uniqueFacts.find(item => item.sentence !== uniqueFacts[0]?.sentence)?.sentence.slice(0, 118);
+    // Never manufacture editorial filler when source material is weak. Use six
+    // complete, distinct, source-backed sentences in the agreed three-paragraph
+    // structure; otherwise stop and ask for another source rather than publish junk.
+    const selectedFacts = uniqueFacts.slice(0, 6).map(item => item.sentence);
+    if (selectedFacts.length < 6) {
+      throw new Error("Недостаточно проверенных фактов для трёх содержательных абзацев. Черновик не создан, чтобы не подставлять повторы и шаблонные фразы.");
+    }
     body = [
-      "«" + chosen.title + "» посвящён теме: " + lead + ". Эта тема объясняет, почему дата отмечена в календаре.",
-      (factA ? "В справочном материале отмечается: " + factA.replace(/[.!?]+$/, "") + ". " :
-        "Календарная заметка раскрывает основную идею даты. ") +
-        (factB ? "Дополнительная деталь: " + factB.replace(/[.!?]+$/, "") + "." :
-          "Она позволяет подробнее понять содержание праздника."),
-      "Праздник помогает узнать больше о людях, событиях или идеях, с которыми связана эта дата. " +
-        "Он напоминает, почему важно сохранять интерес к этой теме."
+      selectedFacts.slice(0, 2).join(" "),
+      selectedFacts.slice(2, 4).join(" "),
+      selectedFacts.slice(4, 6).join(" ")
     ].join("\n\n");
     if (!isQualityHolidayPostBody(body)) {
       throw new Error("Текст не прошёл редакторскую проверку (" + holidayPostQualityIssue(body) + "). Источники: " + uniqueFacts.length + " фактов; черновик не создан.");
