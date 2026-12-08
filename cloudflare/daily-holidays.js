@@ -609,6 +609,9 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
   if (/худож|живопис|искусств|рисован|картин/.test(name)) {
     return "A skilled artist at a wooden easel, painting a vivid landscape on a canvas; show a wooden palette with distinct paint colours and several paintbrushes. The central subject must clearly read as painting and fine art.";
   }
+  if (/геро[ея]в?\s+отечества|геро[ея]\s+россии|день\s+героя/.test(name)) {
+    return "A dignified commemorative still life: one authentic gold five-point state award medal with a deep red ribbon, placed beside a graceful dark-green laurel branch. The medal is the unmistakable central subject; respectful memorial atmosphere, no people, no weapons, no battle scene, no food or unrelated objects.";
+  }
   if (/гиннесс|рекорд/.test(name)) {
     return "Exactly two objects and nothing else: one elegant golden trophy standing beside one open, deep-navy record book. The book cover and all pages are completely blank, with absolutely no writing, lettering, symbols or numbers. No people.";
   }
@@ -667,13 +670,16 @@ function holidaySvgDataUrl(svg) {
 async function findCommonsHolidayIllustration(env, title, description, subject) {
   const holidayName = String(title || "").toLocaleLowerCase("ru");
   const artHoliday = /худож|живопис|искусств|рисован|картин/.test(holidayName);
-  const query = /гиннесс|рекорд/i.test(holidayName)
-    ? "Guinness World Records trophy book"
-    : artHoliday
-      ? "artist painter painting canvas easel paintbrush palette art studio"
-      : /день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(holidayName)
-        ? "World Children's Day children playing together friends school"
-        : [title, subject, description].filter(Boolean).join(" ").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").slice(0, 150);
+  const heroHoliday = /геро[ея]в?\\s+отечества|геро[ея]\\s+россии|день\\s+героя/i.test(holidayName);
+  const query = heroHoliday
+    ? "Russia Hero of the Fatherland Day state award medal gold star red ribbon laurel"
+    : /гиннесс|рекорд/i.test(holidayName)
+      ? "Guinness World Records trophy book"
+      : artHoliday
+        ? "artist painter painting canvas easel paintbrush palette art studio"
+        : /день\\s+реб[её]нка|прав\\w*\\s+реб[её]нка|детств/i.test(holidayName)
+          ? "World Children's Day children playing together friends school"
+          : [title, subject, description].filter(Boolean).join(" ").replace(/[^\\p{L}\\p{N} ]/gu, " ").replace(/\\s+/g, " ").slice(0, 150);
   const api = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=" +
     encodeURIComponent(query) + "&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1600&format=json";
   try {
@@ -688,7 +694,11 @@ async function findCommonsHolidayIllustration(env, title, description, subject) 
       const objectName = String(metadata.ObjectName && metadata.ObjectName.value || "");
       const label = [page.title, objectName, descriptionText].join(" ").toLocaleLowerCase("en");
       let score = 0;
-      if (artHoliday) {
+      if (heroHoliday) {
+        if (/medal|medallion|decoration|order of|award|honou?r|hero|star of|laurel|ribbon|george cross|hero of russia|геро|медал|орден|награда/i.test(label)) score += 8;
+        if (/food|nut|hazelnut|walnut|peanut|dessert|candy|logo|clip.?art|diagram|poster|weapon|gun|rifle|battle|explosion/i.test(label)) score -= 12;
+        if (/russia|russian|fatherland|homeland|military award/i.test(label)) score += 3;
+      } else if (artHoliday) {
         if (/artist|painter|painting|artwork|paintbrush|easel|canvas|palette|art studio|drawing|fine art|portrait|museum|gallery/.test(label)) score += 5;
         if (/earth|globe|planet|world map|flag|logo|icon|clip.?art|diagram|poster/.test(label)) score -= 8;
       } else {
@@ -698,7 +708,8 @@ async function findCommonsHolidayIllustration(env, title, description, subject) 
       }
       return { page, score, info };
     }).sort((a, b) => b.score - a.score);
-    for (const { page, score, info } of rankedPages.slice(0, 12)) {
+    for (const { page, score, info } of rankedPages.slice(0, 20)) {
+      if (heroHoliday && score < 8) continue;
       if (artHoliday && score < 5) continue;
       if (!info || !info.thumburl || !["image/png", "image/jpeg", "image/webp"].includes(info.thumbmime || info.mime)) continue;
       if (Number(info.thumbwidth || info.width || 0) < 500 || Number(info.thumbheight || info.height || 0) < 500) continue;
@@ -728,6 +739,9 @@ async function findCommonsHolidayIllustration(env, title, description, subject) 
 export function holidayQuotaFallbackSvg(title, description = "", subject = "") {
   const text = [title, description, subject].join(" ").toLocaleLowerCase("ru");
   let artwork = "";
+  if (/геро[ея]в?\\s+отечества|геро[ея]\\s+россии|день\\s+героя/.test(text)) {
+    artwork = '<defs><linearGradient id="heroGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b0"/><stop offset=".48" stop-color="#d9a53b"/><stop offset="1" stop-color="#9b681c"/></linearGradient></defs><g stroke="#21145f" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"><path d="M92 360 Q35 270 95 150 Q125 105 165 130 Q115 185 128 260 Q140 320 190 350" fill="none" stroke="#47734c" stroke-width="19"/><path d="M408 360 Q465 270 405 150 Q375 105 335 130 Q385 185 372 260 Q360 320 310 350" fill="none" stroke="#47734c" stroke-width="19"/><path d="M92 290 L53 264 M108 225 L65 210 M128 174 L91 150 M408 290 L447 264 M392 225 L435 210 M372 174 L409 150" fill="none" stroke="#47734c" stroke-width="13"/><path d="M250 65 L278 155 L374 155 L297 212 L326 306 L250 250 L174 306 L203 212 L126 155 L222 155Z" fill="url(#heroGold)"/><path d="M250 250 L250 385" stroke="#a51d35" stroke-width="28"/><path d="M220 370 L250 425 L280 370" fill="#a51d35"/></g>';
+  } else
   if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/.test(text)) {
     artwork = '<g stroke="#21145f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><circle cx="145" cy="125" r="43" fill="#f2c39a"/><circle cx="250" cy="95" r="48" fill="#d99b72"/><circle cx="355" cy="125" r="43" fill="#f0c69e"/><path d="M82 345 Q78 230 145 205 Q212 230 208 345Z" fill="#e76c83"/><path d="M175 365 Q168 215 250 190 Q332 215 325 365Z" fill="#70b9e4"/><path d="M292 345 Q288 230 355 205 Q422 230 418 345Z" fill="#65b78b"/><path d="M190 270 Q220 300 250 270 Q280 300 310 270" fill="none" stroke="#21145f" stroke-width="13"/></g>';
   } else if (/наук|космос|физик|математ|технолог|робот|изобрет|астроном|хим/.test(text)) {
