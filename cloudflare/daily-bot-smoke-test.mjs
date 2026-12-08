@@ -191,7 +191,7 @@ assert.doesNotMatch(guinnessSvg, /<text\b|<foreignObject\b|letter|Guinness|World
 assert.match(guinnessSvg, /M178 91/);
 assert.match(guinnessSvg, /M91 333/);
 
-assert.ok(daily.includes("renderHolidayTemplate(template, dateForImage, chosen.title, illustrationDataUrl, body)"));
+assert.ok(daily.includes("renderHolidayTemplate(safeTemplate, dateForImage, chosen.title, illustrationDataUrl, body)"));
 assert.ok(daily.includes("SELECT mime_type, content_base64 FROM daily_holiday_assets WHERE key = 'template'"));
 assert.ok(daily.includes("holidayTemplateDimensions(templateBytes, templateMime)"));
 assert.ok(daily.includes("top:414px;width:1180px;height:154px"));
@@ -232,7 +232,7 @@ assert.ok(daily.includes('await tg(env, "copyMessage", { chat_id: CHANNEL, from_
 assert.ok(daily.includes('await tg(env, "copyMessage", { chat_id: CHANNEL, from_chat_id: String(draft.chat_id), message_id: fullTextMessageId })'));
 assert.ok(daily.includes("text: postHtml, parse_mode: \"HTML\", disable_web_page_preview: true"));
 assert.ok(daily.includes("escapeHtml(body)"));
-assert.ok(daily.includes("renderHolidayTemplate(template, dateForImage, chosen.title, illustrationDataUrl, body)"));
+assert.ok(daily.includes("renderHolidayTemplate(safeTemplate, dateForImage, chosen.title, illustrationDataUrl, body)"));
 assert.ok(daily.includes("return paragraphs.join"));
 assert.ok(daily.includes("if (!isQualityHolidayPostBody(body))"));
 assert.ok(daily.includes("Черновик не отправлен"));
