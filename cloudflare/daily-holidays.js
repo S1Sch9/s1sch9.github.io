@@ -1931,7 +1931,7 @@ export async function runDailyHolidayCron(controller, env) {
         "text-ai-result-4": { percent: 77, label: "🧩 Завершаю контроль текста…" },
         "text-ai-error": { percent: 78, label: "⚠️ Модель вернула ошибку; проверяю доступный резервный сценарий…" },
         "image-ai": { percent: 84, label: "🎨 Генерирую/подбираю иллюстрацию…" },
-        "template-render": { percent: 91, label: "🖼 Собираю фирменную карточку…" },
+        "template-render": { percent: 91, label: "🖼 Собираю фирменную карточку (лимит ожидания 45 секунд)…" },
         "telegram-sendPhoto": { percent: 97, label: "📨 Передаю изображение и текст в Telegram…" },
         "telegram-sendMessage": { percent: 97, label: "📨 Передаю текстовый черновик в Telegram…" },
       };
@@ -2066,7 +2066,7 @@ export async function runDailyHolidayCron(controller, env) {
         "text-ai-attempt-4": [72, "📝 Выполняю последнюю проверку текста…"],
         "text-ai-result-1": [56, "🧩 Проверяю первый вариант…"], "text-ai-result-2": [63, "🧩 Проверяю редактуру…"], "text-ai-result-3": [70, "🧩 Проверяю повторы…"], "text-ai-result-4": [77, "🧩 Завершаю контроль текста…"], "text-ai-error": [78, "⚠️ Ошибка AI, проверяю резервный путь…"],
         "image-ai": [84, "🎨 Создаю иллюстрацию…"],
-        "template-render": [78, "🖼 Собираю фирменную карточку…"],
+        "template-render": [91, "🖼 Собираю фирменную карточку (лимит ожидания 45 секунд)…"],
         "telegram-sendPhoto": [92, "📨 Отправляю черновик…"]
       };
       let step = steps[stage] || [15, "⏳ Выполняю задачу…"];
@@ -2081,7 +2081,7 @@ export async function runDailyHolidayCron(controller, env) {
         await tg(env, "editMessageText", {
           chat_id: String(env.TELEGRAM_ADMIN_ID),
           message_id: automaticStatusId,
-          text: "⚙️ Бот работает · автоматическая подготовка\n\n" + "▰".repeat(filled) + "▱".repeat(10-filled) + " " + step[0] + "%\n" + step[1] + "\n\nИндикатор показывает текущий этап, а не точное время выполнения."
+          text: "🗓 «Праздник каждый день»\n\n" + "▓".repeat(filled) + "░".repeat(10-filled) + " " + step[0] + "%\n\n🔄 Сейчас: " + step[1] + "\n\nПубликация — только после твоего подтверждения."
         });
       } catch {}
     };
