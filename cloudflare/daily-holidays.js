@@ -803,8 +803,14 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
       'px;font-weight:700;line-height:' + titleLineHeight +
       'px;white-space:nowrap;letter-spacing:-1.5px">' + escapeHtml(line) + '</div>'
     ).join("");
+    // Preserve the original template and overlay positions, but rasterize at
+    // no more than 1280x720 to avoid expensive native-resolution rendering.
+    const renderScale = Math.min(1, 1280 / width, 720 / height);
+    const outputWidth = Math.max(1, Math.round(width * renderScale));
+    const outputHeight = Math.max(1, Math.round(height * renderScale));
     const html =
-      '<div style="display:flex;position:relative;width:' + width + 'px;height:' + height + 'px;overflow:hidden;background:#fff">' +
+      '<div style="display:flex;position:relative;width:' + outputWidth + 'px;height:' + outputHeight + 'px;overflow:hidden;background:#fff">' +
+      '<div style="display:flex;position:absolute;left:0;top:0;width:' + width + 'px;height:' + height + 'px;overflow:hidden;background:#fff;transform:scale(' + renderScale + ');transform-origin:top left">' +
         '<img src="' + template.dataUrl + '" style="display:flex;position:absolute;left:0;top:0;width:100%;height:100%;object-fit:fill"/>' +
         // These soft, opaque cleanup fields remove the original lettering before new text is drawn.
         '<div style="display:flex;position:absolute;left:125px;top:414px;width:1180px;height:154px;border-radius:20px;background:linear-gradient(90deg,#fffefe 0%,#fffdfd 58%,#fff9fb 100%);filter:blur(5px);box-shadow:0 0 26px 18px rgba(255,255,255,.88)"></div>' +
@@ -812,8 +818,8 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
         '<div style="display:flex;position:absolute;left:145px;top:430px;width:1120px;height:128px;align-items:center;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:94px;font-weight:700;line-height:112px;letter-spacing:-1.2px;white-space:nowrap">' + escapeHtml(dateText) + '</div>' +
         titleMarkup +
         '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:1715px;top:492px;width:630px;height:620px;object-fit:contain;border-radius:12px;mix-blend-mode:multiply"/>' +
-      '</div>';
-    const rendered = new ImageResponse(html, { width, height });
+      '</div></div>';
+    const rendered = new ImageResponse(html, { width: outputWidth, height: outputHeight });
     return new Uint8Array(await rendered.arrayBuffer());
   }
   const [councilLogo, schoolCrest] = await loadHolidayBrandAssets();
@@ -1144,10 +1150,15 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         height: dimensions.height
       };
     }
-    const bytes = await withTimeout(
-      renderHolidayTemplate(template, dateForImage, chosen.title, illustrationDataUrl, body),
-      45000,
-      "Сборка изображения"
+    const bytes = await withProgressHeartbeat(
+      withTimeout(
+        renderHolidayTemplate(template, dateForImage, chosen.title, illustrationDataUrl, body),
+        25000,
+        "Сборка изображения"
+      ),
+      onProgress,
+      "template-render",
+      10000
     );
     const keyboard = { inline_keyboard: [
       [{ text: "✅ Опубликовать сейчас", callback_data: "publish:" + date }],
@@ -2000,6 +2011,10 @@ export async function runDailyHolidayCron(controller, env) {
           const cancellation = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = ?").bind("manual_draft_cancel:" + processingValue).first();
           if (cancellation && cancellation.value === "1") throw new Error("Генерация отменена пользователем.");
           let step = progressText[stage] || { percent: 15, label: "⏳ Выполняю следующий этап…" };
+      const renderWait = /^template-render-wait-(\d+)s$/.exec(stage);
+      if (renderWait) step = { percent: 91, label: "⏳ Карточка собирается " + renderWait[1] + " сек.; размер вывода ограничен 1280×720." };
+      const renderWait = /^template-render-wait-(\d+)s$/.exec(stage);
+      if (renderWait) step = [91, "⏳ Карточка собирается " + renderWait[1] + " сек.; размер вывода ограничен 1280×720."];
       const polishWait = /^text-ai-polish-wait-(\d+)s$/.exec(stage);
       if (polishWait) step = { percent: 80, label: "⏳ Редакторская проверка выполняется " + polishWait[1] + " сек.; Cloudflare не сообщает внутренний процент." };
       const imageWait = /^image-ai-wait-(\d+)s$/.exec(stage);
