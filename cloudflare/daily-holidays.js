@@ -5,6 +5,8 @@ import { handleSocialUpdate, processQueuedSocialPhotos } from "./social-publishe
 
 const API = "https://api.telegram.org/bot";
 const CHANNEL = "@dvizhenieschool9";
+const TEXT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+const AI_TIMEOUT_MS = 60000;
 const POLL_CRON = "* * * * *";
 const DAILY_DRAFT_HOUR = 17;
 const REQUEST_TIMEOUT_MS = 25000;
