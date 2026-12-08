@@ -671,7 +671,7 @@ async function findCommonsHolidayIllustration(env, title, description, subject) 
   const artHoliday = /худож|живопис|искусств|рисован|картин/.test(holidayName);
   const heroHoliday = /геро[ея]в?\s+отечества|геро[ея]\s+россии|день\s+героя/i.test(holidayName);
   const query = heroHoliday
-    ? "Russia Hero of the Fatherland Day state award medal gold star red ribbon laurel"
+    ? "Russia Hero of the Fatherland Day real photograph close-up gold state award medal red ribbon laurel"
     : /гиннесс|рекорд/i.test(holidayName)
       ? "Guinness World Records trophy book"
       : artHoliday
@@ -696,6 +696,8 @@ async function findCommonsHolidayIllustration(env, title, description, subject) 
       if (heroHoliday) {
         if (/medal|medallion|decoration|order of|award|honou?r|hero|star of|laurel|ribbon|george cross|hero of russia|геро|медал|орден|награда/i.test(label)) score += 8;
         if (/food|nut|hazelnut|walnut|peanut|dessert|candy|logo|clip.?art|diagram|poster|weapon|gun|rifle|battle|explosion/i.test(label)) score -= 12;
+        if (/vector|illustration|drawing|graphic|icon|symbol|coat of arms|emblem|cartoon|render|3d model/i.test(label)) score -= 10;
+        if (/photograph|photography|photo of|close.?up|museum object|award medal/i.test(label)) score += 5;
         if (/russia|russian|fatherland|homeland|military award/i.test(label)) score += 3;
       } else if (artHoliday) {
         if (/artist|painter|painting|artwork|paintbrush|easel|canvas|palette|art studio|drawing|fine art|portrait|museum|gallery/.test(label)) score += 5;
