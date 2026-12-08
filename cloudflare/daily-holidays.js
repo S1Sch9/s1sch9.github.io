@@ -800,7 +800,7 @@ async function generateVerifiedHolidayIllustration(env, title, description, subj
   // Internet image search (Wikimedia Commons, public-domain/CC0 only); no Workers AI.
   const commonsImage = await findCommonsHolidayIllustration(env, title, description, subject);
   if (commonsImage) return commonsImage;
-  console.warn("No reusable Commons image found; using deterministic local illustration.");
+  console.warn("No reusable Commons image found; using detailed holiday-specific artwork fallback.");
   return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject));
 }
 
