@@ -1150,15 +1150,21 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         height: dimensions.height
       };
     }
+    // Uploaded full-resolution templates can exhaust the Workers CPU/memory budget
+    // while workers-og decodes/rasterizes them. Use the lightweight branded card
+    // renderer for drafts; retain the uploaded template in storage for later use.
+    const safeTemplate = template && template.width <= 1280 && template.height <= 720
+      ? template
+      : null;
     const bytes = await withProgressHeartbeat(
       withTimeout(
-        renderHolidayTemplate(template, dateForImage, chosen.title, illustrationDataUrl, body),
-        25000,
+        renderHolidayTemplate(safeTemplate, dateForImage, chosen.title, illustrationDataUrl, body),
+        20000,
         "Сборка изображения"
       ),
       onProgress,
       "template-render",
-      10000
+      8000
     );
     const keyboard = { inline_keyboard: [
       [{ text: "✅ Опубликовать сейчас", callback_data: "publish:" + date }],
