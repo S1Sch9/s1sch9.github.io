@@ -71,7 +71,7 @@ const fallbackWithCalendar = fallbackHolidayIllustrationSubject(
 );
 assert.ok(fallbackWithCalendar.length >= 25);
 assert.match(fallbackWithCalendar, /Международный день семьи/);
-assert.match(fallbackWithCalendar, /verified meaning: Праздник посвящён семье/);
+assert.match(fallbackWithCalendar, /its verified meaning: Праздник посвящён семье/);
 const fallbackWithoutDescription = fallbackHolidayIllustrationSubject("День книги", "", "");
 assert.ok(fallbackWithoutDescription.length >= 25);
 assert.match(fallbackWithoutDescription, /День книги/);
