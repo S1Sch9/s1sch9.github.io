@@ -623,14 +623,15 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
 
 export function buildHolidayIllustrationPrompt(title, description, subject) {
   return [
-    "Create a polished, charming hand-drawn editorial illustration for a beautifully designed school holiday card. Use traditional gouache and modern digital painting: graceful shapes, confident painterly linework, subtle paper texture, layered colour, delicate highlights and tasteful shading. It should feel lovingly illustrated by a skilled human artist, not photorealistic and not like a generic AI image.",
+    "Create one beautiful, unmistakably hand-drawn holiday illustration in a consistent premium editorial picture-book style. Traditional gouache and coloured-pencil drawing on clean white paper: delicate visible brush and pencil texture, confident warm ink outlines, softly imperfect hand-painted colour, gentle natural shading. It must look like an illustration made by a skilled human artist, never like a photo, 3D render, vector icon or AI collage.",
     "EXACT HOLIDAY: " + String(title || "") + ".",
-    "MAIN STORY / SUBJECT: " + String(subject || "") + ". Keep the central subject unmistakably recognizable and faithful to this brief.",
-    "ART DIRECTION: cohesive hand-painted editorial illustration, pleasing silhouette, believable proportions, nuanced brush texture, delicate ink accents, softly layered shading, restrained palette with a few rich accent colours, graceful composition and a meaningful small setting. Use only a few relevant supporting details. Keep it warm, elegant, carefully designed and clearly illustrated—not a photograph, not a flat vector icon, not abstract art.",
-    "VISUAL QUALITY: premium picture-book / magazine illustration, charming and refined, rich but controlled detail, readable focal subject, visual harmony and subtle handmade character. Avoid photorealism, random surreal objects, abstract blobs, excessive ornament, childish clip-art, emoji shapes, generic AI gloss and overly geometric vector style.",
-    "BACKGROUND: softly painted, quiet and contextually meaningful, with a few gentle shapes or environmental cues that support the subject. No mysterious unrelated scenery, loud gradients, graphic panels, frames or artificial glow.",
-    "TEXT BAN: no text, letters, numbers, labels, logos, watermarks or pseudo-writing.",
-    "The image should fill the square canvas with a clear focal point and enough breathing room; no awkward cropping, no collage, no poster typography."
+    "ONE CLEAR VISUAL IDEA: " + String(subject || "") + ". Depict this exact holiday through only ONE main recognizable object or character and at most ONE small supporting symbol. The subject must be identifiable immediately, not a vague decorative interpretation. Preserve the real-world shape and defining features of the holiday symbol.",
+    "FIXED SERIES ART STYLE: keep the same delicate hand-drawn line quality, painterly gouache-and-pencil finish, scale, lighting and restrained palette across every holiday image. Use deep burgundy ink, warm muted gold, soft sage and occasional dusty blue as small accents. Keep colours natural and harmonious; do not invent a new visual style for each holiday.",
+    "COMPOSITION: a single centered illustration with generous clean white space around it. Simple, elegant, balanced silhouette. Make the main symbol large enough to recognize at a glance. No scene, landscape, room, architecture, sky, horizon, decorative border, badge, frame, background objects or atmospheric setting.",
+    "BACKGROUND MUST BE PURE WHITE (#FFFFFF): completely plain white paper from edge to edge. No cream or beige paper, no grey tint, no gradient, no texture outside the illustration, no vignette, no shadows on the background, no pattern and no coloured backdrop.",
+    "DETAIL CONTROL: beautiful hand-rendered detail belongs only inside the one or two holiday symbols. Avoid clutter, extra props, wreaths, confetti, stars, sparkles, ribbons unless they are essential identifying parts of the holiday, random scenery, abstract shapes, flat geometric art, childish clip-art and glossy 3D effects.",
+    "TEXT BAN: absolutely no text, letters, numbers, labels, logos, watermarks, signatures or pseudo-writing.",
+    "Square artwork, one coherent illustration only, fully visible and not cropped. Prioritize instant holiday recognition, clean white background and consistent hand-drawn beauty over complexity."
   ].join(" ").slice(0, 2048);
 }
 
