@@ -183,7 +183,7 @@ assert.ok(!daily.includes("background:#f0eef8"), "remove decorative coloured bac
 assert.ok(daily.includes("left:1810px;top:587px;width:440px;height:430px;object-fit:contain;background:#fff"), "illustration must sit well inside the immutable original blue frame, without relying on blend-mode");
 assert.ok(!daily.includes("left:1680px;top:455px;width:700px;height:680px;background:#fff"), "do not paint over the original blue frame on the supplied template");
 assert.match(holidayIllustrationSubjectForTitle("День Героев Отечества"), /Gold Star medal.*rectangular red moire-ribbon mount/);
-assert.match(holidayIllustrationSubjectForTitle("День прав человека"), /human hands.*white dove.*human rights/i);
+assert.match(holidayIllustrationSubjectForTitle("День прав человека"), /white dove.*olive sprig.*balanced blue scale/i);
 const heroesPrompt = buildHolidayIllustrationPrompt("День Героев Отечества", "День памяти Героев Отечества", holidayIllustrationSubjectForTitle("День Героев Отечества"));
 assert.match(heroesPrompt, /Flat pure white #FFFFFF background/);
 assert.ok(heroesPrompt.length < 1200, "hero prompt must remain concise for FLUX Schnell");
