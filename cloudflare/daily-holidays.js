@@ -5,6 +5,7 @@ import { handleSocialUpdate, processQueuedSocialPhotos } from "./social-publishe
 const API = "https://api.telegram.org/bot";
 const CHANNEL = "@dvizhenieschool9";
 const TEXT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const AI_TIMEOUT_MS = 60000;
 const POLL_CRON = "* * * * *";
 const DAILY_DRAFT_HOUR = 17;
@@ -694,11 +695,11 @@ async function findCommonsHolidayIllustration(env, title, description, subject) 
       let score = 0;
       if (/illustration|illustrated|watercolou?r|gouache|digital painting|hand.?drawn|painted|artwork|drawing|storybook|editorial art/i.test(label)) score += 3;
       if (/photograph|photography|photo of|camera|real photo/i.test(label)) score -= 2;
-      if (/vector|clip.?art|icon|logo|diagram|infographic|symbol|cartoon|3d render|computer generated/i.test(label)) score -= 9;
+      if (!heroHoliday && /vector|clip.?art|icon|logo|diagram|infographic|symbol|cartoon|3d render|computer generated/i.test(label)) score -= 9;
       if (heroHoliday) {
         if (/medal|medallion|decoration|order of|award|honou?r|hero|star of|laurel|ribbon|george cross|hero of russia|геро|медал|орден|награда/i.test(label)) score += 8;
         if (/food|nut|hazelnut|walnut|peanut|dessert|candy|logo|clip.?art|diagram|poster|weapon|gun|rifle|battle|explosion/i.test(label)) score -= 12;
-        if (/vector|illustration|drawing|graphic|icon|symbol|coat of arms|emblem|cartoon|render|3d model/i.test(label)) score -= 10;
+        // A rendered medal can be a faithful, detailed illustration; do not reject it only for being a 3D render.
         if (/photograph|photography|photo of|close.?up|museum object|award medal/i.test(label)) score += 5;
         if (/russia|russian|fatherland|homeland|military award/i.test(label)) score += 3;
       } else if (artHoliday) {
@@ -718,12 +719,12 @@ async function findCommonsHolidayIllustration(env, title, description, subject) 
       return { page, score, info };
     }).sort((a, b) => b.score - a.score);
     for (const { page, score, info } of rankedPages.slice(0, 20)) {
-      if (heroHoliday && score < 8) continue;
+      if (heroHoliday && score < 5) continue;
       if (artHoliday && score < 5) continue;
       if (!heroHoliday && !artHoliday && score < 6) continue;
-      if (!info || !info.thumburl || !["image/png", "image/jpeg", "image/webp"].includes(info.thumbmime || info.mime)) continue;
+      if (!info || !info.thumburl) continue;
       if (Number(info.thumbwidth || info.width || 0) < 500 || Number(info.thumbheight || info.height || 0) < 500) continue;
-      if (Number(info.size || 0) > 12000000) continue;
+      if (Number(info.size || 0) > 20000000) continue;
       const metadata = info.extmetadata || {};
       const license = String(metadata.LicenseShortName && metadata.LicenseShortName.value || "").toLowerCase();
       if (!/(public domain|cc0|creative commons zero)/i.test(license)) continue;
@@ -806,12 +807,36 @@ export function holidayQuotaFallbackSvg(title, description = "", subject = "") {
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><defs><radialGradient id="paper"><stop offset="0" stop-color="#fffefa"/><stop offset="1" stop-color="#f2eee5"/></radialGradient><linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".52" stop-color="#e7d8bd"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><rect width="500" height="500" rx="38" fill="url(#paper)"/><circle cx="250" cy="244" r="205" fill="#fff" opacity=".58"/><circle cx="250" cy="244" r="190" fill="none" stroke="url(#rim)" stroke-width="2"/><path d="M75 250 C95 125 165 65 250 65 C335 65 405 125 425 250" fill="none" stroke="#a1001f" stroke-width="2" opacity=".12"/><g fill="#c69a48" opacity=".62"><circle cx="92" cy="126" r="4"/><circle cx="404" cy="133" r="4"/><circle cx="82" cy="355" r="3"/><circle cx="418" cy="350" r="3"/><path d="M250 45 l5 12 12 5-12 5-5 12-5-12-12-5 12-5z"/><path d="M250 410 l4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/></g><g stroke-linecap="round" stroke-linejoin="round">' + artwork + '</g></svg>';
 }
 
+async function generateCloudflareHolidayIllustration(env, title, description, subject) {
+  if (!env.AI || typeof env.AI.run !== "function") throw new Error("Workers AI binding is unavailable.");
+  const prompt = buildHolidayIllustrationPrompt(title, description, subject);
+  const result = await withTimeout(
+    env.AI.run(IMAGE_MODEL, { prompt, steps: 8 }),
+    90000,
+    "Генерация иллюстрации FLUX"
+  );
+  const encoded = String(result && result.image || "");
+  if (!encoded || encoded.length < 20000) throw new Error("FLUX вернул пустое или слишком маленькое изображение.");
+  const binary = atob(encoded);
+  if (binary.length < 12000 || binary.length > 5000000) throw new Error("FLUX вернул изображение неподходящего размера.");
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
+    throw new Error("FLUX вернул файл, который не распознан как JPEG.");
+  }
+  return "data:image/jpeg;base64," + encoded;
+}
+
 async function generateVerifiedHolidayIllustration(env, title, description, subject) {
-  // Prefer a real, reusable holiday-specific image. This path does not call Workers AI.
+  // Painterly AI artwork is primary. Commons is a non-AI fallback; never silently
+  // replace an unavailable image with the old flat SVG placeholder.
+  try {
+    return await generateCloudflareHolidayIllustration(env, title, description, subject);
+  } catch (error) {
+    console.warn("Cloudflare FLUX illustration unavailable; trying licensed Commons artwork:", error && error.message ? error.message : "unknown error");
+  }
   const commonsImage = await findCommonsHolidayIllustration(env, title, description, subject);
   if (commonsImage) return commonsImage;
-  console.warn("No sufficiently relevant reusable Commons image found; using local fallback artwork.");
-  return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject));
+  throw new Error("Не удалось получить качественную иллюстрацию: FLUX недоступен, а подходящее лицензированное изображение не найдено. Черновик не отправлен; плоская SVG-заглушка больше не используется.");
 }
 
 let cachedHolidayAssetsPromise;
