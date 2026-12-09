@@ -1047,9 +1047,9 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       // Automatic mode starts with the first safe listed holiday; only if
       // its article lacks usable facts do we inspect the next featured entries.
       const preferred = /образован|культур|наук|творч|природ|эколог|дет|доб|мир|друж|книг|музык|искусств|спорт|семь|волонт|професс|познав/i;
-      chosen = force
-        ? safeList.find(item => preferred.test(item.title + " " + item.description)) || safeList[0]
-        : safeList[0];
+      // Calend.ru orders the date's featured holidays by prominence. Use its
+      // first suitable entry as the automatic default; other choices remain available on the preview.
+      chosen = safeList[0];
       if (!force) {
         let bestCandidate = chosen;
         let bestDetails = "";
@@ -2198,7 +2198,7 @@ export async function runDailyHolidayCron(controller, env) {
       const polishWait = /^text-ai-polish-wait-(\d+)s$/.exec(stage);
       if (polishWait) step = { percent: 80, label: "⏳ Редакторская проверка выполняется " + polishWait[1] + " сек.; Cloudflare не сообщает внутренний процент." };
       const imageWait = /^image-ai-wait-(\d+)s$/.exec(stage);
-      if (imageWait) step = { percent: 84, label: "⏳ Поиск лицензированной иллюстрации выполняется " + imageWait[1] + " сек.; точный внутренний процент недоступен." };
+      if (imageWait) step = { percent: 84, label: "⏳ FLUX создаёт иллюстрацию; если сервис недоступен, попробую лицензированное изображение. " + imageWait[1] + " сек." };
       const waitMatch = /^text-ai-attempt-(\\d+)-wait-(\\d+)s$/.exec(stage);
       if (waitMatch) {
         const base = progressText["text-ai-attempt-" + waitMatch[1]];
