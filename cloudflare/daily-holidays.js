@@ -807,7 +807,10 @@ export function holidayQuotaFallbackSvg(title, description = "", subject = "") {
 }
 
 async function generateVerifiedHolidayIllustration(env, title, description, subject) {
-  // Deterministic, quota-free local artwork: no Workers AI image calls and no unpredictable Commons results.
+  // Prefer a real, reusable holiday-specific image. This path does not call Workers AI.
+  const commonsImage = await findCommonsHolidayIllustration(env, title, description, subject);
+  if (commonsImage) return commonsImage;
+  console.warn("No sufficiently relevant reusable Commons image found; using local fallback artwork.");
   return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject));
 }
 
