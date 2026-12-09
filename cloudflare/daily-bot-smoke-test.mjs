@@ -81,14 +81,15 @@ const illustrationPrompt = buildHolidayIllustrationPrompt(
   "Праздник семьи",
   "A warm family scene with parents and children spending time together"
 );
-assert.match(illustrationPrompt, /consistent premium editorial picture-book style/);
-assert.match(illustrationPrompt, /Traditional gouache and coloured-pencil drawing on clean white paper/);
-assert.match(illustrationPrompt, /ONE CLEAR VISUAL IDEA/);
-assert.match(illustrationPrompt, /only ONE main recognizable object or character/);
-assert.match(illustrationPrompt, /FIXED SERIES ART STYLE/);
-assert.match(illustrationPrompt, /BACKGROUND MUST BE PURE WHITE/);
-assert.match(illustrationPrompt, /no cream or beige paper, no grey tint, no gradient/i);
-assert.match(illustrationPrompt, /TEXT BAN: absolutely no text, letters, numbers/);
+assert.match(illustrationPrompt, /HAND-DRAWN illustration for a school holiday calendar/);
+assert.match(illustrationPrompt, /coloured-pencil outlines with soft watercolour and gouache fills/);
+assert.match(illustrationPrompt, /HOLIDAY NAME: Международный день семьи/);
+assert.match(illustrationPrompt, /MEANING: Праздник семьи/);
+assert.match(illustrationPrompt, /SHOW THIS EXACT HOLIDAY/);
+assert.match(illustrationPrompt, /instantly recognizable at a glance/);
+assert.match(illustrationPrompt, /pure solid white #FFFFFF from edge to edge/);
+assert.match(illustrationPrompt, /No paper colour, cream, ivory, beige, grey, tint, gradient/);
+assert.match(illustrationPrompt, /NO TEXT of any kind/);
 
 const longCaptionBody = "Это первое предложение о празднике. ".repeat(50);
 const fittedCaptionBody = fitTelegramCaptionBody(longCaptionBody, 180);
@@ -180,15 +181,17 @@ assert.ok(daily.includes("public domain|cc0|creative commons zero"));
 assert.ok(daily.includes("heroGold"));
 assert.ok(daily.includes("heroRibbon"));
 assert.ok(daily.includes("heroShadow"));
-assert.ok(daily.includes("background:#fbfaff"));
-assert.ok(daily.includes("background:#f0eef8"));
-assert.ok(daily.includes("background:#f8edf1"));
-assert.ok(daily.includes("opacity:.045"));
-assert.ok(daily.includes("opacity:.055"));
+assert.ok(daily.includes("overflow:hidden;background:#fff;font-family:Georgia,Times New Roman,serif"), "new card renderer must use a pure white canvas");
+assert.ok(!daily.includes("background:#fbfaff"), "remove the old lavender card background");
+assert.ok(!daily.includes("background:#f0eef8"), "remove decorative coloured background circles");
+assert.ok(daily.includes("object-fit:contain;background:#fff"), "illustration slot must remain pure white without a frame");
 
 
 assert.ok(!daily.includes("seed:"));
 assert.ok(daily.includes("holidayIllustrationSubjectForTitle(chosen.title, chosen.description, body, imagePrompt)"));
+const familySubject = holidayIllustrationSubjectForTitle("Международный день семьи", "Праздник посвящён заботе родителей о детях.", "", "abstract globe and stars");
+assert.match(familySubject, /family group of parents and children/);
+assert.doesNotMatch(familySubject, /globe|stars/);
 const recordsSubject = holidayIllustrationSubjectForTitle("Всемирный день рекордов Гиннесса", "", "", "three children at school");
 assert.match(recordsSubject, /golden trophy/);
 assert.match(recordsSubject, /open, deep-navy record book/);
