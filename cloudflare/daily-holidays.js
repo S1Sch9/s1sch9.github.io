@@ -598,7 +598,7 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
 
   // Match the holiday title first. Do not let article text or a model-suggested
   // image prompt override the actual holiday being illustrated.
-  if (/день\\s+прав\\s*человек|прав\\s*человек/.test(name)) {
+  if (/день\\s+прав\\w*\\s+человек|прав\\w*\\s+человек/.test(name)) {
     return "Two open human hands gently supporting one small white dove; a clear universal symbol of dignity, freedom and human rights. Restrained blue accent, no text or emblem.";
   }
   if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/.test(name)) {
