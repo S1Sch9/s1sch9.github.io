@@ -111,7 +111,7 @@ assert.ok(!daily.includes("return holidaySvgDataUrl(holidayQuotaFallbackSvg(titl
 assert.ok(daily.includes("плоская SVG-заглушка больше не используется"));
 assert.ok(daily.includes("public-domain/CC0 only") || daily.includes("public-domain/CC0 license"));
 assert.ok(daily.includes("if (!env.SOVETTG_BOT_TOKEN || !env.TELEGRAM_ADMIN_ID || !env.DB)"));
-assert.ok(daily.includes('gsrlimit:20'));
+assert.ok(daily.includes('gsrlimit: "8"'));
 assert.ok(daily.includes('item.extract.length >= 280'));
 assert.ok(daily.includes("holidayArticleParagraphs(detailHtml)"));
 assert.ok(daily.includes("verifiedSourceDetails.length < 850"));
