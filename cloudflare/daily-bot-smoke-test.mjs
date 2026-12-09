@@ -104,10 +104,14 @@ assert.ok(daily.includes("СТРУКТУРА — РОВНО ТРИ АБЗАЦА"
 assert.ok(daily.includes("Финальная литературная редактура"));
 assert.ok(daily.includes("env.AI.run(TEXT_MODEL"));
 assert.ok(daily.includes("Никогда не маскируй отсутствие информации общими фразами"));
-assert.ok(!daily.includes("env.AI.run(IMAGE_MODEL"));
+assert.match(daily, /const IMAGE_MODEL = "@cf\\/black-forest-labs\\/flux-1-schnell";/);
+assert.ok(daily.includes("env.AI.run(IMAGE_MODEL"), "holiday artwork must use Cloudflare FLUX image generation");
+assert.ok(daily.includes("steps: 8"), "FLUX should use the higher-quality supported step count");
+assert.ok(!daily.includes("return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject))"), "failed image generation must not silently return flat SVG artwork");
+assert.ok(daily.includes("плоская SVG-заглушка больше не используется"));
 assert.ok(daily.includes("public-domain/CC0 only") || daily.includes("public-domain/CC0 license"));
 assert.ok(daily.includes("if (!env.SOVETTG_BOT_TOKEN || !env.TELEGRAM_ADMIN_ID || !env.DB)"));
-assert.ok(daily.includes('gsrlimit: "8"'));
+assert.ok(daily.includes('gsrlimit:20'));
 assert.ok(daily.includes('item.extract.length >= 280'));
 assert.ok(daily.includes("holidayArticleParagraphs(detailHtml)"));
 assert.ok(daily.includes("verifiedSourceDetails.length < 850"));
@@ -129,6 +133,9 @@ for (const phrase of [
 ]) assert.ok(daily.includes(phrase), "Approved daily caption phrase missing: " + phrase);
 
 assert.ok(daily.includes("generateVerifiedHolidayIllustration"));
+assert.ok(daily.includes('callback_data: "changeholiday:" + date'));
+assert.ok(daily.includes("await queueManualDraft(env, adminId, localDate())"), "choosing image/text mode should immediately queue today's draft");
+assert.ok(daily.includes("Calend.ru orders the date"), "the first suitable calendar entry should be the automatic default");
 assert.ok(daily.includes("return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject))"));
 
 assert.ok(daily.includes("const illustrationSubject = holidayIllustrationSubjectForTitle("));
