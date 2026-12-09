@@ -251,7 +251,7 @@ assert.ok(daily.includes("ПРАЗДНИК</div><div style=\"display:flex\">КА
 assert.ok(daily.includes("official-logo.svg"));
 assert.ok(daily.includes("gerb.png"));
 assert.ok(!daily.includes("border:2.5px solid #21145f;border-radius:31px"), "remove the old illustration frame");
-assert.ok(!daily.includes("mix-blend-mode:multiply"), "keep the generated white background opaque");
+assert.ok(daily.includes("mix-blend-mode:multiply"), "white artwork background must blend neutrally so the original blue template frame remains visible");
 
 
 assert.ok(daily.includes("font-family:Georgia,Times New Roman,serif"));
