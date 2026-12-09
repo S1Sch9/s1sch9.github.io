@@ -651,19 +651,30 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
 }
 
 export function buildHolidayIllustrationPrompt(title, description, subject) {
-  const holiday = String(title || "").replace(/\s+/g, " ").trim().slice(0, 110);
-  const meaning = String(description || "").replace(/\s+/g, " ").trim().slice(0, 180);
-  const visual = String(subject || "").replace(/\s+/g, " ").trim().slice(0, 300);
+  const holiday = String(title || "").replace(/\\s+/g, " ").trim().slice(0, 110);
+  const name = holiday.toLocaleLowerCase("ru");
+  const heroHoliday = /геро[ея]в?\\s+отечества|геро[ея]\\s+россии|день\\s+героя/.test(name);
+  const visual = String(subject || "").replace(/\\s+/g, " ").trim().slice(0, 240);
+
+  // FLUX Schnell follows short, concrete composition instructions more reliably
+  // than long prose. Keep the hero-day brief deliberately literal: one medal,
+  // no people, no landscape, and no background beyond white.
+  if (heroHoliday) {
+    return [
+      "A single isolated Russian Gold Star Hero medal, the real five-point gold state decoration with its red ribbon mount. Draw ONLY this one medal, large and centered, fully visible.",
+      "Traditional hand-drawn children's-book illustration: delicate coloured-pencil outlines, soft watercolour and gouache shading, visible pencil strokes, restrained gold and muted red palette.",
+      "Pure solid white #FFFFFF background only. No scenery, no village, no landscape, no buildings, no people, no girl, no characters, no flowers, no extra objects, no collage.",
+      "No text, letters, numbers, symbols that look like writing, labels, logos, watermark, border, frame, shadow, gradient, texture or decoration. Square composition."
+    ].join(" ");
+  }
+
   return [
-    "Create a genuinely HAND-DRAWN school-calendar illustration, like a beautiful traditional children's book: fine coloured-pencil linework, soft watercolour and gouache fills, visible natural pencil strokes and brush texture, gentle warm shading. Keep this exact same handmade illustration style and restrained burgundy, muted red, golden ochre, leaf green and soft blue palette for every holiday. Never photographic, never 3D, never vector, never glossy AI poster.",
-    "THE EXACT HOLIDAY IS: " + holiday + ". Its meaning: " + meaning + ".",
-    "DRAW ONLY THIS HOLIDAY IDEA: " + visual + ". The picture must immediately tell a viewer what this exact holiday is about. The subject must be directly connected to the holiday title, not a random interpretation of an incidental word or detail.",
-    "FOR THE HOLIDAY \"ДЕНЬ ГЕРОЕВ ОТЕЧЕСТВА\": draw ONLY a real Russian Gold Star medal of a Hero of Russia (Золотая Звезда Героя) with its official red ribbon mount and small white-blue-red ribbon details, plus exactly one red carnation. The gold five-point state decoration must be the unmistakable central subject, accurately shaped like a real medal, solemn and commemorative. Absolutely no person, wizard, magician, sorcerer, fantasy character, magic wand, spell, fantasy amulet, glowing magical object, costume, weapon, battlefield, or unrelated character. This is a real national remembrance day, not fantasy.",
-    "STRICT SIMPLE COMPOSITION: exactly ONE main recognizable subject, with at most ONE small supporting symbol. Large, centered, fully visible, easy to understand at a glance. No group of unrelated objects, no collage, no extra props, no scenery, no landscape, no room, no architecture, no decorative confetti.",
-    "BACKGROUND: pure flat solid white #FFFFFF edge to edge. Absolutely no cream, beige, ivory, grey, paper tint, texture, gradient, vignette, frame, border, shadow or background decoration.",
-    "NO TEXT ANYWHERE: no words, letters, numbers, labels, signs, logos, signatures, watermarks or pseudo-writing. The book pages and any object surfaces must be blank.",
-    "School-friendly, warm, tasteful, simple and carefully drawn. Square artwork. Prioritize exact holiday recognition over decoration."
-  ].join(" ").slice(0, 2048);
+    "Draw one simple, unmistakable hand-drawn school-calendar illustration for the holiday: " + holiday + ".",
+    "SUBJECT: " + visual + ". Show exactly ONE main subject and at most ONE small directly related supporting element. No people or scenery unless a person is essential to the holiday symbol.",
+    "Beautiful traditional children's-book drawing, fine coloured-pencil outlines, soft watercolour and gouache shading, visible natural pencil strokes, restrained burgundy, muted red, golden ochre, leaf green and soft blue palette.",
+    "Background must be pure flat solid white #FFFFFF only, edge to edge. Isolated subject, large and centered.",
+    "Absolutely no village, landscape, room, buildings, scenery, background objects, unrelated people, extra props, collage, text, letters, numbers, signs, logos, watermark, frame, border, gradient, paper texture or shadow."
+  ].join(" ").slice(0, 1200);
 }
 export function guinnessIllustrationSvg() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
