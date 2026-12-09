@@ -1272,6 +1272,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         [{ text: "✅ Опубликовать сейчас", callback_data: "publish:" + date }],
         [{ text: "🕒 Выложить позже", callback_data: "schedule:" + date }],
         [{ text: "📋 Скопировать текст", callback_data: "copy:" + date }],
+        [{ text: "🎉 Выбрать другой праздник", callback_data: "changeholiday:" + date }],
         [{ text: "✖️ Отклонить", callback_data: "skip:" + date }]
       ] };
       stage = "telegram-sendMessage";
@@ -1344,6 +1345,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       [{ text: "✅ Опубликовать сейчас", callback_data: "publish:" + date }],
       [{ text: "🕒 Выложить позже", callback_data: "schedule:" + date }],
       [{ text: "🔄 Переделать картинку", callback_data: "redoimage:" + date }],
+      [{ text: "🎉 Выбрать другой праздник", callback_data: "changeholiday:" + date }],
       [{ text: "✖️ Отклонить", callback_data: "skip:" + date }]
     ] };
     const form = new FormData();
@@ -1458,15 +1460,21 @@ async function callback(env, item, adminId) {
     await tg(env, "sendMessage", { chat_id: adminId, text: "Хорошо, ничего не запускаю.", reply_markup: dailyMenuMarkup() });
     return;
   }
+  const changeHoliday = String(q.data || "").match(/^changeholiday:(\d{4}-\d{2}-\d{2})$/);
+  if (changeHoliday) {
+    const date = changeHoliday[1];
+    const currentMode = q.message && q.message.photo ? "image" : "text";
+    await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES ('manual_draft_mode', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(currentMode).run();
+    await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Загружаю другие праздники на эту дату." });
+    await showHolidayChoices(env, adminId, date);
+    return;
+  }
   const draftModeChoice = String(q.data || "").match(/^draftmode:(image|text)$/);
   if (draftModeChoice) {
-    await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES ('manual_draft_mode', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(draftModeChoice[1]).run();
-    await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: draftModeChoice[1] === "text" ? "Текстовый режим ПКД." : "Режим с картинкой." });
-    await tg(env, "sendMessage", { chat_id: adminId, text: "На какую дату подготовить публикацию?", reply_markup: { inline_keyboard: [
-      [{ text: "Сегодня", callback_data: "draft:today" }, { text: "Завтра", callback_data: "draft:tomorrow" }],
-      [{ text: "📅 Указать другую дату", callback_data: "draft:custom" }],
-      [{ text: "↩️ Отмена", callback_data: "draft:cancel" }]
-    ] } });
+    const mode = draftModeChoice[1];
+    await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES ('manual_draft_mode', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(mode).run();
+    await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: mode === "text" ? "Готовлю пост без картинки." : "Готовлю пост с новой иллюстрацией." });
+    await queueManualDraft(env, adminId, localDate());
     return;
   }  const draftChoice = String(q.data || "").match(/^draft:(today|tomorrow|custom|cancel)$/);
   if (draftChoice) {
@@ -1857,7 +1865,7 @@ async function processUpdate(env, item, adminId) {
         return;
       }
       await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'awaiting_custom_date'").run();
-      await showHolidayChoices(env, adminId, selectedDate);
+      await queueManualDraft(env, adminId, selectedDate);
       return;
     }
     await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'awaiting_custom_date'").run();
@@ -1916,11 +1924,11 @@ async function processUpdate(env, item, adminId) {
   if (text === "📝 создать черновик") {
     await tg(env, "sendMessage", {
       chat_id: adminId,
-      text: "Выбери формат черновика:",
+      text: "Выбери формат — черновик на сегодня начнёт создаваться сразу. Праздник выберу автоматически, а заменить его можно будет под готовым постом:",
       reply_markup: {
         inline_keyboard: [
           [{ text: "🖼️ С картинкой", callback_data: "draftmode:image" }, { text: "✍️ Только текст ПКД", callback_data: "draftmode:text" }],
-          [{ text: "📅 Указать другую дату", callback_data: "draft:custom" }],
+          [{ text: "📅 Другая дата", callback_data: "draft:custom" }],
           [{ text: "↩️ Отмена", callback_data: "draft:cancel" }]
         ]
       }
