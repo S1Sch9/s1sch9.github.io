@@ -180,7 +180,7 @@ assert.ok(daily.includes("heroShadow"));
 assert.ok(daily.includes("overflow:hidden;background:#fff;font-family:Georgia,Times New Roman,serif"), "new card renderer must use a pure white canvas");
 assert.ok(!daily.includes("background:#fbfaff"), "remove the old lavender card background");
 assert.ok(!daily.includes("background:#f0eef8"), "remove decorative coloured background circles");
-assert.ok(daily.includes("left:1760px;top:537px;width:540px;height:530px;object-fit:contain;background:#fff;mix-blend-mode:multiply"), "illustration must be inset so the original blue template frame stays visible on all sides");
+assert.ok(daily.includes("left:1810px;top:587px;width:440px;height:430px;object-fit:contain;background:#fff"), "illustration must sit well inside the immutable original blue frame, without relying on blend-mode");
 assert.ok(!daily.includes("left:1680px;top:455px;width:700px;height:680px;background:#fff"), "do not paint over the original blue frame on the supplied template");
 assert.match(holidayIllustrationSubjectForTitle("День Героев Отечества"), /Gold Star medal.*rectangular red moire-ribbon mount/);
 assert.match(holidayIllustrationSubjectForTitle("День прав человека"), /human hands.*white dove.*human rights/i);
@@ -253,7 +253,7 @@ assert.ok(daily.includes("ПРАЗДНИК</div><div style=\"display:flex\">КА
 assert.ok(daily.includes("official-logo.svg"));
 assert.ok(daily.includes("gerb.png"));
 assert.ok(!daily.includes("border:2.5px solid #21145f;border-radius:31px"), "remove the old illustration frame");
-assert.ok(daily.includes("mix-blend-mode:multiply"), "white illustration pixels must blend neutrally so the original blue template frame remains visible");
+assert.ok(!daily.includes("mix-blend-mode:multiply"), "frame preservation must not depend on unsupported blend compositing");
 
 
 assert.ok(daily.includes("font-family:Georgia,Times New Roman,serif"));
