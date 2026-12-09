@@ -622,11 +622,11 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
 
 export function buildHolidayIllustrationPrompt(title, description, subject) {
   return [
-    "Create a highly detailed, premium editorial photograph-style illustration for a beautifully designed school holiday card. The result must look professionally art-directed, richly detailed and visually memorable — never like a flat icon.",
+    "Create a polished, charming hand-drawn editorial illustration for a beautifully designed school holiday card. Use traditional gouache and modern digital painting: graceful shapes, confident painterly linework, subtle paper texture, layered colour, delicate highlights and tasteful shading. It should feel lovingly illustrated by a skilled human artist, not photorealistic and not like a generic AI image.",
     "EXACT HOLIDAY: " + String(title || "") + ".",
     "MAIN STORY / SUBJECT: " + String(subject || "") + ". Keep the central subject unmistakably recognizable and faithful to this brief.",
     "ART DIRECTION: cohesive hand-painted editorial illustration, pleasing silhouette, believable proportions, nuanced brush texture, delicate ink accents, softly layered shading, restrained palette with a few rich accent colours, graceful composition and a meaningful small setting. Use only a few relevant supporting details. Keep it warm, elegant, carefully designed and clearly illustrated—not a photograph, not a flat vector icon, not abstract art.",
-    "VISUAL QUALITY: premium museum catalogue / editorial magazine image, crisp focal detail, soft depth of field, beautiful light falloff, balanced composition, tactile textures. Absolutely avoid flat vector art, simplistic geometry, pictograms, clip-art, emoji-like shapes, childish cartoons, thick outlines and generic AI-looking decoration.",
+    "VISUAL QUALITY: premium picture-book / magazine illustration, charming and refined, rich but controlled detail, readable focal subject, visual harmony and subtle handmade character. Avoid photorealism, random surreal objects, abstract blobs, excessive ornament, childish clip-art, emoji shapes, generic AI gloss and overly geometric vector style.",
     "BACKGROUND: softly painted, quiet and contextually meaningful, with a few gentle shapes or environmental cues that support the subject. No mysterious unrelated scenery, loud gradients, graphic panels, frames or artificial glow.",
     "TEXT BAN: no text, letters, numbers, labels, logos, watermarks or pseudo-writing.",
     "The image should fill the square canvas with a clear focal point and enough breathing room; no awkward cropping, no collage, no poster typography."
@@ -692,7 +692,7 @@ async function findCommonsHolidayIllustration(env, title, description, subject) 
       const objectName = String(metadata.ObjectName && metadata.ObjectName.value || "");
       const label = [page.title, objectName, descriptionText].join(" ").toLocaleLowerCase("en");
       let score = 0;
-      if (/illustration|illustrated|watercolou?r|gouache|digital painting|hand.?drawn|painted|artwork|drawing|storybook|editorial art/i.test(label)) score += 7;
+      if (/illustration|illustrated|watercolou?r|gouache|digital painting|hand.?drawn|painted|artwork|drawing|storybook|editorial art/i.test(label)) score += 3;
       if (/photograph|photography|photo of|camera|real photo/i.test(label)) score -= 2;
       if (/vector|clip.?art|icon|logo|diagram|infographic|symbol|cartoon|3d render|computer generated/i.test(label)) score -= 9;
       if (heroHoliday) {
@@ -711,16 +711,16 @@ async function findCommonsHolidayIllustration(env, title, description, subject) 
       }
       if (!heroHoliday && !artHoliday) {
         const topicTerms = [String(title || ""), String(subject || "")].join(" ").toLocaleLowerCase("ru")
-          .split(/[^\\p{L}\\p{N}]+/u).filter(word => word.length >= 5)
+          .split(/[^\p{L}\p{N}]+/u).filter(word => word.length >= 5)
           .filter(word => !/международный|всемирный|национальный|российский|праздник|день|сегодня|иллюстрация|рисунок|красивый/i.test(word));
-        if (topicTerms.some(word => label.includes(word))) score += 4;
+        if (topicTerms.some(word => label.includes(word))) score += 6;
       }
       return { page, score, info };
     }).sort((a, b) => b.score - a.score);
     for (const { page, score, info } of rankedPages.slice(0, 20)) {
       if (heroHoliday && score < 8) continue;
       if (artHoliday && score < 5) continue;
-      if (!heroHoliday && !artHoliday && score < 2) continue;
+      if (!heroHoliday && !artHoliday && score < 6) continue;
       if (!info || !info.thumburl || !["image/png", "image/jpeg", "image/webp"].includes(info.thumbmime || info.mime)) continue;
       if (Number(info.thumbwidth || info.width || 0) < 500 || Number(info.thumbheight || info.height || 0) < 500) continue;
       if (Number(info.size || 0) > 12000000) continue;
