@@ -246,8 +246,8 @@ assert.ok(daily.includes("СОВЕТ ПЕРВЫХ</div><div style=\"display:flex
 assert.ok(daily.includes("ПРАЗДНИК</div><div style=\"display:flex\">КАЖДЫЙ ДЕНЬ"));
 assert.ok(daily.includes("official-logo.svg"));
 assert.ok(daily.includes("gerb.png"));
-assert.ok(daily.includes("border:2.5px solid #21145f;border-radius:31px"));
-assert.ok(daily.includes("mix-blend-mode:multiply"));
+assert.ok(!daily.includes("border:2.5px solid #21145f;border-radius:31px"), "remove the old illustration frame");
+assert.ok(!daily.includes("mix-blend-mode:multiply"), "keep the generated white background opaque");
 
 
 assert.ok(daily.includes("font-family:Georgia,Times New Roman,serif"));
