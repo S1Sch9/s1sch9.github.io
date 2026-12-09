@@ -874,8 +874,10 @@ async function generateVerifiedHolidayIllustration(env, title, description, subj
   try {
     return await generateCloudflareHolidayIllustration(env, title, description, subject);
   } catch (error) {
-    console.warn("FLUX holiday illustration failed; refusing unrelated fallback artwork:", error && error.message ? error.message : "unknown error");
-    throw new Error("Не удалось создать тематическую авторскую иллюстрацию в едином стиле. Черновик не отправлен, чтобы не подставлять фотографию или картинку не по теме.");
+    const diagnostic = String(error && error.message ? error.message : error || "unknown error")
+      .replace(/\\s+/g, " ").trim().slice(0, 320);
+    console.error("FLUX holiday illustration failed; refusing unrelated fallback artwork:", diagnostic);
+    throw new Error("Не удалось создать тематическую авторскую иллюстрацию в едином стиле. Причина от Cloudflare: " + diagnostic + ". Черновик не отправлен, чтобы не подставлять фотографию или картинку не по теме.");
   }
 }
 
@@ -2234,7 +2236,7 @@ export async function runDailyHolidayCron(controller, env) {
       const polishWait = /^text-ai-polish-wait-(\d+)s$/.exec(stage);
       if (polishWait) step = { percent: 80, label: "⏳ Редакторская проверка выполняется " + polishWait[1] + " сек.; Cloudflare не сообщает внутренний процент." };
       const imageWait = /^image-ai-wait-(\d+)s$/.exec(stage);
-      if (imageWait) step = { percent: 84, label: "⏳ FLUX создаёт иллюстрацию; если сервис недоступен, попробую лицензированное изображение. " + imageWait[1] + " сек." };
+      if (imageWait) step = { percent: 84, label: "⏳ FLUX создаёт авторскую иллюстрацию. " + imageWait[1] + " сек." };
       const waitMatch = /^text-ai-attempt-(\\d+)-wait-(\\d+)s$/.exec(stage);
       if (waitMatch) {
         const base = progressText["text-ai-attempt-" + waitMatch[1]];
