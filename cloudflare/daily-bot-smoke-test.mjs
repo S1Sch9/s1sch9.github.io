@@ -180,14 +180,14 @@ assert.ok(daily.includes("heroShadow"));
 assert.ok(daily.includes("overflow:hidden;background:#fff;font-family:Georgia,Times New Roman,serif"), "new card renderer must use a pure white canvas");
 assert.ok(!daily.includes("background:#fbfaff"), "remove the old lavender card background");
 assert.ok(!daily.includes("background:#f0eef8"), "remove decorative coloured background circles");
-assert.ok(daily.includes("left:1715px;top:492px;width:630px;height:620px;object-fit:contain;background:#fff"), "illustration must stay inside the original blue template frame");
+assert.ok(daily.includes("left:1740px;top:517px;width:580px;height:570px;object-fit:contain;background:#fff"), "illustration must be inset so the original blue template frame stays visible on all sides");
 assert.ok(!daily.includes("left:1680px;top:455px;width:700px;height:680px;background:#fff"), "do not paint over the original blue frame on the supplied template");
-assert.match(holidayIllustrationSubjectForTitle("День Героев Отечества"), /Russian Gold Star medal.*official red ribbon mount/);
+assert.match(holidayIllustrationSubjectForTitle("День Героев Отечества"), /Gold Star medal.*rectangular red moire-ribbon mount/);
 const heroesPrompt = buildHolidayIllustrationPrompt("День Героев Отечества", "День памяти Героев Отечества", holidayIllustrationSubjectForTitle("День Героев Отечества"));
 assert.match(heroesPrompt, /Flat pure white #FFFFFF background/);
 assert.ok(heroesPrompt.length < 1200, "hero prompt must remain concise for FLUX Schnell");
-assert.match(heroesPrompt, /clearly recognizable Russian Gold Star Hero medal/);
-assert.match(heroesPrompt, /red suspension ribbon/);
+assert.match(heroesPrompt, /historically accurate Gold Star medal of the Hero of the Russian Federation/);
+assert.match(heroesPrompt, /rectangular red moire-ribbon mount/);\nassert.match(heroesPrompt, /no central portrait, no emblem inside the star/);
 assert.match(heroesPrompt, /no scenery, no village, no buildings, no people/);
 
 
@@ -251,7 +251,7 @@ assert.ok(daily.includes("ПРАЗДНИК</div><div style=\"display:flex\">КА
 assert.ok(daily.includes("official-logo.svg"));
 assert.ok(daily.includes("gerb.png"));
 assert.ok(!daily.includes("border:2.5px solid #21145f;border-radius:31px"), "remove the old illustration frame");
-assert.ok(daily.includes("mix-blend-mode:multiply"), "white artwork background must blend neutrally so the original blue template frame remains visible");
+assert.ok(!daily.includes("mix-blend-mode:multiply"), "frame preservation must rely on a safe inset, not unsupported blend-mode rendering");
 
 
 assert.ok(daily.includes("font-family:Georgia,Times New Roman,serif"));
