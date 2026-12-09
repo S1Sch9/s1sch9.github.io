@@ -181,10 +181,10 @@ assert.ok(!daily.includes("background:#fbfaff"), "remove the old lavender card b
 assert.ok(!daily.includes("background:#f0eef8"), "remove decorative coloured background circles");
 assert.ok(daily.includes("left:1715px;top:492px;width:630px;height:620px;object-fit:contain;background:#fff"), "illustration must stay inside the original blue template frame");
 assert.ok(!daily.includes("left:1680px;top:455px;width:700px;height:680px;background:#fff"), "do not paint over the original blue frame on the supplied template");
-assert.match(holidayIllustrationSubjectForTitle("День Героев Отечества"), /Hero Star medal.*St George ribbon.*two vivid red carnations/);
+assert.match(holidayIllustrationSubjectForTitle("День Героев Отечества"), /Russian Gold Star medal.*official red ribbon mount.*exactly one red carnation/);
 const heroesPrompt = buildHolidayIllustrationPrompt("День Героев Отечества", "День памяти Героев Отечества", holidayIllustrationSubjectForTitle("День Героев Отечества"));
-assert.match(heroesPrompt, /St George ribbon/);
-assert.match(heroesPrompt, /do not draw a wizard, magician, sorcerer/);
+assert.match(heroesPrompt, /official red ribbon mount/);
+assert.match(heroesPrompt, /no person, wizard, magician, sorcerer/);
 
 
 assert.ok(!daily.includes("seed:"));
