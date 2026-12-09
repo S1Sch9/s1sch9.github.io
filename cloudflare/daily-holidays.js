@@ -599,7 +599,7 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
   // Match the holiday title first. Do not let article text or a model-suggested
   // image prompt override the actual holiday being illustrated.
   if (/день\s+прав\w*\s+человек|прав\w*\s+человек/.test(name)) {
-    return "Two open human hands gently supporting one small white dove; a clear universal symbol of dignity, freedom and human rights. Restrained blue accent, no text or emblem.";
+    return "One small white dove holding an olive sprig, beside a simple balanced blue scale symbol; peaceful civic symbolism, restrained blue accent, no text or emblem.";
   }
   if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/.test(name)) {
     return "Two or three children standing together, clearly recognizable as children; one warm, simple symbol of childhood.";
@@ -658,6 +658,16 @@ export function buildHolidayIllustrationPrompt(title, description, subject) {
   const name = holiday.toLocaleLowerCase("ru");
   const heroHoliday = /геро[ея]в?\s+отечества|геро[ея]\s+россии|день\s+героя/.test(name);
   const visual = String(subject || "").replace(/\\s+/g, " ").trim().slice(0, 240);
+
+  // Neutral visual wording avoids false-positive prompt safety classification.
+  if (/день\\s+прав\\w*\\s+человек|прав\\w*\\s+человек/.test(name)) {
+    return [
+      "A peaceful civic-themed hand-drawn illustration: one small white dove carrying an olive sprig, beside a simple balanced blue scale symbol. No people.",
+      "Clearly handmade 2D storybook drawing, coloured-pencil contours, visible delicate pencil hatching, layered watercolor and gouache, organic imperfect lines, calm refined school-calendar illustration.",
+      "Pure flat white background, centered isolated subject, restrained blue and warm natural accents.",
+      "No text, letters, logos, flags, photo realism, 3D, scenery, extra props, border, frame, gradient or shadow."
+    ].join(" ");
+  }
 
   // FLUX Schnell follows short, concrete composition instructions more reliably; avoid narrative scene prompts.
   // than long prose. Keep the hero-day brief deliberately literal: one medal,
