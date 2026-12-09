@@ -82,9 +82,9 @@ const illustrationPrompt = buildHolidayIllustrationPrompt(
   "A warm family scene with parents and children spending time together"
 );
 assert.match(illustrationPrompt, /genuinely HAND-DRAWN school-calendar illustration/);
-assert.match(illustrationPrompt, /coloured-pencil outlines with soft watercolour and gouache fills/);
+assert.match(illustrationPrompt, /fine coloured-pencil linework, soft watercolour and gouache fills/);
 assert.match(illustrationPrompt, /THE EXACT HOLIDAY IS: Международный день семьи/);
-assert.match(illustrationPrompt, /MEANING: Праздник семьи/);
+assert.match(illustrationPrompt, /Its meaning: Праздник семьи/);
 assert.match(illustrationPrompt, /DRAW ONLY THIS HOLIDAY IDEA/);
 assert.match(illustrationPrompt, /exactly ONE main recognizable subject/);
 assert.match(illustrationPrompt, /pure flat solid white #FFFFFF edge to edge/);
