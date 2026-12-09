@@ -605,7 +605,7 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
     return "One wooden artist's palette with a few distinct paint colours and one paintbrush; unmistakably painting and visual art.";
   }
   if (/геро[ея]в?\s+отечества|геро[ея]\s+россии|день\s+героя/.test(name)) {
-    return "One large, unmistakable Russian Gold Star medal (Золотая Звезда Героя) with its official red ribbon mount and small white-blue-red ribbon details; place exactly one red carnation beside it. The medal must have a crisp five-point gold star with a small central relief emblem, like a real state military decoration. This is a solemn real-world memorial symbol for Heroes of the Fatherland, not a fantasy object.";
+    return "One unmistakable Gold Star medal of the Hero of the Russian Federation: a large, clean five-point polished gold star, attached by a small suspension ring to a compact rectangular red moire-ribbon mount. Show the complete award front-facing, with the star clearly larger than the ribbon mount. Accurate real medal proportions; no extra decorations.";
   }
   if (/гиннесс|рекорд/.test(name)) {
     return "One golden trophy beside one closed, unlettered record book; unmistakably world records.";
@@ -661,10 +661,10 @@ export function buildHolidayIllustrationPrompt(title, description, subject) {
   // no people, no landscape, and no background beyond white.
   if (heroHoliday) {
     return [
-      "One clearly recognizable Russian Gold Star Hero medal: a large five-point gold star with its distinctive central relief and red suspension ribbon, shown as a real state honour. The complete medal and ribbon are fully visible, front-facing, centered, and occupy about 72 percent of the square. No additional objects.",
-      "Match the established holiday-card artwork: delicate coloured-pencil contours, gentle watercolor and gouache shading, subtle hand-drawn texture, carefully rendered gold and deep red details; elegant, calm, respectful, visually coherent with a refined school calendar illustration.",
+      "A historically accurate Gold Star medal of the Hero of the Russian Federation, not a generic badge: one large, unmistakable five-point polished gold star attached by a small suspension ring to a compact rectangular red moire-ribbon mount. The five-point star is the dominant shape; the red ribbon mount is clearly visible directly beneath it. Show the complete award front-facing, centered, with clean recognizable medal proportions; the award fills about 84 percent of the square.",
+      "Match the established holiday-card artwork: delicate coloured-pencil contours, gentle watercolor and gouache shading, subtle hand-drawn texture, restrained realistic gold and deep red; elegant, calm, respectful, visually coherent with a refined school calendar illustration.",
       "Flat pure white #FFFFFF background, evenly lit and empty. No scene, no scenery, no village, no buildings, no people, no flowers, no extra props, no collage.",
-      "No text, letters, numbers, labels, logos, watermark, outer border, frame, drop shadow, gradient or paper texture. Square composition; medal silhouette crisp and unmistakable."
+      "No central portrait, no emblem inside the star, no extra stars, no medal collection, no text, letters, numbers, labels, logos, watermark, outer border, frame, drop shadow, gradient or paper texture. Square composition; the Gold Star award must be immediately recognizable."
     ].join(" ");
   }
 
@@ -962,7 +962,7 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
         '<div style="display:flex;position:absolute;left:145px;top:430px;width:1120px;height:128px;align-items:center;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:94px;font-weight:700;line-height:112px;letter-spacing:-1.2px;white-space:nowrap">' + escapeHtml(dateText) + '</div>' +
         titleMarkup +
         '<!-- Keep the original blue frame printed on the supplied template completely untouched. -->' +
-        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:1715px;top:492px;width:630px;height:620px;object-fit:contain;background:#fff;mix-blend-mode:multiply"/>' +
+        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:1740px;top:517px;width:580px;height:570px;object-fit:contain;background:#fff"/>' +
       '</div></div>';
     const rendered = new ImageResponse(html, { width: outputWidth, height: outputHeight });
     return new Uint8Array(await rendered.arrayBuffer());
