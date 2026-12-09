@@ -81,15 +81,15 @@ const illustrationPrompt = buildHolidayIllustrationPrompt(
   "Праздник семьи",
   "A warm family scene with parents and children spending time together"
 );
-assert.match(illustrationPrompt, /genuinely HAND-DRAWN school-calendar illustration/);
-assert.match(illustrationPrompt, /fine coloured-pencil linework, soft watercolour and gouache fills/);
-assert.match(illustrationPrompt, /THE EXACT HOLIDAY IS: Международный день семьи/);
-assert.match(illustrationPrompt, /Its meaning: Праздник семьи/);
-assert.match(illustrationPrompt, /DRAW ONLY THIS HOLIDAY IDEA/);
-assert.match(illustrationPrompt, /exactly ONE main recognizable subject/);
-assert.match(illustrationPrompt, /pure flat solid white #FFFFFF edge to edge/);
-assert.match(illustrationPrompt, /no cream, beige, ivory, grey, paper tint, texture, gradient/);
-assert.match(illustrationPrompt, /NO TEXT ANYWHERE/);
+assert.match(illustrationPrompt, /hand-drawn school-calendar illustration/);
+assert.match(illustrationPrompt, /fine coloured-pencil outlines, soft watercolour and gouache shading/);
+assert.match(illustrationPrompt, /for the holiday: Международный день семьи/);
+
+assert.match(illustrationPrompt, /SUBJECT:/);
+assert.match(illustrationPrompt, /exactly ONE main subject/);
+assert.match(illustrationPrompt, /pure flat solid white #FFFFFF only/);
+assert.match(illustrationPrompt, /no village, landscape, room, buildings, scenery/);
+assert.match(illustrationPrompt, /no text, letters, numbers, signs/);
 
 const longCaptionBody = "Это первое предложение о празднике. ".repeat(50);
 const fittedCaptionBody = fitTelegramCaptionBody(longCaptionBody, 180);
@@ -181,10 +181,12 @@ assert.ok(!daily.includes("background:#fbfaff"), "remove the old lavender card b
 assert.ok(!daily.includes("background:#f0eef8"), "remove decorative coloured background circles");
 assert.ok(daily.includes("left:1715px;top:492px;width:630px;height:620px;object-fit:contain;background:#fff"), "illustration must stay inside the original blue template frame");
 assert.ok(!daily.includes("left:1680px;top:455px;width:700px;height:680px;background:#fff"), "do not paint over the original blue frame on the supplied template");
-assert.match(holidayIllustrationSubjectForTitle("День Героев Отечества"), /Russian Gold Star medal.*official red ribbon mount.*exactly one red carnation/);
+assert.match(holidayIllustrationSubjectForTitle("День Героев Отечества"), /Russian Gold Star medal.*official red ribbon mount/);
 const heroesPrompt = buildHolidayIllustrationPrompt("День Героев Отечества", "День памяти Героев Отечества", holidayIllustrationSubjectForTitle("День Героев Отечества"));
-assert.match(heroesPrompt, /official red ribbon mount/);
-assert.match(heroesPrompt, /no person, wizard, magician, sorcerer/);
+assert.match(heroesPrompt, /Pure solid white #FFFFFF background only/);
+assert.ok(heroesPrompt.length < 1000, "hero prompt must remain short and literal for FLUX Schnell");
+assert.match(heroesPrompt, /Draw ONLY this one medal/);
+assert.match(heroesPrompt, /no village, no landscape, no buildings, no people, no girl/);
 
 
 assert.ok(!daily.includes("seed:"));
