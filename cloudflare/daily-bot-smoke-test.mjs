@@ -111,7 +111,7 @@ assert.ok(daily.includes('const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schn
 assert.ok(daily.includes("env.AI.run(IMAGE_MODEL"), "holiday artwork must use Cloudflare FLUX image generation");
 assert.ok(daily.includes("steps: 8"), "FLUX should use the higher-quality supported step count");
 assert.ok(!daily.includes("return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject))"), "failed image generation must not silently return flat SVG artwork");
-assert.ok(daily.includes("плоская SVG-заглушка больше не используется"));
+assert.ok(daily.includes("refusing unrelated fallback artwork"), "failed FLUX generation must not substitute unrelated artwork");
 assert.ok(daily.includes("public-domain/CC0 only") || daily.includes("public-domain/CC0 license"));
 assert.ok(daily.includes("if (!env.SOVETTG_BOT_TOKEN || !env.TELEGRAM_ADMIN_ID || !env.DB)"));
 assert.ok(daily.includes('gsrlimit: "8"'));
