@@ -1,7 +1,6 @@
 import { handleSocialUpdate, processQueuedSocialPhotos } from "./social-publisher.js";
 
-// Deploy trigger: holiday-specific illustration prompts and detailed artwork fallback are active.
-// Deploy trigger: recognizable single-symbol holiday artwork and refined school branding.
+// Deploy trigger: refined editorial illustration style and topic-relevant Commons artwork selection.
 
 const API = "https://api.telegram.org/bot";
 const CHANNEL = "@dvizhenieschool9";
@@ -626,9 +625,9 @@ export function buildHolidayIllustrationPrompt(title, description, subject) {
     "Create a highly detailed, premium editorial photograph-style illustration for a beautifully designed school holiday card. The result must look professionally art-directed, richly detailed and visually memorable — never like a flat icon.",
     "EXACT HOLIDAY: " + String(title || "") + ".",
     "MAIN STORY / SUBJECT: " + String(subject || "") + ". Keep the central subject unmistakably recognizable and faithful to this brief.",
-    "ART DIRECTION: realistic materials and believable proportions; fine surface detail, subtle imperfections, layered depth, natural shadows, sophisticated cinematic studio lighting, controlled highlights, nuanced reflections, rich but tasteful colour grading, professional still-life or documentary photography quality. Use a thoughtfully composed real-world setting when it helps explain the holiday. Include a few contextually essential supporting details rather than leaving the subject floating in empty space.",
+    "ART DIRECTION: cohesive hand-painted editorial illustration, pleasing silhouette, believable proportions, nuanced brush texture, delicate ink accents, softly layered shading, restrained palette with a few rich accent colours, graceful composition and a meaningful small setting. Use only a few relevant supporting details. Keep it warm, elegant, carefully designed and clearly illustrated—not a photograph, not a flat vector icon, not abstract art.",
     "VISUAL QUALITY: premium museum catalogue / editorial magazine image, crisp focal detail, soft depth of field, beautiful light falloff, balanced composition, tactile textures. Absolutely avoid flat vector art, simplistic geometry, pictograms, clip-art, emoji-like shapes, childish cartoons, thick outlines and generic AI-looking decoration.",
-    "BACKGROUND: clean and harmonious, preferably warm neutral studio or a softly blurred authentic environment; no loud gradients, graphic panels, frames or artificial glow.",
+    "BACKGROUND: softly painted, quiet and contextually meaningful, with a few gentle shapes or environmental cues that support the subject. No mysterious unrelated scenery, loud gradients, graphic panels, frames or artificial glow.",
     "TEXT BAN: no text, letters, numbers, labels, logos, watermarks or pseudo-writing.",
     "The image should fill the square canvas with a clear focal point and enough breathing room; no awkward cropping, no collage, no poster typography."
   ].join(" ").slice(0, 2048);
@@ -671,14 +670,14 @@ async function findCommonsHolidayIllustration(env, title, description, subject) 
   const artHoliday = /худож|живопис|искусств|рисован|картин/.test(holidayName);
   const heroHoliday = /геро[ея]в?\s+отечества|геро[ея]\s+россии|день\s+героя/i.test(holidayName);
   const query = heroHoliday
-    ? "Russia Hero of the Fatherland Day real photograph close-up gold state award medal red ribbon laurel"
+    ? "Russia Hero of the Fatherland Day elegant hand drawn editorial illustration medal red ribbon laurel"
     : /гиннесс|рекорд/i.test(holidayName)
       ? "Guinness World Records trophy book"
       : artHoliday
         ? "artist painter painting canvas easel paintbrush palette art studio"
         : /день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(holidayName)
           ? "World Children's Day children playing together friends school"
-          : [title, subject, description].filter(Boolean).join(" ").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").slice(0, 150);
+          : [title, subject, description, "hand-painted editorial illustration watercolor gouache"].filter(Boolean).join(" ").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").slice(0, 190);
   const api = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=" +
     encodeURIComponent(query) + "&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1600&format=json";
   try {
@@ -693,6 +692,9 @@ async function findCommonsHolidayIllustration(env, title, description, subject) 
       const objectName = String(metadata.ObjectName && metadata.ObjectName.value || "");
       const label = [page.title, objectName, descriptionText].join(" ").toLocaleLowerCase("en");
       let score = 0;
+      if (/illustration|illustrated|watercolou?r|gouache|digital painting|hand.?drawn|painted|artwork|drawing|storybook|editorial art/i.test(label)) score += 7;
+      if (/photograph|photography|photo of|camera|real photo/i.test(label)) score -= 2;
+      if (/vector|clip.?art|icon|logo|diagram|infographic|symbol|cartoon|3d render|computer generated/i.test(label)) score -= 9;
       if (heroHoliday) {
         if (/medal|medallion|decoration|order of|award|honou?r|hero|star of|laurel|ribbon|george cross|hero of russia|геро|медал|орден|награда/i.test(label)) score += 8;
         if (/food|nut|hazelnut|walnut|peanut|dessert|candy|logo|clip.?art|diagram|poster|weapon|gun|rifle|battle|explosion/i.test(label)) score -= 12;
@@ -707,11 +709,18 @@ async function findCommonsHolidayIllustration(env, title, description, subject) 
         if (/world.?children.?s.?day/.test(label)) score += 8;
         if (/planet|earth|globe|space/.test(label) && /день\s+реб[её]нка|детств/i.test(holidayName)) score -= 8;
       }
+      if (!heroHoliday && !artHoliday) {
+        const topicTerms = [String(title || ""), String(subject || "")].join(" ").toLocaleLowerCase("ru")
+          .split(/[^\\p{L}\\p{N}]+/u).filter(word => word.length >= 5)
+          .filter(word => !/международный|всемирный|национальный|российский|праздник|день|сегодня|иллюстрация|рисунок|красивый/i.test(word));
+        if (topicTerms.some(word => label.includes(word))) score += 4;
+      }
       return { page, score, info };
     }).sort((a, b) => b.score - a.score);
     for (const { page, score, info } of rankedPages.slice(0, 20)) {
       if (heroHoliday && score < 8) continue;
       if (artHoliday && score < 5) continue;
+      if (!heroHoliday && !artHoliday && score < 2) continue;
       if (!info || !info.thumburl || !["image/png", "image/jpeg", "image/webp"].includes(info.thumbmime || info.mime)) continue;
       if (Number(info.thumbwidth || info.width || 0) < 500 || Number(info.thumbheight || info.height || 0) < 500) continue;
       if (Number(info.size || 0) > 12000000) continue;
@@ -727,12 +736,11 @@ async function findCommonsHolidayIllustration(env, title, description, subject) 
       let binary = "";
       for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       const dataUrl = "data:" + contentType.split(";")[0] + ";base64," + btoa(binary);
-      // Wikimedia Commons title/query + restrictive reuse license + image dimensions
-      // are checked above. Skip AI vision review to conserve the daily Workers AI quota.
+      // Commons topic/style relevance, dimensions and public-domain/CC0 license are checked above.
       return dataUrl;
     }
   } catch (error) {
-    console.warn("Wikimedia Commons image search unavailable; using generated artwork:", error && error.message ? error.message : "unknown error");
+    console.warn("Wikimedia Commons illustration search unavailable; using local illustrated fallback:", error && error.message ? error.message : "unknown error");
   }
   return null;
 }
@@ -799,10 +807,10 @@ export function holidayQuotaFallbackSvg(title, description = "", subject = "") {
 }
 
 async function generateVerifiedHolidayIllustration(env, title, description, subject) {
-  // Internet image search (Wikimedia Commons, public-domain/CC0 only); no Workers AI.
+  // Prefer relevant, freely reusable editorial illustrations from Commons; local vector fallback is last resort.
   const commonsImage = await findCommonsHolidayIllustration(env, title, description, subject);
   if (commonsImage) return commonsImage;
-  console.warn("No reusable Commons image found; using detailed holiday-specific artwork fallback.");
+  console.warn("No sufficiently relevant Commons illustration found; using the carefully styled local fallback.");
   return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject));
 }
 
