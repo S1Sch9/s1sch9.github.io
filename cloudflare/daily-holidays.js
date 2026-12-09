@@ -580,96 +580,88 @@ function holidayIllustration(title) {
 }
 
 
-export function fallbackHolidayIllustrationSubject(title, description, body = "") {
+export function fallbackHolidayIllustrationSubject(title, description = "", body = "") {
   const clean = value => String(value || "").replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&")
     .replace(/\s+/g, " ").trim();
-  const name = clean(title).toLocaleLowerCase("ru");
-  if (/худож|живопис|искусств|рисован|картин/.test(name)) {
-    return "A real artist painting at a wooden easel, clearly visible canvas with a richly coloured landscape painting, artist's wooden palette with vivid paint dabs and several fine paintbrushes. The scene must unmistakably communicate painting and visual art.";
-  }
-  const context = [clean(description), clean(body)].find(value => value.length >= 24) || "";
-  if (context) {
-    return ("A literal, recognizable scene based on the exact holiday “" +
-      clean(title) + "”: " + context +
-      ". Depict the concrete activity, person, animal or object described; do not invent unrelated symbols.")
-      .slice(0, 420);
-  }
-  return ("A clear, literal everyday scene representing the exact holiday “" +
-    clean(title) + "”. Show its most recognizable real-world activity or object, not a generic celebration.")
-    .slice(0, 420);
+  const holiday = clean(title).slice(0, 110);
+  const meaning = clean(description).slice(0, 180);
+  return "Create one unmistakable, literal emblematic drawing for the exact holiday “" +
+    holiday + "”. Choose the single best-known object or symbol directly associated with this holiday" +
+    (meaning ? "; its verified meaning is: " + meaning : "") +
+    ". Do not illustrate article paragraphs, unrelated examples, generic celebration imagery or incidental words. Use one main subject and at most one small supporting symbol.";
 }
 
 export function holidayIllustrationSubjectForTitle(title, description = "", body = "", aiSubject = "") {
   const clean = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
   const name = clean(title).toLocaleLowerCase("ru");
-  const source = [clean(description), clean(body)].filter(Boolean).join(" ").toLocaleLowerCase("ru");
-  const topic = name + " " + source;
 
-  // Choose a literal subject from the holiday itself before considering any
-  // broad calendar description. This prevents unrelated symbols from winning.
+  // Match the holiday title first. Do not let article text or a model-suggested
+  // image prompt override the actual holiday being illustrated.
   if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/.test(name)) {
-    return "A small group of real children standing together, smiling naturally and holding hands; clear, warm, school-friendly childhood illustration.";
+    return "Two or three children standing together, clearly recognizable as children; one warm, simple symbol of childhood.";
   }
   if (/худож|живопис|искусств|рисован|картин/.test(name)) {
-    return "One wooden artist's easel with a canvas showing a simple colourful painting, beside a paint palette and two brushes; unmistakably fine art and painting.";
+    return "One wooden artist's palette with a few distinct paint colours and one paintbrush; unmistakably painting and visual art.";
   }
   if (/геро[ея]в?\s+отечества|геро[ея]\s+россии|день\s+героя/.test(name)) {
-    return "One clearly recognizable gold five-point commemorative medal with a deep burgundy ribbon and a small laurel sprig; respectful, peaceful school illustration, no weapons or battle imagery.";
+    return "One gold commemorative medal with a deep burgundy ribbon; instantly recognizable as a respectful award or honour.";
   }
   if (/гиннесс|рекорд/.test(name)) {
-    return "One golden trophy beside one open record book with completely blank pages; the trophy and book clearly communicate world records.";
+    return "One golden trophy beside one closed, unlettered record book; unmistakably world records.";
   }
-  if (/семь|родител|матер|отц|день семьи/.test(topic)) {
-    return "A close, warm family group of parents and children standing together; clearly recognizable people, gentle everyday moment.";
+  if (/семь|семейн|родител|матер|отц/.test(name)) {
+    return "A small family group of parents and children standing close together; instantly recognizable as family.";
   }
-  if (/волонт|добровол/.test(topic)) {
-    return "Two young volunteers helping another person carry a box; one clear, kind act of helping, suitable for a school audience.";
+  if (/волонт|добровол/.test(name)) {
+    return "Two hands passing a small helping hand or a simple parcel; clearly recognizable as volunteering and helping others.";
   }
-  if (/учител|педагог|наставник/.test(topic)) {
-    return "A teacher standing beside a classroom chalkboard, holding an open book; friendly and clearly recognizable school scene.";
+  if (/учител|педагог|наставник/.test(name)) {
+    return "One open book beside a simple wooden pointer; unmistakably teaching and education.";
   }
-  if (/книг|чтен|литератур|писател|поэз|библиотек/.test(topic)) {
-    return "One beautiful open book with visible blank pages and a small bookmark; unmistakably about reading and literature.";
+  if (/книг|чтен|литератур|писател|поэз|библиотек/.test(name)) {
+    return "One open book with blank pages and a small bookmark; unmistakably reading and literature.";
   }
-  if (/музык|песн|мелод|композ|оркестр/.test(topic)) {
-    return "One finely drawn musical instrument, a violin with its bow, with just two small musical notes; unmistakably about music.";
+  if (/музык|песн|мелод|композ|оркестр/.test(name)) {
+    return "One violin with its bow; unmistakably music, no notes or lettering.";
   }
-  if (/танц|хореограф|балет/.test(topic)) {
-    return "One graceful dancer in a clear mid-dance pose, with flowing movement in the clothing; unmistakably dance, no stage or scenery.";
+  if (/танц|хореограф|балет/.test(name)) {
+    return "One graceful dancer in a clear mid-dance pose; unmistakably dance.";
   }
-  if (/эколог|природ|лес|дерев|растен|цвет|земл|сад/.test(topic)) {
-    return "Two hands gently holding a small green seedling with visible leaves and roots; unmistakably care for nature and the environment.";
+  if (/эколог|природ|лес|дерев|растен|цвет|земл|сад/.test(name)) {
+    return "One small green seedling with visible leaves growing from a little patch of soil; unmistakably nature and the environment.";
   }
-  if (/наук|физик|математ|технолог|робот|изобрет|астроном|хим/.test(topic)) {
-    return "One classic laboratory microscope beside a single glass flask; clear, friendly school science illustration.";
+  if (/наук|физик|математ|технолог|робот|изобрет|астроном|хим/.test(name)) {
+    return "One classic laboratory microscope; unmistakably science and discovery.";
   }
-  if (/космос|космонавт|астрон|планет/.test(topic)) {
-    return "One clearly recognizable astronaut in a spacesuit beside a small planet; a simple, accurate space-themed illustration.";
+  if (/космос|космонавт|планет/.test(name)) {
+    return "One clearly recognizable astronaut in a spacesuit beside one small planet; unmistakably space exploration.";
   }
-  if (/спорт|футбол|олимп|атлет|соревнован/.test(topic)) {
-    return "One classic sports ball in motion with a simple dynamic hand-drawn movement line; unmistakably sport.";
+  if (/спорт|футбол|олимп|атлет|соревнован/.test(name)) {
+    return "One clearly recognizable sports ball; unmistakably sport.";
   }
-  if (/живот|питом|кош|собак|птиц|зоол/.test(topic)) {
-    return "One friendly, accurately drawn animal that is explicitly named in the holiday description; centered and unmistakable.";
+  if (/живот|питом|кош|собак|птиц|зоол/.test(name)) {
+    return "One accurately drawn animal directly named by the holiday title; no other animals or props.";
   }
-  const subject = clean(aiSubject);
-  if (subject.length >= 20) return subject.slice(0, 300);
-  return fallbackHolidayIllustrationSubject(title, [description, body].filter(Boolean).join(" "));
+
+  // Never reuse article text or an unverified AI-generated subject as the image
+  // brief. For less familiar dates, derive a restrained visual from the title
+  // and its short official description only.
+  return fallbackHolidayIllustrationSubject(title, description);
 }
 
 export function buildHolidayIllustrationPrompt(title, description, subject) {
   const holiday = String(title || "").replace(/\s+/g, " ").trim().slice(0, 110);
-  const meaning = String(description || "").replace(/\s+/g, " ").trim().slice(0, 240);
-  const visual = String(subject || "").replace(/\s+/g, " ").trim().slice(0, 360);
+  const meaning = String(description || "").replace(/\s+/g, " ").trim().slice(0, 180);
+  const visual = String(subject || "").replace(/\s+/g, " ").trim().slice(0, 300);
   return [
-    "Draw a beautiful, simple HAND-DRAWN illustration for a school holiday calendar, in the same consistent style every time: delicate coloured-pencil outlines with soft watercolour and gouache fills, visible natural pencil strokes and brush texture, carefully drawn details, warm friendly picture-book artwork. It must look genuinely drawn by an illustrator, not like a vector icon, emoji, 3D render, photograph or glossy AI poster.",
-    "HOLIDAY NAME: " + holiday + ". MEANING: " + meaning + ".",
-    "SHOW THIS EXACT HOLIDAY: " + visual + ". The main subject must be instantly recognizable at a glance and clearly match the holiday name. Prefer the real object, person, activity or symbol that people directly associate with this holiday. Never substitute a generic globe, star, heart, wreath or celebration symbol unless it is genuinely the defining symbol of this holiday.",
-    "COMPOSITION: one clear central subject, fully visible, with natural proportions and a few carefully drawn details. At most one small supporting object. Calm, positive, age-appropriate for a school community. No complicated scene, no landscape, no room, no architecture and no unrelated props.",
-    "BACKGROUND: pure solid white #FFFFFF from edge to edge, absolutely flat and uniform. The white background must remain empty. No paper colour, cream, ivory, beige, grey, tint, gradient, texture, vignette, frame, border, shadow, surface or scenery.",
-    "SERIES STYLE: restrained harmonious colours — burgundy, warm muted red, golden ochre, leaf green and soft sky blue. Fine warm dark-brown linework; gentle hand-painted shading only on the subject. Keep the same line quality, colour restraint and illustration finish for every holiday.",
-    "NO TEXT of any kind: no letters, words, numbers, labels, logos, signatures or watermarks. Square composition. Make the holiday subject clear before adding decorative detail."
+    "Create a genuinely HAND-DRAWN school-calendar illustration, like a beautiful traditional children's book: fine coloured-pencil linework, soft watercolour and gouache fills, visible natural pencil strokes and brush texture, gentle warm shading. Keep this exact same handmade illustration style and restrained burgundy, muted red, golden ochre, leaf green and soft blue palette for every holiday. Never photographic, never 3D, never vector, never glossy AI poster.",
+    "THE EXACT HOLIDAY IS: " + holiday + ". Its meaning: " + meaning + ".",
+    "DRAW ONLY THIS HOLIDAY IDEA: " + visual + ". The picture must immediately tell a viewer what this exact holiday is about. The subject must be directly connected to the holiday title, not a random interpretation of an incidental word or detail.",
+    "STRICT SIMPLE COMPOSITION: exactly ONE main recognizable subject, with at most ONE small supporting symbol. Large, centered, fully visible, easy to understand at a glance. No group of unrelated objects, no collage, no extra props, no scenery, no landscape, no room, no architecture, no decorative confetti.",
+    "BACKGROUND: pure flat solid white #FFFFFF edge to edge. Absolutely no cream, beige, ivory, grey, paper tint, texture, gradient, vignette, frame, border, shadow or background decoration.",
+    "NO TEXT ANYWHERE: no words, letters, numbers, labels, signs, logos, signatures, watermarks or pseudo-writing. The book pages and any object surfaces must be blank.",
+    "School-friendly, warm, tasteful, simple and carefully drawn. Square artwork. Prioritize exact holiday recognition over decoration."
   ].join(" ").slice(0, 2048);
 }
 export function guinnessIllustrationSvg() {
@@ -865,16 +857,14 @@ async function generateCloudflareHolidayIllustration(env, title, description, su
 }
 
 async function generateVerifiedHolidayIllustration(env, title, description, subject) {
-  // Painterly AI artwork is primary. Commons is a non-AI fallback; never silently
-  // replace an unavailable image with the old flat SVG placeholder.
+  // Only the requested hand-drawn FLUX artwork matches the series identity.
+  // Never substitute a loosely related Wikimedia photo or illustration.
   try {
     return await generateCloudflareHolidayIllustration(env, title, description, subject);
   } catch (error) {
-    console.warn("Cloudflare FLUX illustration unavailable; trying licensed Commons artwork:", error && error.message ? error.message : "unknown error");
+    console.warn("FLUX holiday illustration failed; refusing unrelated fallback artwork:", error && error.message ? error.message : "unknown error");
+    throw new Error("Не удалось создать тематическую авторскую иллюстрацию в едином стиле. Черновик не отправлен, чтобы не подставлять фотографию или картинку не по теме.");
   }
-  const commonsImage = await findCommonsHolidayIllustration(env, title, description, subject);
-  if (commonsImage) return commonsImage;
-  throw new Error("Не удалось получить качественную иллюстрацию: FLUX недоступен, а подходящее лицензированное изображение не найдено. Черновик не отправлен; плоская SVG-заглушка больше не используется.");
 }
 
 let cachedHolidayAssetsPromise;
@@ -1334,7 +1324,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
           env,
           chosen.title,
           chosen.description,
-          holidayIllustrationSubjectForTitle(chosen.title, chosen.description, body, imagePrompt)
+          holidayIllustrationSubjectForTitle(chosen.title, chosen.description, "", "")
         ), onProgress, "image-ai");
 
     stage = "template-render";
@@ -1579,7 +1569,7 @@ async function callback(env, item, adminId) {
       const illustrationSubject = holidayIllustrationSubjectForTitle(
         title,
         "",
-        String(q.message.caption || ""),
+        "",
         ""
       );
       const illustrationDataUrl = await generateVerifiedHolidayIllustration(env, title, "", illustrationSubject);
