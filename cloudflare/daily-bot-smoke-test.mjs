@@ -187,7 +187,8 @@ const heroesPrompt = buildHolidayIllustrationPrompt("День Героев От�
 assert.match(heroesPrompt, /Flat pure white #FFFFFF background/);
 assert.ok(heroesPrompt.length < 1200, "hero prompt must remain concise for FLUX Schnell");
 assert.match(heroesPrompt, /historically accurate Gold Star medal of the Hero of the Russian Federation/);
-assert.match(heroesPrompt, /rectangular red moire-ribbon mount/);\nassert.match(heroesPrompt, /no central portrait, no emblem inside the star/);
+assert.match(heroesPrompt, /rectangular red moire-ribbon mount/);
+assert.match(heroesPrompt, /no central portrait, no emblem inside the star/);
 assert.match(heroesPrompt, /no scenery, no village, no buildings, no people/);
 
 
