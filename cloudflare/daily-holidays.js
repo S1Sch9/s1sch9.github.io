@@ -803,14 +803,11 @@ export function holidayQuotaFallbackSvg(title, description = "", subject = "") {
   } else {
     artwork = '<path d="M250 80 C190 115 105 190 110 290 C120 365 195 410 250 420 C305 410 380 365 390 290 C395 190 310 115 250 80Z" fill="#e8b33d" stroke="#21145f" stroke-width="13"/><path d="M250 125 C210 180 175 230 180 290 C190 330 225 355 250 370 C275 355 310 330 320 290 C325 230 290 180 250 125Z" fill="#fff0a6" stroke="#21145f" stroke-width="8"/>';
   }
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><g stroke-linecap="round" stroke-linejoin="round">' + artwork + '</g></svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><defs><radialGradient id="paper"><stop offset="0" stop-color="#fffefa"/><stop offset="1" stop-color="#f2eee5"/></radialGradient><linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".52" stop-color="#e7d8bd"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><rect width="500" height="500" rx="38" fill="url(#paper)"/><circle cx="250" cy="244" r="205" fill="#fff" opacity=".58"/><circle cx="250" cy="244" r="190" fill="none" stroke="url(#rim)" stroke-width="2"/><path d="M75 250 C95 125 165 65 250 65 C335 65 405 125 425 250" fill="none" stroke="#a1001f" stroke-width="2" opacity=".12"/><g fill="#c69a48" opacity=".62"><circle cx="92" cy="126" r="4"/><circle cx="404" cy="133" r="4"/><circle cx="82" cy="355" r="3"/><circle cx="418" cy="350" r="3"/><path d="M250 45 l5 12 12 5-12 5-5 12-5-12-12-5 12-5z"/><path d="M250 410 l4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/></g><g stroke-linecap="round" stroke-linejoin="round">' + artwork + '</g></svg>
 }
 
 async function generateVerifiedHolidayIllustration(env, title, description, subject) {
-  // Prefer relevant, freely reusable editorial illustrations from Commons; local vector fallback is last resort.
-  const commonsImage = await findCommonsHolidayIllustration(env, title, description, subject);
-  if (commonsImage) return commonsImage;
-  console.warn("No sufficiently relevant Commons illustration found; using the carefully styled local fallback.");
+  // Deterministic, quota-free local artwork: no Workers AI image calls and no unpredictable Commons results.
   return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject));
 }
 
