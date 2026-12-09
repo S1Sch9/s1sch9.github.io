@@ -236,7 +236,7 @@ assert.ok(daily.includes("Предыдущий предпросмотр откл
 assert.ok(daily.includes("в следующем черновике вместо AI-картинки"));
 assert.ok(daily.includes("Прозрачный PNG"));
 
-assert.ok(daily.includes("left:820px;top:205px;width:360px;height:360px"));
+assert.ok(daily.includes("left:790px;top:175px;width:420px;height:420px"), "the hand-drawn illustration gets a larger, borderless white area");
 assert.ok(daily.includes("ВАЖЕН</div><div style=\"display:flex\">КАЖДЫЙ!"));
 assert.ok(daily.includes("left:69px;top:585px"));
 
