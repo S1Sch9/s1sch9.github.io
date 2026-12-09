@@ -112,6 +112,7 @@ assert.ok(daily.includes("env.AI.run(IMAGE_MODEL"), "holiday artwork must use Cl
 assert.ok(daily.includes("steps: 8"), "FLUX should use the higher-quality supported step count");
 assert.ok(!daily.includes("return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject))"), "failed image generation must not silently return flat SVG artwork");
 assert.ok(daily.includes("refusing unrelated fallback artwork"), "failed FLUX generation must not substitute unrelated artwork");
+assert.ok(daily.includes("Причина от Cloudflare: "), "FLUX failures must preserve the provider diagnostic for the admin");
 assert.ok(daily.includes("public-domain/CC0 only") || daily.includes("public-domain/CC0 license"));
 assert.ok(daily.includes("if (!env.SOVETTG_BOT_TOKEN || !env.TELEGRAM_ADMIN_ID || !env.DB)"));
 assert.ok(daily.includes('gsrlimit: "8"'));
