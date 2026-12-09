@@ -140,7 +140,7 @@ assert.ok(daily.includes("throw new Error(\"Не удалось получить
 assert.ok(!daily.includes("return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject))"), "flat SVG must not be used as an image fallback");
 
 assert.ok(daily.includes("const illustrationSubject = holidayIllustrationSubjectForTitle("));
-assert.ok(daily.includes("chosen = force"));
+assert.ok(daily.includes("chosen = safeList[0]"), "automatic mode should select the lead suitable holiday from the calendar");
 assert.ok(daily.includes("automatic_draft_last_run_date"));
 assert.ok(daily.includes("for (const candidate of safeList.slice(0, 4))"));
 assert.ok(daily.includes("details.length >= 700"));
