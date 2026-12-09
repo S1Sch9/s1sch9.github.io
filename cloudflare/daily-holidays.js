@@ -674,7 +674,7 @@ export function buildHolidayIllustrationPrompt(title, description, subject) {
   return [
     "Draw one simple, unmistakable hand-drawn school-calendar illustration for the holiday: " + holiday + ".",
     "SUBJECT: " + visual + ". Show exactly ONE main subject and at most ONE small directly related supporting element. No people or scenery unless a person is essential to the holiday symbol.",
-    "Beautiful traditional children's-book drawing, fine coloured-pencil outlines, soft watercolour and gouache shading, visible natural pencil strokes, restrained burgundy, muted red, golden ochre, leaf green and soft blue palette.",
+    "Clearly hand-drawn 2D storybook illustration, NOT a photograph, NOT photorealistic, NOT 3D, NOT glossy digital clipart. Artist-made coloured-pencil linework with slightly organic imperfect contours, visible pencil hatching, layered translucent watercolor washes and gouache highlights; tactile illustrated-book finish. Simple elegant shapes, carefully painted details, restrained burgundy, muted red, golden ochre, leaf green and soft blue palette. The handmade drawing technique must be unmistakable at first glance.",
     "Background must be pure flat solid white #FFFFFF only, edge to edge. Isolated subject, large and centered.",
     "Absolutely no flags of any country, national flags, flagpoles, random tricolours, village, landscape, room, buildings, scenery, background objects, unrelated people, extra props, collage, text, letters, numbers, signs, logos, watermark, frame, border, gradient, paper texture or shadow."
   ].join(" ").slice(0, 1200);
@@ -965,7 +965,8 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
         '<div style="display:flex;position:absolute;left:145px;top:430px;width:1120px;height:128px;align-items:center;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:94px;font-weight:700;line-height:112px;letter-spacing:-1.2px;white-space:nowrap">' + escapeHtml(dateText) + '</div>' +
         titleMarkup +
         '<!-- Keep the original blue frame printed on the supplied template completely untouched. -->' +
-        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:1760px;top:537px;width:540px;height:530px;object-fit:contain;background:#fff;mix-blend-mode:multiply"/>' +
+        '<!-- Keep a generous inset from the immutable blue frame: no blend-mode dependency and no opaque artwork pixels may touch/cover the frame. -->' +
+        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:1810px;top:587px;width:440px;height:430px;object-fit:contain;background:#fff"/>' +
       '</div></div>';
     const rendered = new ImageResponse(html, { width: outputWidth, height: outputHeight });
     return new Uint8Array(await rendered.arrayBuffer());
