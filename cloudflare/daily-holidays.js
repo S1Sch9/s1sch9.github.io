@@ -670,7 +670,7 @@ async function findCommonsHolidayIllustration(env, title, description, subject) 
   const artHoliday = /худож|живопис|искусств|рисован|картин/.test(holidayName);
   const heroHoliday = /геро[ея]в?\s+отечества|геро[ея]\s+россии|день\s+героя/i.test(holidayName);
   const query = heroHoliday
-    ? "Russia Hero of the Fatherland Day elegant hand drawn editorial illustration medal red ribbon laurel"
+    ? "Hero Russia medal Gold Star"
     : /гиннесс|рекорд/i.test(holidayName)
       ? "Guinness World Records trophy book"
       : artHoliday
