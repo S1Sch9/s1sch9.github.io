@@ -2138,25 +2138,32 @@ export async function runDailyHolidayCron(controller, env) {
     const startedAt = Number(processingMatch[2] || oldDraft && oldDraft.created_at || 0);
     const age = startedAt ? Math.max(0, Math.floor(Date.now() / 1000) - startedAt) : 0;
     if (age > 240) {
-      if (oldDraft && oldDraft.status === "pending") {
-        await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_requested' AND value = ?").bind(queueValue).run();
-        await tg(env, "sendMessage", { chat_id: String(env.TELEGRAM_ADMIN_ID), text: "✅ Черновик уже был сформирован и отправлен. Проверь предыдущее сообщение с кнопками — повторная генерация не запускалась." });
-      } else if (oldDraft && ["failed", "skipped", "published", "publishing"].includes(oldDraft.status)) {
-        await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_requested' AND value = ?").bind(queueValue).run();
-        if (oldDraft.status === "failed") await tg(env, "sendMessage", { chat_id: String(env.TELEGRAM_ADMIN_ID), text: "⚠️ Предыдущая фоновая попытка завершилась ошибкой. Зависшая отметка очищена; после проверки можно выбрать дату в меню и повторить.", reply_markup: dailyMenuMarkup() });
-      } else {
-        // A generating row older than the recovery window is not safely
-        // resumable: restart it only after releasing the stale lock and marking
-        // the interrupted attempt failed. This avoids an endless 91% loop.
-        if (oldDraft && oldDraft.status === "generating") {
-          await env.DB.prepare("UPDATE daily_holiday_drafts SET status = 'failed', last_error = ?, last_stage = COALESCE(last_stage, 'worker-interrupted') WHERE date = ? AND status = 'generating'")
-            .bind("Фоновый Worker прервал генерацию; зависшая блокировка автоматически снята. Можно создать новый черновик.", stuckDate).run();
+      // Multiple cron invocations can observe the same expired processing lease.
+      // Mark that exact attempt cancelled, then use a compare-and-delete as the
+      // single-winner recovery claim. Only the invocation that actually removes
+      // the matching lease may notify the admin or clean up shared state.
+      const cancelKey = "manual_draft_cancel:" + queueValue;
+      await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value = '1'")
+        .bind(cancelKey).run();
+      const released = await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_requested' AND value = ?")
+        .bind(queueValue).run();
+      if (released.meta && released.meta.changes) {
+        if (oldDraft && oldDraft.status === "pending") {
+          await tg(env, "sendMessage", { chat_id: String(env.TELEGRAM_ADMIN_ID), text: "✅ Черновик уже был сформирован и отправлен. Проверь предыдущее сообщение с кнопками — повторная генерация не запускалась." });
+        } else if (oldDraft && ["failed", "skipped", "published", "publishing"].includes(oldDraft.status)) {
+          if (oldDraft.status === "failed") await tg(env, "sendMessage", { chat_id: String(env.TELEGRAM_ADMIN_ID), text: "⚠️ Предыдущая фоновая попытка завершилась ошибкой. Зависшая отметка очищена; после проверки можно выбрать дату в меню и повторить.", reply_markup: dailyMenuMarkup() });
+        } else {
+          // A generating row older than the recovery window is not safely
+          // resumable. Mark it failed only after this invocation wins recovery.
+          if (oldDraft && oldDraft.status === "generating") {
+            await env.DB.prepare("UPDATE daily_holiday_drafts SET status = 'failed', last_error = ?, last_stage = COALESCE(last_stage, 'worker-interrupted') WHERE date = ? AND status = 'generating'")
+              .bind("Фоновый Worker прервал генерацию; зависшая блокировка автоматически снята. Можно создать новый черновик.", stuckDate).run();
+          }
+          await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_status_message_id'").run();
+          await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("manual_holiday:" + stuckDate).run();
+          await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_mode'").run();
+          await tg(env, "sendMessage", { chat_id: String(env.TELEGRAM_ADMIN_ID), text: "⚠️ Предыдущая генерация не завершилась и была остановлена. Зависшая блокировка снята — теперь можно создать новый черновик. Если старый Worker ещё завершает запрос, он проверит отмену перед отправкой.", reply_markup: dailyMenuMarkup() });
         }
-        await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_requested' AND value = ?").bind(queueValue).run();
-        await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_status_message_id'").run();
-        await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = ?").bind("manual_holiday:" + stuckDate).run();
-        await env.DB.prepare("DELETE FROM daily_holiday_state WHERE key = 'manual_draft_mode'").run();
-        await tg(env, "sendMessage", { chat_id: String(env.TELEGRAM_ADMIN_ID), text: "⚠️ Предыдущая генерация не завершилась и была остановлена. Зависшая блокировка снята — теперь можно создать новый черновик. Если старый Worker ещё завершает запрос, он проверит отмену перед отправкой.", reply_markup: dailyMenuMarkup() });
       }
     }
   }
