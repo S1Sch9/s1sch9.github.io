@@ -139,7 +139,7 @@ assert.ok(daily.includes("generateVerifiedHolidayIllustration"));
 assert.ok(daily.includes('callback_data: "changeholiday:" + date'));
 assert.ok(daily.includes("await queueManualDraft(env, adminId, localDate())"), "choosing image/text mode should immediately queue today's draft");
 assert.ok(daily.includes("Calend.ru orders the date"), "the first suitable calendar entry should be the automatic default");
-assert.ok(daily.includes("throw new Error(\"Не удалось получить качественную иллюстрацию"));
+assert.ok(daily.includes("throw new Error(\"Не удалось создать тематическую авторскую иллюстрацию"), "FLUX failure must stop rather than use unrelated artwork");
 assert.ok(!daily.includes("return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject))"), "flat SVG must not be used as an image fallback");
 
 assert.ok(daily.includes("const illustrationSubject = holidayIllustrationSubjectForTitle("));
