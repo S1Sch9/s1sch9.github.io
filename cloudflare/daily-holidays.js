@@ -656,7 +656,7 @@ export function buildHolidayIllustrationPrompt(title, description, subject) {
   const heroHoliday = /геро[ея]в?\\s+отечества|геро[ея]\\s+россии|день\\s+героя/.test(name);
   const visual = String(subject || "").replace(/\\s+/g, " ").trim().slice(0, 240);
 
-  // FLUX Schnell follows short, concrete composition instructions more reliably
+  // FLUX Schnell follows short, concrete composition instructions more reliably; avoid narrative scene prompts.
   // than long prose. Keep the hero-day brief deliberately literal: one medal,
   // no people, no landscape, and no background beyond white.
   if (heroHoliday) {
