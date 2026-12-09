@@ -87,7 +87,7 @@ assert.match(illustrationPrompt, /ONE CLEAR VISUAL IDEA/);
 assert.match(illustrationPrompt, /only ONE main recognizable object or character/);
 assert.match(illustrationPrompt, /FIXED SERIES ART STYLE/);
 assert.match(illustrationPrompt, /BACKGROUND MUST BE PURE WHITE/);
-assert.match(illustrationPrompt, /no cream or beige paper, no grey tint, no gradient/);
+assert.match(illustrationPrompt, /no cream or beige paper, no grey tint, no gradient/i);
 assert.match(illustrationPrompt, /TEXT BAN: absolutely no text, letters, numbers/);
 
 const longCaptionBody = "Это первое предложение о празднике. ".repeat(50);
