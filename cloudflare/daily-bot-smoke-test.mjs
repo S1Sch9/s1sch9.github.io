@@ -88,7 +88,7 @@ assert.match(illustrationPrompt, /for the holiday: Международный д
 assert.match(illustrationPrompt, /SUBJECT:/);
 assert.match(illustrationPrompt, /exactly ONE main subject/);
 assert.match(illustrationPrompt, /pure flat solid white #FFFFFF only/);
-assert.match(illustrationPrompt, /no village, landscape, room, buildings, scenery/);
+assert.match(illustrationPrompt, /no flags of any country.*village, landscape, room, buildings, scenery/);
 assert.match(illustrationPrompt, /text, letters, numbers, signs/);
 
 const longCaptionBody = "Это первое предложение о празднике. ".repeat(50);
