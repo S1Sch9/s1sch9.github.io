@@ -81,11 +81,11 @@ const illustrationPrompt = buildHolidayIllustrationPrompt(
   "Праздник семьи",
   "A warm family scene with parents and children spending time together"
 );
-assert.match(illustrationPrompt, /highly detailed, premium editorial photograph-style illustration/);
-assert.match(illustrationPrompt, /realistic materials and believable proportions/);
-assert.match(illustrationPrompt, /fine surface detail, subtle imperfections, layered depth/);
+assert.match(illustrationPrompt, /polished, charming hand-drawn editorial illustration/);
+assert.match(illustrationPrompt, /traditional gouache and modern digital painting/);
+assert.match(illustrationPrompt, /confident painterly linework, subtle paper texture/);
 assert.match(illustrationPrompt, /avoid flat vector art, simplistic geometry/);
-assert.match(illustrationPrompt, /softly blurred authentic environment/);
+assert.match(illustrationPrompt, /softly painted, quiet and contextually meaningful/);
 assert.match(illustrationPrompt, /TEXT BAN: no text, letters, numbers/);
 
 const longCaptionBody = "Это первое предложение о празднике. ".repeat(50);
@@ -160,7 +160,8 @@ assert.ok(daily.includes('<a href="https://max.ru/join/R9RTsj6Z4VcAem7B3TH7kAKDH
 
 assert.ok(daily.includes("findCommonsHolidayIllustration(env, title, description, subject)"));
 const commonsBlock = daily.slice(daily.indexOf("async function findCommonsHolidayIllustration"), daily.indexOf("async function generateVerifiedHolidayIllustration"));
-assert.ok(commonsBlock.includes("Skip AI vision review"));
+assert.ok(commonsBlock.includes("score < 6"), "generic Commons candidates must pass the relevance threshold");
+assert.ok(commonsBlock.includes("score += 3"), "illustration style should be prioritized");
 assert.ok(!commonsBlock.includes("reviewHolidayIllustration(env"));
 
 assert.ok(daily.includes("Wikimedia Commons"));
