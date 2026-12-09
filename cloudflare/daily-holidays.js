@@ -651,9 +651,9 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
 }
 
 export function buildHolidayIllustrationPrompt(title, description, subject) {
-  const holiday = String(title || "").replace(/\\s+/g, " ").trim().slice(0, 110);
+  const holiday = String(title || "").replace(/\s+/g, " ").trim().slice(0, 110);
   const name = holiday.toLocaleLowerCase("ru");
-  const heroHoliday = /геро[ея]в?\\s+отечества|геро[ея]\\s+россии|день\\s+героя/.test(name);
+  const heroHoliday = /геро[ея]в?\s+отечества|геро[ея]\s+россии|день\s+героя/.test(name);
   const visual = String(subject || "").replace(/\\s+/g, " ").trim().slice(0, 240);
 
   // FLUX Schnell follows short, concrete composition instructions more reliably; avoid narrative scene prompts.
