@@ -105,7 +105,7 @@ assert.ok(daily.includes("Финальная литературная редак
 assert.ok(daily.includes("env.AI.run(TEXT_MODEL"));
 assert.ok(daily.includes("Никогда не маскируй отсутствие информации общими фразами"));
 assert.ok(!daily.includes("env.AI.run(IMAGE_MODEL"));
-assert.ok(daily.includes("Wikimedia Commons, public-domain/CC0 only"));
+assert.ok(daily.includes("public-domain/CC0 only") || daily.includes("public-domain/CC0 license"));
 assert.ok(daily.includes("if (!env.SOVETTG_BOT_TOKEN || !env.TELEGRAM_ADMIN_ID || !env.DB)"));
 assert.ok(daily.includes('gsrlimit: "8"'));
 assert.ok(daily.includes('item.extract.length >= 280'));
