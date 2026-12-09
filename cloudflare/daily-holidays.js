@@ -603,36 +603,73 @@ export function fallbackHolidayIllustrationSubject(title, description, body = ""
 export function holidayIllustrationSubjectForTitle(title, description = "", body = "", aiSubject = "") {
   const clean = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
   const name = clean(title).toLocaleLowerCase("ru");
+  const source = [clean(description), clean(body)].filter(Boolean).join(" ").toLocaleLowerCase("ru");
+  const topic = name + " " + source;
+
+  // Choose a literal subject from the holiday itself before considering any
+  // broad calendar description. This prevents unrelated symbols from winning.
   if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/.test(name)) {
-    return "Three real children of different ages standing together, smiling naturally and holding hands, joyful everyday childhood, unmistakably children and no globe or planet.";
+    return "A small group of real children standing together, smiling naturally and holding hands; clear, warm, school-friendly childhood illustration.";
   }
   if (/худож|живопис|искусств|рисован|картин/.test(name)) {
-    return "A skilled artist at a wooden easel, painting a vivid landscape on a canvas; show a wooden palette with distinct paint colours and several paintbrushes. The central subject must clearly read as painting and fine art.";
+    return "One wooden artist's easel with a canvas showing a simple colourful painting, beside a paint palette and two brushes; unmistakably fine art and painting.";
   }
   if (/геро[ея]в?\s+отечества|геро[ея]\s+россии|день\s+героя/.test(name)) {
-    return "A dignified commemorative still life: one authentic gold five-point state award medal with a deep red ribbon, placed beside a graceful dark-green laurel branch. The medal is the unmistakable central subject; respectful memorial atmosphere, no people, no weapons, no battle scene, no food or unrelated objects.";
+    return "One clearly recognizable gold five-point commemorative medal with a deep burgundy ribbon and a small laurel sprig; respectful, peaceful school illustration, no weapons or battle imagery.";
   }
   if (/гиннесс|рекорд/.test(name)) {
-    return "Exactly two objects and nothing else: one elegant golden trophy standing beside one open, deep-navy record book. The book cover and all pages are completely blank, with absolutely no writing, lettering, symbols or numbers. No people.";
+    return "One golden trophy beside one open record book with completely blank pages; the trophy and book clearly communicate world records.";
   }
-  const source = [clean(description), clean(body)].filter(Boolean).join(" ");
+  if (/семь|родител|матер|отц|день семьи/.test(topic)) {
+    return "A close, warm family group of parents and children standing together; clearly recognizable people, gentle everyday moment.";
+  }
+  if (/волонт|добровол/.test(topic)) {
+    return "Two young volunteers helping another person carry a box; one clear, kind act of helping, suitable for a school audience.";
+  }
+  if (/учител|педагог|наставник/.test(topic)) {
+    return "A teacher standing beside a classroom chalkboard, holding an open book; friendly and clearly recognizable school scene.";
+  }
+  if (/книг|чтен|литератур|писател|поэз|библиотек/.test(topic)) {
+    return "One beautiful open book with visible blank pages and a small bookmark; unmistakably about reading and literature.";
+  }
+  if (/музык|песн|мелод|композ|оркестр/.test(topic)) {
+    return "One finely drawn musical instrument, a violin with its bow, with just two small musical notes; unmistakably about music.";
+  }
+  if (/танц|хореограф|балет/.test(topic)) {
+    return "One graceful dancer in a clear mid-dance pose, with flowing movement in the clothing; unmistakably dance, no stage or scenery.";
+  }
+  if (/эколог|природ|лес|дерев|растен|цвет|земл|сад/.test(topic)) {
+    return "Two hands gently holding a small green seedling with visible leaves and roots; unmistakably care for nature and the environment.";
+  }
+  if (/наук|физик|математ|технолог|робот|изобрет|астроном|хим/.test(topic)) {
+    return "One classic laboratory microscope beside a single glass flask; clear, friendly school science illustration.";
+  }
+  if (/космос|космонавт|астрон|планет/.test(topic)) {
+    return "One clearly recognizable astronaut in a spacesuit beside a small planet; a simple, accurate space-themed illustration.";
+  }
+  if (/спорт|футбол|олимп|атлет|соревнован/.test(topic)) {
+    return "One classic sports ball in motion with a simple dynamic hand-drawn movement line; unmistakably sport.";
+  }
+  if (/живот|питом|кош|собак|птиц|зоол/.test(topic)) {
+    return "One friendly, accurately drawn animal that is explicitly named in the holiday description; centered and unmistakable.";
+  }
   const subject = clean(aiSubject);
-  if (subject.length >= 20) return subject.slice(0, 420);
-  return fallbackHolidayIllustrationSubject(title, source);
+  if (subject.length >= 20) return subject.slice(0, 300);
+  return fallbackHolidayIllustrationSubject(title, [description, body].filter(Boolean).join(" "));
 }
 
 export function buildHolidayIllustrationPrompt(title, description, subject) {
-  const holiday = String(title || "").slice(0, 120);
-  const visual = String(subject || "").slice(0, 420);
+  const holiday = String(title || "").replace(/\s+/g, " ").trim().slice(0, 110);
+  const meaning = String(description || "").replace(/\s+/g, " ").trim().slice(0, 240);
+  const visual = String(subject || "").replace(/\s+/g, " ").trim().slice(0, 360);
   return [
-    "Create a consistent premium editorial picture-book style holiday illustration. Traditional gouache and coloured-pencil drawing on clean white paper, visible brush and pencil texture, warm ink outlines, softly imperfect hand-painted colour and gentle natural shading. Clearly hand-drawn, never photo, 3D, vector or collage.",
-    "EXACT HOLIDAY: " + holiday + ".",
-    "ONE CLEAR VISUAL IDEA: " + visual + ". Show this exact holiday with only ONE main recognizable object or character and at most ONE small supporting symbol. Instantly identifiable; preserve its real defining shape and features.",
-    "FIXED SERIES ART STYLE: same delicate line quality, gouache-and-pencil finish, scale and restrained palette for every holiday. Deep burgundy ink, muted gold, soft sage and occasional dusty blue.",
-    "COMPOSITION: one centered, fully visible subject with generous white space. No scene, landscape, room, architecture, sky, horizon, border, frame or background objects.",
-    "BACKGROUND MUST BE PURE WHITE (#FFFFFF): plain white edge to edge. No cream or beige paper, no grey tint, no gradient, no background texture, vignette, shadow, pattern or coloured backdrop.",
-    "TEXT BAN: absolutely no text, letters, numbers, labels, logos, watermarks, signatures or pseudo-writing.",
-    "Fine hand-rendered detail only within the one or two symbols. No clutter, random props, abstract shapes, clip-art or glossy effects. Square artwork; prioritize instant holiday recognition, clean white background and consistent hand-drawn beauty."
+    "Draw a beautiful, simple HAND-DRAWN illustration for a school holiday calendar, in the same consistent style every time: delicate coloured-pencil outlines with soft watercolour and gouache fills, visible natural pencil strokes and brush texture, carefully drawn details, warm friendly picture-book artwork. It must look genuinely drawn by an illustrator, not like a vector icon, emoji, 3D render, photograph or glossy AI poster.",
+    "HOLIDAY NAME: " + holiday + ". MEANING: " + meaning + ".",
+    "SHOW THIS EXACT HOLIDAY: " + visual + ". The main subject must be instantly recognizable at a glance and clearly match the holiday name. Prefer the real object, person, activity or symbol that people directly associate with this holiday. Never substitute a generic globe, star, heart, wreath or celebration symbol unless it is genuinely the defining symbol of this holiday.",
+    "COMPOSITION: one clear central subject, fully visible, with natural proportions and a few carefully drawn details. At most one small supporting object. Calm, positive, age-appropriate for a school community. No complicated scene, no landscape, no room, no architecture and no unrelated props.",
+    "BACKGROUND: pure solid white #FFFFFF from edge to edge, absolutely flat and uniform. The white background must remain empty. No paper colour, cream, ivory, beige, grey, tint, gradient, texture, vignette, frame, border, shadow, surface or scenery.",
+    "SERIES STYLE: restrained harmonious colours — burgundy, warm muted red, golden ochre, leaf green and soft sky blue. Fine warm dark-brown linework; gentle hand-painted shading only on the subject. Keep the same line quality, colour restraint and illustration finish for every holiday.",
+    "NO TEXT of any kind: no letters, words, numbers, labels, logos, signatures or watermarks. Square composition. Make the holiday subject clear before adding decorative detail."
   ].join(" ").slice(0, 2048);
 }
 export function guinnessIllustrationSvg() {
@@ -935,12 +972,7 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
     '<div style="display:flex;position:absolute;left:72px;top:' + (346 + index * lineHeight) + 'px;width:690px;height:' + lineHeight + 'px;color:#21145f;font-family:Georgia,Times New Roman,serif;font-size:' + fontSize + 'px;font-weight:700;line-height:' + lineHeight + 'px;white-space:nowrap;letter-spacing:-1.2px">' + escapeHtml(line) + '</div>'
   ).join("");
   const html =
-    '<div style="display:flex;position:relative;width:1280px;height:720px;overflow:hidden;background:#fbfaff;font-family:Georgia,Times New Roman,serif">' +
-      '<div style="display:flex;position:absolute;left:-145px;top:438px;width:430px;height:430px;border-radius:50%;background:#f0eef8;opacity:.78"></div>' +
-      '<div style="display:flex;position:absolute;right:-155px;top:-175px;width:470px;height:470px;border-radius:50%;background:#f8edf1;opacity:.72"></div>' +
-      '<div style="display:flex;position:absolute;left:620px;top:-215px;width:440px;height:440px;border:2px solid #21145f;border-radius:50%;opacity:.045"></div>' +
-      '<div style="display:flex;position:absolute;right:205px;bottom:-170px;width:370px;height:370px;border:2px solid #99002b;border-radius:50%;opacity:.055"></div>' +
-      '<div style="display:flex;position:absolute;left:26px;top:22px;width:1228px;height:674px;border:2.5px solid #21145f;border-radius:31px;box-sizing:border-box"></div>' +
+    '<div style="display:flex;position:relative;width:1280px;height:720px;overflow:hidden;background:#fff;font-family:Georgia,Times New Roman,serif">' +
       '<div style="display:flex;position:absolute;left:69px;top:57px;width:660px;height:80px;align-items:center;justify-content:flex-start;gap:20px">' +
         '<img src="' + councilLogo + '" style="display:flex;width:66px;height:66px;object-fit:contain;flex:none"/>' +
         '<img src="' + schoolCrest + '" style="display:flex;width:58px;height:68px;object-fit:contain;flex:none"/>' +
@@ -956,8 +988,8 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
       '<div style="display:flex;position:absolute;left:72px;top:205px;width:680px;height:62px;align-items:center;color:#21145f;font-family:Georgia,Times New Roman,serif;font-size:47px;font-weight:700;line-height:58px;letter-spacing:.2px;white-space:nowrap">' + escapeHtml(dateText) + '</div>' +
       '<div style="display:flex;position:absolute;left:72px;top:306px;width:112px;height:5px;border-radius:4px;background:#21145f"></div>' +
       titleMarkup +
-      '<div style="display:flex;position:absolute;left:820px;top:205px;width:360px;height:360px;align-items:center;justify-content:center;background:#fff;border:2.5px solid #21145f;border-radius:31px;padding:20px;box-sizing:border-box">' +
-        '<img src="' + illustrationDataUrl + '" style="display:flex;width:100%;height:100%;object-fit:contain;border-radius:12px;mix-blend-mode:multiply"/>' +
+      '<div style="display:flex;position:absolute;left:790px;top:175px;width:420px;height:420px;align-items:center;justify-content:center;background:#fff;padding:0;box-sizing:border-box">' +
+        '<img src="' + illustrationDataUrl + '" style="display:flex;width:100%;height:100%;object-fit:contain;background:#fff"/>' +
       '</div>' +
       '<div style="display:flex;position:absolute;left:69px;top:585px;width:430px;height:80px;flex-direction:column;align-items:flex-start;justify-content:center;color:#21145f;font-family:Georgia,Times New Roman,serif;font-size:34px;line-height:40px;font-weight:700;letter-spacing:-.5px">' +
         '<div style="display:flex">СОВЕТ ПЕРВЫХ</div><div style="display:flex">ШКОЛЫ №9</div>' +
