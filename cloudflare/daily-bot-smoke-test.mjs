@@ -84,7 +84,7 @@ const illustrationPrompt = buildHolidayIllustrationPrompt(
 assert.match(illustrationPrompt, /polished, charming hand-drawn editorial illustration/);
 assert.match(illustrationPrompt, /traditional gouache and modern digital painting/);
 assert.match(illustrationPrompt, /confident painterly linework, subtle paper texture/);
-assert.match(illustrationPrompt, /avoid flat vector art, simplistic geometry/);
+assert.match(illustrationPrompt, /not a flat vector icon/);
 assert.match(illustrationPrompt, /softly painted, quiet and contextually meaningful/);
 assert.match(illustrationPrompt, /TEXT BAN: no text, letters, numbers/);
 
