@@ -598,7 +598,7 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
 
   // Match the holiday title first. Do not let article text or a model-suggested
   // image prompt override the actual holiday being illustrated.
-  if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/.test(name)) {
+  if (/день\s+прав\s*человек|прав\s*человек/.test(name)) {\n    return "Two open human hands gently supporting one small white dove; a clear universal symbol of dignity, freedom and human rights. Restrained blue accent, no text or emblem.";\n  }\n  if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/.test(name)) {
     return "Two or three children standing together, clearly recognizable as children; one warm, simple symbol of childhood.";
   }
   if (/худож|живопис|искусств|рисован|картин/.test(name)) {
@@ -673,7 +673,7 @@ export function buildHolidayIllustrationPrompt(title, description, subject) {
     "SUBJECT: " + visual + ". Show exactly ONE main subject and at most ONE small directly related supporting element. No people or scenery unless a person is essential to the holiday symbol.",
     "Beautiful traditional children's-book drawing, fine coloured-pencil outlines, soft watercolour and gouache shading, visible natural pencil strokes, restrained burgundy, muted red, golden ochre, leaf green and soft blue palette.",
     "Background must be pure flat solid white #FFFFFF only, edge to edge. Isolated subject, large and centered.",
-    "Absolutely no village, landscape, room, buildings, scenery, background objects, unrelated people, extra props, collage, text, letters, numbers, signs, logos, watermark, frame, border, gradient, paper texture or shadow."
+    "Absolutely no flags of any country, national flags, flagpoles, random tricolours, village, landscape, room, buildings, scenery, background objects, unrelated people, extra props, collage, text, letters, numbers, signs, logos, watermark, frame, border, gradient, paper texture or shadow."
   ].join(" ").slice(0, 1200);
 }
 export function guinnessIllustrationSvg() {
@@ -962,7 +962,7 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
         '<div style="display:flex;position:absolute;left:145px;top:430px;width:1120px;height:128px;align-items:center;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:94px;font-weight:700;line-height:112px;letter-spacing:-1.2px;white-space:nowrap">' + escapeHtml(dateText) + '</div>' +
         titleMarkup +
         '<!-- Keep the original blue frame printed on the supplied template completely untouched. -->' +
-        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:1740px;top:517px;width:580px;height:570px;object-fit:contain;background:#fff"/>' +
+        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:1760px;top:537px;width:540px;height:530px;object-fit:contain;background:#fff;mix-blend-mode:multiply"/>' +
       '</div></div>';
     const rendered = new ImageResponse(html, { width: outputWidth, height: outputHeight });
     return new Uint8Array(await rendered.arrayBuffer());
@@ -2355,7 +2355,7 @@ export async function runDailyHolidayCron(controller, env) {
         });
       } catch {}
     };
-    const automaticDraft = await makeDraft(env, false, shiftDate(localDate(), 1), automaticProgress);
+    const automaticDraft = await makeDraft(env, false, automaticDate, automaticProgress);
     if (automaticStatusId) {
       try {
         await tg(env, "editMessageText", {
