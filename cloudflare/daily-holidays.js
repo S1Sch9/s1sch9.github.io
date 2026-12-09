@@ -683,6 +683,7 @@ export function buildHolidayIllustrationPrompt(title, description, subject) {
 
   return [
     "Draw one simple, unmistakable hand-drawn school-calendar illustration for the holiday: " + holiday + ".",
+    "No text, letters, numbers, signs, logos or watermark.",
     "SUBJECT: " + visual + ". Show exactly ONE main subject and at most ONE small directly related supporting element. No people or scenery unless a person is essential to the holiday symbol.",
     "Clearly hand-drawn 2D storybook illustration, NOT a photograph, NOT photorealistic, NOT 3D, NOT glossy digital clipart. fine coloured-pencil outlines, soft watercolour and gouache shading. Artist-made coloured-pencil linework with slightly organic imperfect contours, visible pencil hatching, layered translucent watercolor washes and gouache highlights; tactile illustrated-book finish. Simple elegant shapes, carefully painted details, restrained burgundy, muted red, golden ochre, leaf green and soft blue palette. The handmade drawing technique must be unmistakable at first glance.",
     "Background must be pure flat solid white #FFFFFF only, edge to edge. Isolated subject, large and centered.",
