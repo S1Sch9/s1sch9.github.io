@@ -81,12 +81,14 @@ const illustrationPrompt = buildHolidayIllustrationPrompt(
   "Праздник семьи",
   "A warm family scene with parents and children spending time together"
 );
-assert.match(illustrationPrompt, /polished, charming hand-drawn editorial illustration/);
-assert.match(illustrationPrompt, /traditional gouache and modern digital painting/);
-assert.match(illustrationPrompt, /confident painterly linework, subtle paper texture/);
-assert.match(illustrationPrompt, /not a flat vector icon/);
-assert.match(illustrationPrompt, /softly painted, quiet and contextually meaningful/);
-assert.match(illustrationPrompt, /TEXT BAN: no text, letters, numbers/);
+assert.match(illustrationPrompt, /consistent premium editorial picture-book style/);
+assert.match(illustrationPrompt, /Traditional gouache and coloured-pencil drawing on clean white paper/);
+assert.match(illustrationPrompt, /ONE CLEAR VISUAL IDEA/);
+assert.match(illustrationPrompt, /only ONE main recognizable object or character/);
+assert.match(illustrationPrompt, /FIXED SERIES ART STYLE/);
+assert.match(illustrationPrompt, /BACKGROUND MUST BE PURE WHITE/);
+assert.match(illustrationPrompt, /no cream or beige paper, no grey tint, no gradient/);
+assert.match(illustrationPrompt, /TEXT BAN: absolutely no text, letters, numbers/);
 
 const longCaptionBody = "Это первое предложение о празднике. ".repeat(50);
 const fittedCaptionBody = fitTelegramCaptionBody(longCaptionBody, 180);
