@@ -605,7 +605,7 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
     return "One wooden artist's palette with a few distinct paint colours and one paintbrush; unmistakably painting and visual art.";
   }
   if (/геро[ея]в?\s+отечества|геро[ея]\s+россии|день\s+героя/.test(name)) {
-    return "One gold commemorative medal with a deep burgundy ribbon; instantly recognizable as a respectful award or honour.";
+    return "A clearly recognizable official military hero decoration: a large gold five-point Hero Star medal hanging from a black-and-orange St George ribbon, with exactly two vivid red carnations beside it. It must look unmistakably like a real commemorative medal for decorated war heroes, not jewellery, not a fantasy amulet, not a magic object.";
   }
   if (/гиннесс|рекорд/.test(name)) {
     return "One golden trophy beside one closed, unlettered record book; unmistakably world records.";
@@ -658,6 +658,7 @@ export function buildHolidayIllustrationPrompt(title, description, subject) {
     "Create a genuinely HAND-DRAWN school-calendar illustration, like a beautiful traditional children's book: fine coloured-pencil linework, soft watercolour and gouache fills, visible natural pencil strokes and brush texture, gentle warm shading. Keep this exact same handmade illustration style and restrained burgundy, muted red, golden ochre, leaf green and soft blue palette for every holiday. Never photographic, never 3D, never vector, never glossy AI poster.",
     "THE EXACT HOLIDAY IS: " + holiday + ". Its meaning: " + meaning + ".",
     "DRAW ONLY THIS HOLIDAY IDEA: " + visual + ". The picture must immediately tell a viewer what this exact holiday is about. The subject must be directly connected to the holiday title, not a random interpretation of an incidental word or detail.",
+    "FOR THE HOLIDAY \"ДЕНЬ ГЕРОЕВ ОТЕЧЕСТВА\": depict the real-world commemorative Hero Star medal clearly hanging from a black-and-orange St George ribbon, with two red carnations. It must read instantly as a respectful Russian Heroes of the Fatherland memorial illustration. Absolutely do not draw a wizard, magician, sorcerer, magic wand, spell, fantasy medallion, glowing magical object, fantasy costume or unrelated character.",
     "STRICT SIMPLE COMPOSITION: exactly ONE main recognizable subject, with at most ONE small supporting symbol. Large, centered, fully visible, easy to understand at a glance. No group of unrelated objects, no collage, no extra props, no scenery, no landscape, no room, no architecture, no decorative confetti.",
     "BACKGROUND: pure flat solid white #FFFFFF edge to edge. Absolutely no cream, beige, ivory, grey, paper tint, texture, gradient, vignette, frame, border, shadow or background decoration.",
     "NO TEXT ANYWHERE: no words, letters, numbers, labels, signs, logos, signatures, watermarks or pseudo-writing. The book pages and any object surfaces must be blank.",
@@ -947,7 +948,7 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
         '<div style="display:flex;position:absolute;left:112px;top:696px;width:1390px;height:332px;border-radius:22px;background:linear-gradient(90deg,#fffefe 0%,#fffdfd 58%,#fff9fb 100%);filter:blur(6px);box-shadow:0 0 30px 20px rgba(255,255,255,.9)"></div>' +
         '<div style="display:flex;position:absolute;left:145px;top:430px;width:1120px;height:128px;align-items:center;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:94px;font-weight:700;line-height:112px;letter-spacing:-1.2px;white-space:nowrap">' + escapeHtml(dateText) + '</div>' +
         titleMarkup +
-        '<div style="display:flex;position:absolute;left:1680px;top:455px;width:700px;height:680px;background:#fff"></div>' +
+        '<!-- Keep the original blue frame printed on the supplied template completely untouched. -->' +
         '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:1715px;top:492px;width:630px;height:620px;object-fit:contain;background:#fff"/>' +
       '</div></div>';
     const rendered = new ImageResponse(html, { width: outputWidth, height: outputHeight });
