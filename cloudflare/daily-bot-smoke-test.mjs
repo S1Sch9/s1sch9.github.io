@@ -104,7 +104,7 @@ assert.ok(daily.includes("СТРУКТУРА — РОВНО ТРИ АБЗАЦА"
 assert.ok(daily.includes("Финальная литературная редактура"));
 assert.ok(daily.includes("env.AI.run(TEXT_MODEL"));
 assert.ok(daily.includes("Никогда не маскируй отсутствие информации общими фразами"));
-assert.match(daily, /const IMAGE_MODEL = "@cf\\/black-forest-labs\\/flux-1-schnell";/);
+assert.ok(daily.includes('const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";'));
 assert.ok(daily.includes("env.AI.run(IMAGE_MODEL"), "holiday artwork must use Cloudflare FLUX image generation");
 assert.ok(daily.includes("steps: 8"), "FLUX should use the higher-quality supported step count");
 assert.ok(!daily.includes("return holidaySvgDataUrl(holidayQuotaFallbackSvg(title, description, subject))"), "failed image generation must not silently return flat SVG artwork");
