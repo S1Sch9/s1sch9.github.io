@@ -661,10 +661,10 @@ export function buildHolidayIllustrationPrompt(title, description, subject) {
   // no people, no landscape, and no background beyond white.
   if (heroHoliday) {
     return [
-      "A single isolated Russian Gold Star Hero medal, the real five-point gold state decoration with its red ribbon mount. Draw ONLY this one medal, large and centered, fully visible.",
-      "Traditional hand-drawn children's-book illustration: delicate coloured-pencil outlines, soft watercolour and gouache shading, visible pencil strokes, restrained gold and muted red palette.",
-      "Pure solid white #FFFFFF background only. No scenery, no village, no landscape, no buildings, no people, no girl, no characters, no flowers, no extra objects, no collage.",
-      "No text, letters, numbers, symbols that look like writing, labels, logos, watermark, border, frame, shadow, gradient, texture or decoration. Square composition."
+      "One clearly recognizable Russian Gold Star Hero medal: a large five-point gold star with its distinctive central relief and red suspension ribbon, shown as a real state honour. The complete medal and ribbon are fully visible, front-facing, centered, and occupy about 72 percent of the square. No additional objects.",
+      "Match the established holiday-card artwork: delicate coloured-pencil contours, gentle watercolor and gouache shading, subtle hand-drawn texture, carefully rendered gold and deep red details; elegant, calm, respectful, visually coherent with a refined school calendar illustration.",
+      "Flat pure white #FFFFFF background, evenly lit and empty. No scene, no scenery, no village, no buildings, no people, no flowers, no extra props, no collage.",
+      "No text, letters, numbers, labels, logos, watermark, outer border, frame, drop shadow, gradient or paper texture. Square composition; medal silhouette crisp and unmistakable."
     ].join(" ");
   }
 
@@ -962,7 +962,7 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
         '<div style="display:flex;position:absolute;left:145px;top:430px;width:1120px;height:128px;align-items:center;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:94px;font-weight:700;line-height:112px;letter-spacing:-1.2px;white-space:nowrap">' + escapeHtml(dateText) + '</div>' +
         titleMarkup +
         '<!-- Keep the original blue frame printed on the supplied template completely untouched. -->' +
-        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:1715px;top:492px;width:630px;height:620px;object-fit:contain;background:#fff"/>' +
+        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:1715px;top:492px;width:630px;height:620px;object-fit:contain;background:#fff;mix-blend-mode:multiply"/>' +
       '</div></div>';
     const rendered = new ImageResponse(html, { width: outputWidth, height: outputHeight });
     return new Uint8Array(await rendered.arrayBuffer());
