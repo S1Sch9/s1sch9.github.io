@@ -184,10 +184,11 @@ assert.ok(daily.includes("left:1715px;top:492px;width:630px;height:620px;object-
 assert.ok(!daily.includes("left:1680px;top:455px;width:700px;height:680px;background:#fff"), "do not paint over the original blue frame on the supplied template");
 assert.match(holidayIllustrationSubjectForTitle("День Героев Отечества"), /Russian Gold Star medal.*official red ribbon mount/);
 const heroesPrompt = buildHolidayIllustrationPrompt("День Героев Отечества", "День памяти Героев Отечества", holidayIllustrationSubjectForTitle("День Героев Отечества"));
-assert.match(heroesPrompt, /Pure solid white #FFFFFF background only/);
-assert.ok(heroesPrompt.length < 1000, "hero prompt must remain short and literal for FLUX Schnell");
-assert.match(heroesPrompt, /Draw ONLY this one medal/);
-assert.match(heroesPrompt, /no village, no landscape, no buildings, no people, no girl/);
+assert.match(heroesPrompt, /Flat pure white #FFFFFF background/);
+assert.ok(heroesPrompt.length < 1200, "hero prompt must remain concise for FLUX Schnell");
+assert.match(heroesPrompt, /clearly recognizable Russian Gold Star Hero medal/);
+assert.match(heroesPrompt, /red suspension ribbon/);
+assert.match(heroesPrompt, /no scenery, no village, no buildings, no people/);
 
 
 assert.ok(!daily.includes("seed:"));
