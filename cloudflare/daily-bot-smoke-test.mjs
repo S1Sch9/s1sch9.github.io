@@ -71,7 +71,7 @@ const fallbackWithCalendar = fallbackHolidayIllustrationSubject(
 );
 assert.ok(fallbackWithCalendar.length >= 25);
 assert.match(fallbackWithCalendar, /Международный день семьи/);
-assert.match(fallbackWithCalendar, /родителей и детей/);
+assert.match(fallbackWithCalendar, /verified meaning: Праздник посвящён семье/);
 const fallbackWithoutDescription = fallbackHolidayIllustrationSubject("День книги", "", "");
 assert.ok(fallbackWithoutDescription.length >= 25);
 assert.match(fallbackWithoutDescription, /День книги/);
@@ -81,15 +81,15 @@ const illustrationPrompt = buildHolidayIllustrationPrompt(
   "Праздник семьи",
   "A warm family scene with parents and children spending time together"
 );
-assert.match(illustrationPrompt, /HAND-DRAWN illustration for a school holiday calendar/);
+assert.match(illustrationPrompt, /genuinely HAND-DRAWN school-calendar illustration/);
 assert.match(illustrationPrompt, /coloured-pencil outlines with soft watercolour and gouache fills/);
-assert.match(illustrationPrompt, /HOLIDAY NAME: Международный день семьи/);
+assert.match(illustrationPrompt, /THE EXACT HOLIDAY IS: Международный день семьи/);
 assert.match(illustrationPrompt, /MEANING: Праздник семьи/);
-assert.match(illustrationPrompt, /SHOW THIS EXACT HOLIDAY/);
-assert.match(illustrationPrompt, /instantly recognizable at a glance/);
-assert.match(illustrationPrompt, /pure solid white #FFFFFF from edge to edge/);
-assert.match(illustrationPrompt, /No paper colour, cream, ivory, beige, grey, tint, gradient/);
-assert.match(illustrationPrompt, /NO TEXT of any kind/);
+assert.match(illustrationPrompt, /DRAW ONLY THIS HOLIDAY IDEA/);
+assert.match(illustrationPrompt, /exactly ONE main recognizable subject/);
+assert.match(illustrationPrompt, /pure flat solid white #FFFFFF edge to edge/);
+assert.match(illustrationPrompt, /no cream, beige, ivory, grey, paper tint, texture, gradient/);
+assert.match(illustrationPrompt, /NO TEXT ANYWHERE/);
 
 const longCaptionBody = "Это первое предложение о празднике. ".repeat(50);
 const fittedCaptionBody = fitTelegramCaptionBody(longCaptionBody, 180);
@@ -169,14 +169,9 @@ assert.ok(daily.includes('<a href="https://s1sch9.github.io/">С1Шк9.Сайт<
 assert.ok(daily.includes('<a href="https://t.me/dvizhenieschool9">TGK</a>'));
 assert.ok(daily.includes('<a href="https://max.ru/join/R9RTsj6Z4VcAem7B3TH7kAKDHbU3Wkm5WuoYiXOxteI">MAX</a>'));
 
-assert.ok(daily.includes("findCommonsHolidayIllustration(env, title, description, subject)"));
-const commonsBlock = daily.slice(daily.indexOf("async function findCommonsHolidayIllustration"), daily.indexOf("async function generateVerifiedHolidayIllustration"));
-assert.ok(commonsBlock.includes("score < 6"), "generic Commons candidates must pass the relevance threshold");
-assert.ok(commonsBlock.includes("score += 3"), "illustration style should be prioritized");
-assert.ok(!commonsBlock.includes("reviewHolidayIllustration(env"));
-
-assert.ok(daily.includes("Wikimedia Commons"));
-assert.ok(daily.includes("public domain|cc0|creative commons zero"));
+const verifiedIllustrationBlock = daily.slice(daily.indexOf("async function generateVerifiedHolidayIllustration"), daily.indexOf("let cachedHolidayAssetsPromise"));
+assert.ok(!verifiedIllustrationBlock.includes("findCommonsHolidayIllustration"), "never substitute a loosely related Commons photo for the hand-drawn series");
+assert.ok(verifiedIllustrationBlock.includes("refusing unrelated fallback artwork"));
 
 assert.ok(daily.includes("heroGold"));
 assert.ok(daily.includes("heroRibbon"));
@@ -188,14 +183,14 @@ assert.ok(daily.includes("object-fit:contain;background:#fff"), "illustration sl
 
 
 assert.ok(!daily.includes("seed:"));
-assert.ok(daily.includes("holidayIllustrationSubjectForTitle(chosen.title, chosen.description, body, imagePrompt)"));
+assert.ok(daily.includes('holidayIllustrationSubjectForTitle(chosen.title, chosen.description, "", "")'), "illustration brief must ignore article body and unverified image suggestions");
 const familySubject = holidayIllustrationSubjectForTitle("Международный день семьи", "Праздник посвящён заботе родителей о детях.", "", "abstract globe and stars");
 assert.match(familySubject, /family group of parents and children/);
 assert.doesNotMatch(familySubject, /globe|stars/);
 const recordsSubject = holidayIllustrationSubjectForTitle("Всемирный день рекордов Гиннесса", "", "", "three children at school");
 assert.match(recordsSubject, /golden trophy/);
-assert.match(recordsSubject, /open record book with completely blank pages/);
-assert.match(recordsSubject, /trophy and book clearly communicate world records/);
+assert.match(recordsSubject, /closed, unlettered record book/);
+assert.match(recordsSubject, /unmistakably world records/);
 assert.ok(!recordsSubject.includes("children"));
 const quotaChildren = holidayQuotaFallbackSvg("Всемирный день ребёнка");
 assert.match(quotaChildren, /cx="145" cy="125"/);
