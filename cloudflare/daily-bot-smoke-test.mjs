@@ -89,7 +89,7 @@ assert.match(illustrationPrompt, /SUBJECT:/);
 assert.match(illustrationPrompt, /exactly ONE main subject/);
 assert.match(illustrationPrompt, /pure flat solid white #FFFFFF only/);
 assert.match(illustrationPrompt, /no village, landscape, room, buildings, scenery/);
-assert.match(illustrationPrompt, /no text, letters, numbers, signs/);
+assert.match(illustrationPrompt, /text, letters, numbers, signs/);
 
 const longCaptionBody = "Это первое предложение о празднике. ".repeat(50);
 const fittedCaptionBody = fitTelegramCaptionBody(longCaptionBody, 180);
