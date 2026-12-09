@@ -957,7 +957,8 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
         '<div style="display:flex;position:absolute;left:112px;top:696px;width:1390px;height:332px;border-radius:22px;background:linear-gradient(90deg,#fffefe 0%,#fffdfd 58%,#fff9fb 100%);filter:blur(6px);box-shadow:0 0 30px 20px rgba(255,255,255,.9)"></div>' +
         '<div style="display:flex;position:absolute;left:145px;top:430px;width:1120px;height:128px;align-items:center;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:94px;font-weight:700;line-height:112px;letter-spacing:-1.2px;white-space:nowrap">' + escapeHtml(dateText) + '</div>' +
         titleMarkup +
-        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:1715px;top:492px;width:630px;height:620px;object-fit:contain;border-radius:12px;mix-blend-mode:multiply"/>' +
+        '<div style="display:flex;position:absolute;left:1680px;top:455px;width:700px;height:680px;background:#fff"></div>' +
+        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:1715px;top:492px;width:630px;height:620px;object-fit:contain;background:#fff"/>' +
       '</div></div>';
     const rendered = new ImageResponse(html, { width: outputWidth, height: outputHeight });
     return new Uint8Array(await rendered.arrayBuffer());
