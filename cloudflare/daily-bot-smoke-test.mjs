@@ -27,9 +27,9 @@ const sixSentenceArticle = [
   "Особенно интересно, что эти положения повлияли на развитие образовательных программ и общественных инициатив.",
   "Сегодня тематические мероприятия проходят в школах, библиотеках и общественных пространствах, где участники обсуждают реальные примеры.",
   "Такие разговоры помогают лучше понять, как общие идеи воплощаются в повседневных решениях и отношениях между людьми."
-].join("\\n");
+].join("\n");
 const normalizedSixSentenceArticle = cleanHolidayPostBody(sixSentenceArticle);
-assert.equal(normalizedSixSentenceArticle.split(/\\n\\n/).length, 3, "six single-line sentences must be regrouped into three paragraphs");
+assert.equal(normalizedSixSentenceArticle.split(/\n\n/).length, 3, "six single-line sentences must be regrouped into three paragraphs");
 assert.equal(holidayPostQualityIssue(normalizedSixSentenceArticle), "", "normalized three-paragraph article must satisfy editorial structure and length");
 const unevenArticle = "Первое предложение раскрывает основную тему и объясняет её смысл. Второе предложение добавляет проверенную историческую деталь.\\nТретье предложение продолжает рассказ и связывает факты между собой.\\nЧетвёрто предложение объясняет, почему эта деталь оказалась важной. Пятое предложение показывает её влияние на современную жизнь. Шестое предложение завершает мысль ясным и содержательным выводом.";
 assert.equal(cleanHolidayPostBody(unevenArticle).split(/\\n\\n/).length, 3, "uneven model paragraph breaks must be reflowed");
