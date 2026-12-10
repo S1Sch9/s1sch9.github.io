@@ -452,43 +452,50 @@ export function cleanHolidaySourceText(value) {
     .join(" ").replace(/\s+/g, " ").trim();
 }
 
-export function cleanHolidayPostBody(value) {
+export export function cleanHolidayPostBody(value) {
   const raw = String(value || "")
-    .replace(/\r\n|\n|\r/g, "\n")
-    .replace(/\n\n/g, "\n\n")
+    .replace(/\\r\\n|\\n|\\r/g, "\\n")
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'").replace(/&mdash;/gi, "—").replace(/&ndash;/gi, "–")
-    .replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").trim();
+    .replace(/[ \\t]+/g, " ")
+    .replace(/^\\s*(?:(?:вот|ниже|предлагаю)\\s+(?:текст|статья|вариант)[^\\n]*\\n+)?/i, "")
+    .replace(/^\\s*(?:\\*\\*|#{1,3})?\\s*(?:абзац\\s*[1-3]|параграф\\s*[1-3])\\s*[:.)-]?\\s*/gim, "")
+    .trim();
   const seen = new Set();
-  let paragraphs = raw.split(/\n+/).map(paragraph => {
+  let paragraphs = raw.split(/\\n+/).map(paragraph => {
     const sentences = paragraph.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [paragraph];
     const unique = [];
     for (const sentence of sentences) {
-      const normalized = sentence.normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim().toLocaleLowerCase("ru");
+      const normalized = sentence.normalize("NFKC").replace(/[^\\p{L}\\p{N}]+/gu, " ").replace(/\\s+/g, " ").trim().toLocaleLowerCase("ru");
       if (!normalized || seen.has(normalized)) continue;
       seen.add(normalized);
       unique.push(sentence.trim());
     }
-    return unique.join(" ").replace(/\s+/g, " ").trim();
+    return unique.join(" ").replace(/\\s+/g, " ").trim();
   }).filter(Boolean);
-  // Gemma sometimes formats the six requested sentences as six separate
-  // lines instead of three paragraphs. Rejoin those lines in pairs while
-  // keeping the same three-paragraph / 2–3-sentence editorial requirements.
-  if (paragraphs.length >= 6 && paragraphs.length <= 9 &&
-      paragraphs.every(paragraph => (paragraph.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || []).length === 1)) {
-    const grouped = [];
-    const baseSize = Math.floor(paragraphs.length / 3);
-    const extra = paragraphs.length % 3;
-    let offset = 0;
-    for (let index = 0; index < 3; index++) {
-      const size = baseSize + (index < extra ? 1 : 0);
-      grouped.push(paragraphs.slice(offset, offset + size).join(" "));
-      offset += size;
+  const sentenceCounts = paragraphs.map(paragraph => (paragraph.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || []).length);
+  const validParagraphLayout = paragraphs.length === 3 && sentenceCounts.every(count => count >= 2 && count <= 3);
+  // Models may return one sentence per line, headings, or uneven paragraph breaks.
+  // Reflow 6–9 genuine sentence units into exactly three balanced paragraphs.
+  if (!validParagraphLayout) {
+    const sentences = paragraphs.flatMap(paragraph =>
+      (paragraph.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || []).map(sentence => sentence.trim()).filter(Boolean)
+    );
+    if (sentences.length >= 6 && sentences.length <= 9) {
+      const grouped = [];
+      const baseSize = Math.floor(sentences.length / 3);
+      const extra = sentences.length % 3;
+      let offset = 0;
+      for (let index = 0; index < 3; index++) {
+        const size = baseSize + (index < extra ? 1 : 0);
+        grouped.push(sentences.slice(offset, offset + size).join(" "));
+        offset += size;
+      }
+      paragraphs = grouped;
     }
-    paragraphs = grouped;
   }
-  return paragraphs.join("\n\n");
+  return paragraphs.join("\\n\\n");
 }
 
 export function normalizeHolidayTitle(value) {
@@ -1221,7 +1228,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     ];
     const editorialBodyBudget = 1000 - editorialFixedParts.reduce((total, part) => total + part.length, 0) - 10;
     const editorialBodyMax = Math.min(650, editorialBodyBudget - 24);
-    const editorialBodyMin = Math.min(480, editorialBodyMax - 80);
+    const editorialBodyMin = Math.min(430, editorialBodyMax - 60);
     if (editorialBodyMax < 440) {
       throw new Error("Название праздника слишком длинное для полноценной статьи в подписи Telegram.");
     }
