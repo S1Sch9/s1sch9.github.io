@@ -965,7 +965,7 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
   if (template && template.dataUrl && template.width > 0 && template.height > 0) {
     const width = template.width;
     const height = template.height;
-    const renderScale = Math.min(1, 1280 / width, 720 / height);
+    const renderScale = Math.min(1, 960 / width, 540 / height);
     const outputWidth = Math.max(1, Math.round(width * renderScale));
     const outputHeight = Math.max(1, Math.round(height * renderScale));
     const scale = value => Math.max(1, Math.round(value * renderScale));
@@ -987,9 +987,9 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
       'px;font-weight:700;line-height:' + scale(titleLineHeight) +
       'px;white-space:nowrap;letter-spacing:' + (-1.5 * renderScale) + 'px">' + escapeHtml(line) + '</div>'
     ).join("");
-    // Render directly at the final canvas size. The previous implementation
-    // created a 2K/4K nested canvas and then CSS-scaled it, which made workers-og
-    // rasterize a much larger tree than Telegram needs and could stall at 91%.
+    // Render directly at a Telegram-ready 960x540 maximum. A smaller raster
+    // sharply reduces workers-og's SVG/WASM work while keeping the original
+    // uploaded template, all overlay proportions, and its blue frame intact.
     // All overlay coordinates are scaled with the original template, preserving
     // the uploaded winter artwork and its blue frame pixel-for-pixel underneath.
     const html =
