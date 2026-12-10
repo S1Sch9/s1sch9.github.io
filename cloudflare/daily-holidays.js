@@ -452,7 +452,7 @@ export function cleanHolidaySourceText(value) {
     .join(" ").replace(/\s+/g, " ").trim();
 }
 
-export export function cleanHolidayPostBody(value) {
+export function cleanHolidayPostBody(value) {
   const raw = String(value || "")
     .replace(/\\r\\n|\\n|\\r/g, "\\n")
     .replace(/<[^>]*>/g, " ")
