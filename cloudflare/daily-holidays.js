@@ -461,7 +461,7 @@ export function cleanHolidayPostBody(value) {
     .replace(/&#39;|&apos;/gi, "'").replace(/&mdash;/gi, "—").replace(/&ndash;/gi, "–")
     .replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").trim();
   const seen = new Set();
-  const paragraphs = raw.split(/\n+/).map(paragraph => {
+  let paragraphs = raw.split(/\n+/).map(paragraph => {
     const sentences = paragraph.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [paragraph];
     const unique = [];
     for (const sentence of sentences) {
@@ -472,6 +472,22 @@ export function cleanHolidayPostBody(value) {
     }
     return unique.join(" ").replace(/\s+/g, " ").trim();
   }).filter(Boolean);
+  // Gemma sometimes formats the six requested sentences as six separate
+  // lines instead of three paragraphs. Rejoin those lines in pairs while
+  // keeping the same three-paragraph / 2–3-sentence editorial requirements.
+  if (paragraphs.length >= 6 && paragraphs.length <= 9 &&
+      paragraphs.every(paragraph => (paragraph.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || []).length === 1)) {
+    const grouped = [];
+    const baseSize = Math.floor(paragraphs.length / 3);
+    const extra = paragraphs.length % 3;
+    let offset = 0;
+    for (let index = 0; index < 3; index++) {
+      const size = baseSize + (index < extra ? 1 : 0);
+      grouped.push(paragraphs.slice(offset, offset + size).join(" "));
+      offset += size;
+    }
+    paragraphs = grouped;
+  }
   return paragraphs.join("\n\n");
 }
 
