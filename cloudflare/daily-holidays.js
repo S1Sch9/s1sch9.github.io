@@ -205,11 +205,32 @@ function plain(html) {
 // also collects the date timeline, unrelated holidays, captions and footer.
 export function holidayArticleParagraphs(html) {
   const source = String(html || "");
-  const article = source.match(/<div\b[^>]*class=["'][^"']*\bmaintext\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)
-    || source.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i);
-  if (!article) return [];
-  return Array.from(article[1].matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
-    .filter(match => !/<img\b/i.test(match[1]) && !/<sup\b/i.test(match[1]))
+  const maintext = source.match(/<div\\b[^>]*class=["'][^"']*\\bmaintext\\b[^"']*["'][^>]*>/i);
+  let articleHtml = "";
+  if (maintext) {
+    // The article body contains nested ad <div>s. A non-greedy </div> match
+    // stops at the first ad container and silently truncates the source.
+    // Walk opening/closing div tags so extraction ends at the matching wrapper.
+    const divTags = /<\\/?div\\b[^>]*>/gi;
+    divTags.lastIndex = maintext.index + maintext[0].length;
+    let depth = 1;
+    let tag;
+    while ((tag = divTags.exec(source))) {
+      if (/^<\\//.test(tag[0])) depth--;
+      else if (!/\\/\\s*>$/.test(tag[0])) depth++;
+      if (depth === 0) {
+        articleHtml = source.slice(maintext.index + maintext[0].length, tag.index);
+        break;
+      }
+    }
+  }
+  if (!articleHtml) {
+    const article = source.match(/<article\\b[^>]*>([\\s\\S]*?)<\\/article>/i);
+    articleHtml = article ? article[1] : "";
+  }
+  if (!articleHtml) return [];
+  return Array.from(articleHtml.matchAll(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/gi))
+    .filter(match => !/<img\\b/i.test(match[1]) && !/<sup\\b/i.test(match[1]))
     .map(match => cleanHolidaySourceText(plain(match[1])))
     .filter(value => value.length >= 40 &&
       !/материалы по теме|другие праздники|подписывайтесь|открытка|адрес страницы|регистрация|комментарии/i.test(value))
