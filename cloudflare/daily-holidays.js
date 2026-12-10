@@ -965,6 +965,10 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
   if (template && template.dataUrl && template.width > 0 && template.height > 0) {
     const width = template.width;
     const height = template.height;
+    const renderScale = Math.min(1, 1280 / width, 720 / height);
+    const outputWidth = Math.max(1, Math.round(width * renderScale));
+    const outputHeight = Math.max(1, Math.round(height * renderScale));
+    const scale = value => Math.max(1, Math.round(value * renderScale));
     const dateText = String(dateLabel || "").toLocaleUpperCase("ru");
     let titleFontSize = 108;
     let titleLines = [];
@@ -977,30 +981,27 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
     }
     const titleLineHeight = Math.round(titleFontSize * 1.08);
     const titleMarkup = titleLines.map((line, index) =>
-      '<div style="display:flex;position:absolute;left:145px;top:' + (720 + index * titleLineHeight) +
-      'px;width:1280px;height:' + titleLineHeight +
-      'px;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:' + titleFontSize +
-      'px;font-weight:700;line-height:' + titleLineHeight +
-      'px;white-space:nowrap;letter-spacing:-1.5px">' + escapeHtml(line) + '</div>'
+      '<div style="display:flex;position:absolute;left:' + scale(145) + 'px;top:' + scale(720 + index * titleLineHeight) +
+      'px;width:' + scale(1280) + 'px;height:' + scale(titleLineHeight) +
+      'px;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:' + scale(titleFontSize) +
+      'px;font-weight:700;line-height:' + scale(titleLineHeight) +
+      'px;white-space:nowrap;letter-spacing:' + (-1.5 * renderScale) + 'px">' + escapeHtml(line) + '</div>'
     ).join("");
-    // Preserve the original template and overlay positions, but rasterize at
-    // no more than 1280x720 to avoid expensive native-resolution rendering.
-    const renderScale = Math.min(1, 1280 / width, 720 / height);
-    const outputWidth = Math.max(1, Math.round(width * renderScale));
-    const outputHeight = Math.max(1, Math.round(height * renderScale));
+    // Render directly at the final canvas size. The previous implementation
+    // created a 2K/4K nested canvas and then CSS-scaled it, which made workers-og
+    // rasterize a much larger tree than Telegram needs and could stall at 91%.
+    // All overlay coordinates are scaled with the original template, preserving
+    // the uploaded winter artwork and its blue frame pixel-for-pixel underneath.
     const html =
       '<div style="display:flex;position:relative;width:' + outputWidth + 'px;height:' + outputHeight + 'px;overflow:hidden;background:#fff">' +
-      '<div style="display:flex;position:absolute;left:0;top:0;width:' + width + 'px;height:' + height + 'px;overflow:hidden;background:#fff;transform:scale(' + renderScale + ');transform-origin:top left">' +
-        '<img src="' + template.dataUrl + '" style="display:flex;position:absolute;left:0;top:0;width:100%;height:100%;object-fit:fill"/>' +
-        // These soft, opaque cleanup fields remove the original lettering before new text is drawn.
-        '<div style="display:flex;position:absolute;left:125px;top:414px;width:1180px;height:154px;border-radius:20px;background:linear-gradient(90deg,#fffefe 0%,#fffdfd 58%,#fff9fb 100%);filter:blur(5px);box-shadow:0 0 26px 18px rgba(255,255,255,.88)"></div>' +
-        '<div style="display:flex;position:absolute;left:112px;top:696px;width:1390px;height:332px;border-radius:22px;background:linear-gradient(90deg,#fffefe 0%,#fffdfd 58%,#fff9fb 100%);filter:blur(6px);box-shadow:0 0 30px 20px rgba(255,255,255,.9)"></div>' +
-        '<div style="display:flex;position:absolute;left:145px;top:430px;width:1120px;height:128px;align-items:center;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:94px;font-weight:700;line-height:112px;letter-spacing:-1.2px;white-space:nowrap">' + escapeHtml(dateText) + '</div>' +
+        '<img src="' + template.dataUrl + '" style="display:flex;position:absolute;left:0;top:0;width:' + outputWidth + 'px;height:' + outputHeight + 'px;object-fit:fill"/>' +
+        '<div style="display:flex;position:absolute;left:' + scale(125) + 'px;top:' + scale(414) + 'px;width:' + scale(1180) + 'px;height:' + scale(154) + 'px;border-radius:' + scale(20) + 'px;background:linear-gradient(90deg,#fffefe 0%,#fffdfd 58%,#fff9fb 100%);box-shadow:0 0 ' + scale(26) + 'px ' + scale(18) + 'px rgba(255,255,255,.88)"></div>' +
+        '<div style="display:flex;position:absolute;left:' + scale(112) + 'px;top:' + scale(696) + 'px;width:' + scale(1390) + 'px;height:' + scale(332) + 'px;border-radius:' + scale(22) + 'px;background:linear-gradient(90deg,#fffefe 0%,#fffdfd 58%,#fff9fb 100%);box-shadow:0 0 ' + scale(30) + 'px ' + scale(20) + 'px rgba(255,255,255,.9)"></div>' +
+        '<div style="display:flex;position:absolute;left:' + scale(145) + 'px;top:' + scale(430) + 'px;width:' + scale(1120) + 'px;height:' + scale(128) + 'px;align-items:center;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:' + scale(94) + 'px;font-weight:700;line-height:' + scale(112) + 'px;letter-spacing:' + (-1.2 * renderScale) + 'px;white-space:nowrap">' + escapeHtml(dateText) + '</div>' +
         titleMarkup +
-        '<!-- Keep the original blue frame printed on the supplied template completely untouched. -->' +
-        '<!-- Keep a generous inset from the immutable blue frame: no blend-mode dependency and no opaque artwork pixels may touch/cover the frame. -->' +
-        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:1810px;top:587px;width:440px;height:430px;object-fit:contain;background:#fff"/>' +
-      '</div></div>';
+        '<!-- The original blue frame on the uploaded template is never covered. -->' +
+        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:' + scale(1810) + 'px;top:' + scale(587) + 'px;width:' + scale(440) + 'px;height:' + scale(430) + 'px;object-fit:contain;background:#fff"/>' +
+      '</div>';
     const rendered = new ImageResponse(html, { width: outputWidth, height: outputHeight });
     return new Uint8Array(await rendered.arrayBuffer());
   }
@@ -1419,7 +1420,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     const bytes = await withProgressHeartbeat(
       withTimeout(
         renderHolidayTemplate(safeTemplate, dateForImage, chosen.title, illustrationDataUrl, body),
-        20000,
+        45000,
         "Сборка изображения"
       ),
       onProgress,
@@ -2286,7 +2287,7 @@ export async function runDailyHolidayCron(controller, env) {
           if (cancellation && cancellation.value === "1") throw new Error("Генерация отменена пользователем.");
           let step = progressText[stage] || { percent: 15, label: "⏳ Выполняю следующий этап…" };
       const renderWait = /^template-render-wait-(\d+)s$/.exec(stage);
-      if (renderWait) step = { percent: 91, label: "⏳ Карточка собирается " + renderWait[1] + " сек.; размер вывода ограничен 1280×720." };
+      if (renderWait) step = { percent: 91, label: "⏳ Карточка собирается " + renderWait[1] + " сек.; итоговый размер 1280×720, исходный шаблон и синяя рамка сохраняются." };
       const polishWait = /^text-ai-polish-wait-(\d+)s$/.exec(stage);
       if (polishWait) step = { percent: 80, label: "⏳ Редакторская проверка выполняется " + polishWait[1] + " сек.; Cloudflare не сообщает внутренний процент." };
       const imageWait = /^image-ai-wait-(\d+)s$/.exec(stage);
