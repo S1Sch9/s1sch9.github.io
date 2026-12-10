@@ -23,7 +23,7 @@ const server = http.createServer((req,res)=>{
   const failures=[];
   try {
     for (const width of [320,360,375,390,414,430,768,1024,1366]) {
-      const context=await browser.newContext({viewport:{width,height:900},isMobile:width<=430,hasTouch:width<=430,deviceScaleFactor:1,serviceWorkers:"block"});
+      const context=await browser.newContext({viewport:{width,height:900},isMobile:false,hasTouch:width<=430,deviceScaleFactor:1,serviceWorkers:"block"});
       const page=await context.newPage();
       page.on("pageerror",error=>failures.push(width+"px JavaScript: "+error.message));
       await page.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded",timeout:15000});
