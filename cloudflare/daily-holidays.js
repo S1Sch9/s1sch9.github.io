@@ -454,25 +454,25 @@ export function cleanHolidaySourceText(value) {
 
 export function cleanHolidayPostBody(value) {
   const raw = String(value || "")
-    .replace(/\\r\\n|\\n|\\r/g, "\\n")
+    .replace(/\r\n|\n|\r/g, "\n")
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'").replace(/&mdash;/gi, "—").replace(/&ndash;/gi, "–")
-    .replace(/[ \\t]+/g, " ")
-    .replace(/^\\s*(?:(?:вот|ниже|предлагаю)\\s+(?:текст|статья|вариант)[^\\n]*\\n+)?/i, "")
-    .replace(/^\\s*(?:\\*\\*|#{1,3})?\\s*(?:абзац\\s*[1-3]|параграф\\s*[1-3])\\s*[:.)-]?\\s*/gim, "")
+    .replace(/[ \t]+/g, " ")
+    .replace(/^\s*(?:(?:вот|ниже|предлагаю)\s+(?:текст|статья|вариант)[^\n]*\n+)?/i, "")
+    .replace(/^\s*(?:\*\*|#{1,3})?\s*(?:абзац\s*[1-3]|параграф\s*[1-3])\s*[:.)-]?\s*/gim, "")
     .trim();
   const seen = new Set();
-  let paragraphs = raw.split(/\\n+/).map(paragraph => {
+  let paragraphs = raw.split(/\n+/).map(paragraph => {
     const sentences = paragraph.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [paragraph];
     const unique = [];
     for (const sentence of sentences) {
-      const normalized = sentence.normalize("NFKC").replace(/[^\\p{L}\\p{N}]+/gu, " ").replace(/\\s+/g, " ").trim().toLocaleLowerCase("ru");
+      const normalized = sentence.normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim().toLocaleLowerCase("ru");
       if (!normalized || seen.has(normalized)) continue;
       seen.add(normalized);
       unique.push(sentence.trim());
     }
-    return unique.join(" ").replace(/\\s+/g, " ").trim();
+    return unique.join(" ").replace(/\s+/g, " ").trim();
   }).filter(Boolean);
   const sentenceCounts = paragraphs.map(paragraph => (paragraph.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || []).length);
   const validParagraphLayout = paragraphs.length === 3 && sentenceCounts.every(count => count >= 2 && count <= 3);
@@ -495,7 +495,7 @@ export function cleanHolidayPostBody(value) {
       paragraphs = grouped;
     }
   }
-  return paragraphs.join("\\n\\n");
+  return paragraphs.join("\n\n");
 }
 
 export function normalizeHolidayTitle(value) {
