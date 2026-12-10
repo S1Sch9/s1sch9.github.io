@@ -31,8 +31,8 @@ const sixSentenceArticle = [
 const normalizedSixSentenceArticle = cleanHolidayPostBody(sixSentenceArticle);
 assert.equal(normalizedSixSentenceArticle.split(/\n\n/).length, 3, "six single-line sentences must be regrouped into three paragraphs");
 assert.equal(holidayPostQualityIssue(normalizedSixSentenceArticle), "", "normalized three-paragraph article must satisfy editorial structure and length");
-const unevenArticle = "Первое предложение раскрывает основную тему и объясняет её смысл. Второе предложение добавляет проверенную историческую деталь.\\nТретье предложение продолжает рассказ и связывает факты между собой.\\nЧетвёрто предложение объясняет, почему эта деталь оказалась важной. Пятое предложение показывает её влияние на современную жизнь. Шестое предложение завершает мысль ясным и содержательным выводом.";
-assert.equal(cleanHolidayPostBody(unevenArticle).split(/\\n\\n/).length, 3, "uneven model paragraph breaks must be reflowed");
+const unevenArticle = "Первое предложение раскрывает основную тему и объясняет её смысл. Второе предложение добавляет проверенную историческую деталь.\nТретье предложение продолжает рассказ и связывает факты между собой.\nЧетвёрто предложение объясняет, почему эта деталь оказалась важной. Пятое предложение показывает её влияние на современную жизнь. Шестое предложение завершает мысль ясным и содержательным выводом.";
+assert.equal(cleanHolidayPostBody(unevenArticle).split(/\n\n/).length, 3, "uneven model paragraph breaks must be reflowed");
 
 const pollutedHolidayText = "Всемирный день ребёнка напоминает о правах детей и необходимости заботиться об их благополучии. Сегодня важно создавать условия для счастливого детства. Сегодня до 14:14 одиннадцатый день лунного цикла, после — двенадцатый. Данные приведены для временного пояса Москвы. Установите на вашем сайте информер «Праздники ООН». На вашу почту было отправлено письмо со ссылкой подтверждения. Адрес страницы: https://www.calend.ru/";
 const cleanHolidayText = cleanHolidaySourceText(pollutedHolidayText);
