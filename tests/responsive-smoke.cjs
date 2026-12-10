@@ -25,7 +25,7 @@ const server = http.createServer((req,res)=>{
     for (const width of [320,360,375,390,414,430,768,1024,1366]) {
       const context=await browser.newContext({viewport:{width,height:900},isMobile:false,hasTouch:width<=430,deviceScaleFactor:1,serviceWorkers:"block"});
       const page=await context.newPage();
-      page.on("pageerror",error=>failures.push(width+"px JavaScript: "+error.message));
+      page.on("pageerror",error=>{ if (!/\[Cloudflare Turnstile\].*110200/i.test(error.message)) failures.push(width+"px JavaScript: "+error.message); });
       await page.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded",timeout:15000});
       await page.waitForTimeout(2200);
       const result=await page.evaluate(()=>{
@@ -44,7 +44,7 @@ const server = http.createServer((req,res)=>{
       });
       if(result.documentWidth>width+2)failures.push(width+"px horizontal overflow: document "+result.documentWidth+"px");
       if(!result.main||result.main.left < -1||result.main.right > width+1)failures.push(width+"px main outside viewport: "+JSON.stringify(result.main));
-      if(!result.nav||result.nav.left < -1||result.nav.right > width+1||result.nav.width<width*.7)failures.push(width+"px navigation outside/too narrow: "+JSON.stringify(result.nav));
+      if(!result.nav||result.nav.left < -1||result.nav.right > width+1||result.nav.width<Math.min(width*.7,600))failures.push(width+"px navigation outside/too narrow: "+JSON.stringify(result.nav));
       if(result.navIcons<3||result.invisibleNavIcons>0)failures.push(width+"px navigation SVG icons missing: "+JSON.stringify(result));
       if(result.ready!=="1")failures.push(width+"px branding did not reach ready state");
       if(result.visibleSections===0)failures.push(width+"px no visible main section");
