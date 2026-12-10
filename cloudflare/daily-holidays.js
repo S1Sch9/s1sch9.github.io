@@ -697,12 +697,12 @@ export function buildHolidayIllustrationPrompt(title, description, subject) {
   const visual = String(subject || "").replace(/\\s+/g, " ").trim().slice(0, 240);
 
   // Neutral visual wording avoids false-positive prompt safety classification.
-  if (/день\\s+прав\\w*\\s+человек|прав\\w*\\s+человек/.test(name)) {
+  if (/день\s+прав\w*\s+человек|прав\s+человек/.test(name)) {
     return [
-      "A peaceful civic-themed hand-drawn illustration: one small white dove carrying an olive sprig, beside a simple balanced blue scale symbol. No people.",
-      "Clearly handmade 2D storybook drawing, coloured-pencil contours, visible delicate pencil hatching, layered watercolor and gouache, organic imperfect lines, calm refined school-calendar illustration.",
-      "Pure flat white background, centered isolated subject, restrained blue and warm natural accents.",
-      "No text, letters, logos, flags, photo realism, 3D, scenery, extra props, border, frame, gradient or shadow."
+      "Create one square editorial illustration only, not a poster, greeting card, flyer, page or collage. Show one large, unmistakable white dove carrying an olive branch beside one simple balanced blue justice scale. The dove and scales must be the main artwork, large and prominent, together filling about 78 percent of the square and clearly recognizable at thumbnail size.",
+      "Refined hand-drawn 2D picture-book illustration for a high-quality school holiday calendar: confident dark-blue pencil contours, delicate coloured-pencil hatching, layered soft watercolor and gouache shading, clean professional drawing, balanced composition and carefully finished details.",
+      "Pure solid white background edge to edge, centered artwork and only a narrow clean white margin.",
+      "Absolutely no text, letters, numbers, captions, labels, typography, watermark, logos, flags, pink or coloured rectangle, inset panel, paper, poster layout, card design, border, frame, shadow, gradient, scenery or extra objects."
     ].join(" ");
   }
 
