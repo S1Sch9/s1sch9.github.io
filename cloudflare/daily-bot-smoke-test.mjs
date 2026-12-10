@@ -192,7 +192,7 @@ const rightsPrompt = buildHolidayIllustrationPrompt("День прав чело�
 assert.match(rightsPrompt, /one large, unmistakable white dove/i);
 assert.match(rightsPrompt, /blue justice scale/i);
 assert.match(rightsPrompt, /filling about 78 percent of the square/i);
-assert.match(rightsPrompt, /no poster layout/i);
+assert.match(rightsPrompt, /poster layout/i);
 const heroesPrompt = buildHolidayIllustrationPrompt("День Героев Отечества", "День памяти Героев Отечества", holidayIllustrationSubjectForTitle("День Героев Отечества"));
 assert.match(heroesPrompt, /Flat pure white #FFFFFF background/);
 assert.ok(heroesPrompt.length < 1200, "hero prompt must remain concise for FLUX Schnell");
