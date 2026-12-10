@@ -1241,7 +1241,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       // source-backed three-paragraph excerpt that passes the same strict
       // editorial checks; never fabricate a generic holiday article.
       const sourceBackedFallback = sourceBackedHolidayFallback(
-        [chosen.description, verifiedSourceDetails, supplementarySourceText].filter(Boolean).join("\\n\\n")
+        [chosen.description, verifiedSourceDetails, supplementarySourceText].filter(Boolean).join("\n\n")
       );
       if (sourceBackedFallback && sourceBackedFallback.length <= editorialBodyMax) {
         body = sourceBackedFallback;
