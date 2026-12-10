@@ -182,7 +182,7 @@ assert.ok(daily.includes("overflow:hidden;background:#fff;font-family:Georgia,Ti
 assert.ok(!daily.includes("background:#fbfaff"), "remove the old lavender card background");
 assert.ok(!daily.includes("background:#f0eef8"), "remove decorative coloured background circles");
 assert.ok(daily.includes("left:' + scale(1810) + 'px;top:' + scale(587) + 'px;width:' + scale(440) + 'px;height:' + scale(430)"), "illustration must keep its original inset from the immutable blue frame at every output size");
-assert.ok(daily.includes("const renderScale = Math.min(1, 1280 / width, 720 / height)"), "template must be rasterized directly at final output dimensions");
+assert.ok(daily.includes("const renderScale = Math.min(1, 960 / width, 540 / height)"), "template must be rasterized directly at final output dimensions");
 assert.ok(!daily.includes("transform:scale(' + renderScale"), "avoid nested oversized canvas transforms that stall workers-og");
 assert.ok(!daily.includes("left:1680px;top:455px;width:700px;height:680px;background:#fff"), "do not paint over the original blue frame on the supplied template");
 assert.match(holidayIllustrationSubjectForTitle("День Героев Отечества"), /Gold Star medal.*rectangular red moire-ribbon mount/);
