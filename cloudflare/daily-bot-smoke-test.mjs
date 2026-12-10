@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { buildHolidayIllustrationPrompt, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, holidayPostQualityIssue, isQualityHolidayPostBody } from "./daily-holidays.js";
+import { buildHolidayIllustrationPrompt, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, holidayPostQualityIssue, isQualityHolidayPostBody, cleanHolidayPostBody } from "./daily-holidays.js";
 
 const sample = {
   selected_index: 1,
@@ -20,6 +20,20 @@ assert.equal(modelText({ output: [{ content: [{ type: "output_text", text: JSON.
 assert.equal(modelText(JSON.stringify(sample)), JSON.stringify(sample));
 assert.equal(modelText({ response: null, choices: [] }), "");
 assert.equal(fitTelegramCaptionBody("Короткий текст", 100), "Короткий текст");
+const sixSentenceArticle = [
+  "Этот памятный день появился благодаря инициативе международных организаций и привлёк внимание общества к важной теме.",
+  "Его главная идея заключается в том, чтобы каждый человек мог узнать больше о своих возможностях и защищённых правах.",
+  "История даты связана с обсуждением общих принципов, которые постепенно получили широкое признание в разных странах.",
+  "Особенно интересно, что эти положения повлияли на развитие образовательных программ и общественных инициатив.",
+  "Сегодня тематические мероприятия проходят в школах, библиотеках и общественных пространствах, где участники обсуждают реальные примеры.",
+  "Такие разговоры помогают лучше понять, как общие идеи воплощаются в повседневных решениях и отношениях между людьми."
+].join("\\n");
+const normalizedSixSentenceArticle = cleanHolidayPostBody(sixSentenceArticle);
+assert.equal(normalizedSixSentenceArticle.split(/\\n\\n/).length, 3, "six single-line sentences must be regrouped into three paragraphs");
+assert.equal(holidayPostQualityIssue(normalizedSixSentenceArticle), "", "normalized three-paragraph article must satisfy editorial structure and length");
+const unevenArticle = "Первое предложение раскрывает основную тему и объясняет её смысл. Второе предложение добавляет проверенную историческую деталь.\\nТретье предложение продолжает рассказ и связывает факты между собой.\\nЧетвёрто предложение объясняет, почему эта деталь оказалась важной. Пятое предложение показывает её влияние на современную жизнь. Шестое предложение завершает мысль ясным и содержательным выводом.";
+assert.equal(cleanHolidayPostBody(unevenArticle).split(/\\n\\n/).length, 3, "uneven model paragraph breaks must be reflowed");
+
 const pollutedHolidayText = "Всемирный день ребёнка напоминает о правах детей и необходимости заботиться об их благополучии. Сегодня важно создавать условия для счастливого детства. Сегодня до 14:14 одиннадцатый день лунного цикла, после — двенадцатый. Данные приведены для временного пояса Москвы. Установите на вашем сайте информер «Праздники ООН». На вашу почту было отправлено письмо со ссылкой подтверждения. Адрес страницы: https://www.calend.ru/";
 const cleanHolidayText = cleanHolidaySourceText(pollutedHolidayText);
 assert.match(cleanHolidayText, /правах детей/);
