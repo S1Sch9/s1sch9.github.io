@@ -1655,7 +1655,8 @@ async function callback(env, item, adminId) {
       );
       const illustrationDataUrl = await generateVerifiedHolidayIllustration(env, title, "", illustrationSubject);
       const dateLabel = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", day: "numeric", month: "long", year: "numeric" }).format(new Date(date + "T12:00:00+03:00"));
-      const originalTemplate = await loadSavedHolidayTemplate(env);\n      const bytes = await withTimeout(renderHolidayTemplate(originalTemplate, dateLabel, title, illustrationDataUrl), 45000, "Сборка изображения");
+      const originalTemplate = await loadSavedHolidayTemplate(env);
+      const bytes = await withTimeout(renderHolidayTemplate(originalTemplate, dateLabel, title, illustrationDataUrl), 45000, "Сборка изображения");
       const form = new FormData();
       form.append("chat_id", adminId);
       form.append("message_id", String(row.message_id));
@@ -1792,7 +1793,8 @@ async function saveCustomIllustrationFromTelegram(env, msg, adminId) {
     const captionRow = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = ?").bind("caption:" + pending.date).first();
     if (captionRow && captionRow.value) {
       const dateLabel = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", day: "numeric", month: "long", year: "numeric" }).format(new Date(pending.date + "T12:00:00+03:00"));
-      const originalTemplate = await loadSavedHolidayTemplate(env);\n      const rendered = await withTimeout(renderHolidayTemplate(originalTemplate, dateLabel, pending.holiday_title || "Праздник", "data:image/png;base64," + base64), 45000, "Сборка карточки с твоей иллюстрацией");
+      const originalTemplate = await loadSavedHolidayTemplate(env);
+      const rendered = await withTimeout(renderHolidayTemplate(originalTemplate, dateLabel, pending.holiday_title || "Праздник", "data:image/png;base64," + base64), 45000, "Сборка карточки с твоей иллюстрацией");
       const form = new FormData();
       form.append("chat_id", adminId);
       form.append("photo", new Blob([rendered], { type: "image/png" }), "holiday-" + pending.date + "-custom.png");
