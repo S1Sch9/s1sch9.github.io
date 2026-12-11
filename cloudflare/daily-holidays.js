@@ -959,6 +959,22 @@ async function loadHolidayBrandAssets() {
   }
   return cachedHolidayAssetsPromise;
 }
+async function loadSavedHolidayTemplate(env) {
+  const saved = await env.DB.prepare("SELECT mime_type, content_base64 FROM daily_holiday_assets WHERE key = 'template'").first();
+  if (!saved || !saved.content_base64) {
+    throw new Error("Оригинальный зимний шаблон не найден в хранилище. Отправка карточки без синей рамки и зимнего оформления запрещена.");
+  }
+  const mime = ["image/jpeg", "image/png"].includes(saved.mime_type) ? saved.mime_type : "";
+  if (!mime) throw new Error("Сохранённый зимний шаблон имеет неподдерживаемый формат.");
+  const binary = atob(saved.content_base64);
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  const dimensions = holidayTemplateDimensions(bytes, mime);
+  if (!dimensions || !dimensions.width || !dimensions.height || dimensions.width > 4096 || dimensions.height > 4096) {
+    throw new Error("Оригинальный зимний шаблон повреждён или имеет недопустимые размеры.");
+  }
+  return { dataUrl: "data:" + mime + ";base64," + saved.content_base64, width: dimensions.width, height: dimensions.height };
+}
+
 function holidayTemplateDimensions(bytes, mimeType) {
   if (mimeType === "image/png" && bytes.length >= 24 &&
       bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71) {
@@ -1419,27 +1435,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     const dateForImage = new Intl.DateTimeFormat("ru-RU", {
       timeZone: "Europe/Moscow", day: "numeric", month: "long", year: "numeric"
     }).format(new Date(date + "T12:00:00+03:00"));
-    const savedTemplate = await env.DB.prepare("SELECT mime_type, content_base64 FROM daily_holiday_assets WHERE key = 'template'").first();
-    let template = null;
-    if (savedTemplate && savedTemplate.content_base64) {
-      const templateMime = ["image/jpeg", "image/png"].includes(savedTemplate.mime_type) ? savedTemplate.mime_type : "";
-      if (!templateMime) throw new Error("Сохранённый зимний шаблон имеет неподдерживаемый формат.");
-      const templateBinary = atob(savedTemplate.content_base64);
-      const templateBytes = Uint8Array.from(templateBinary, char => char.charCodeAt(0));
-      const dimensions = holidayTemplateDimensions(templateBytes, templateMime);
-      if (!dimensions || !dimensions.width || !dimensions.height || dimensions.width > 4096 || dimensions.height > 4096) {
-        throw new Error("Не удалось определить размеры оригинального зимнего шаблона.");
-      }
-      template = {
-        dataUrl: "data:" + templateMime + ";base64," + savedTemplate.content_base64,
-        width: dimensions.width,
-        height: dimensions.height
-      };
-    }
-    // Always use the uploaded original winter template. Falling back to the
-    // plain renderer silently removed winter decorations and the blue frame.
-    // The source is dimension-validated above; renderHolidayTemplate scales it.
-    const safeTemplate = template;
+    const safeTemplate = await loadSavedHolidayTemplate(env);
     const bytes = await withProgressHeartbeat(
       withTimeout(
         renderHolidayTemplate(safeTemplate, dateForImage, chosen.title, illustrationDataUrl, body),
@@ -1659,7 +1655,7 @@ async function callback(env, item, adminId) {
       );
       const illustrationDataUrl = await generateVerifiedHolidayIllustration(env, title, "", illustrationSubject);
       const dateLabel = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", day: "numeric", month: "long", year: "numeric" }).format(new Date(date + "T12:00:00+03:00"));
-      const bytes = await withTimeout(renderHolidayTemplate(null, dateLabel, title, illustrationDataUrl), 45000, "Сборка изображения");
+      const originalTemplate = await loadSavedHolidayTemplate(env);\n      const bytes = await withTimeout(renderHolidayTemplate(originalTemplate, dateLabel, title, illustrationDataUrl), 45000, "Сборка изображения");
       const form = new FormData();
       form.append("chat_id", adminId);
       form.append("message_id", String(row.message_id));
@@ -1796,7 +1792,7 @@ async function saveCustomIllustrationFromTelegram(env, msg, adminId) {
     const captionRow = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = ?").bind("caption:" + pending.date).first();
     if (captionRow && captionRow.value) {
       const dateLabel = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", day: "numeric", month: "long", year: "numeric" }).format(new Date(pending.date + "T12:00:00+03:00"));
-      const rendered = await withTimeout(renderHolidayTemplate(null, dateLabel, pending.holiday_title || "Праздник", "data:image/png;base64," + base64), 45000, "Сборка карточки с твоей иллюстрацией");
+      const originalTemplate = await loadSavedHolidayTemplate(env);\n      const rendered = await withTimeout(renderHolidayTemplate(originalTemplate, dateLabel, pending.holiday_title || "Праздник", "data:image/png;base64," + base64), 45000, "Сборка карточки с твоей иллюстрацией");
       const form = new FormData();
       form.append("chat_id", adminId);
       form.append("photo", new Blob([rendered], { type: "image/png" }), "holiday-" + pending.date + "-custom.png");
