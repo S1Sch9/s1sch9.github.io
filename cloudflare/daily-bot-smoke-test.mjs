@@ -259,7 +259,7 @@ assert.match(guinnessSvg, /M91 333/);
 
 assert.ok(daily.includes("renderHolidayTemplate(safeTemplate, dateForImage, chosen.title, illustrationDataUrl, body)"));
 assert.ok(daily.includes("SELECT mime_type, content_base64 FROM daily_holiday_assets WHERE key = 'template'"));
-assert.ok(daily.includes("holidayTemplateDimensions(templateBytes, templateMime)"));
+assert.ok(daily.includes("holidayTemplateDimensions(bytes, mime)"), "canonical template loader must validate the original image dimensions");
 assert.ok(daily.includes("top:' + scale(414) + 'px;width:' + scale(1180) + 'px;height:' + scale(154)"));
 assert.ok(daily.includes("top:' + scale(696) + 'px;width:' + scale(1390) + 'px;height:' + scale(332)"));
 assert.ok(daily.includes("async function saveCustomIllustrationFromTelegram"));
