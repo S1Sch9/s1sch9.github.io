@@ -2076,7 +2076,7 @@ async function processUpdate(env, item, adminId) {
     let statusText;
     if (queuedDate) {
       statusText = "⏳ Запрос на подготовку черновика принят и ожидает фонового запуска.\nДата: " + statusDate;
-    } else if (processingMatch && processingAge > 240) {
+    } else if (processingMatch && processingAge > 600) {
       statusText = "⚠️ Фоновая задача, похоже, зависла. Бот должен восстановить её автоматически.\nДата: " + statusDate + "\nПоследний запуск: " + Math.floor(processingAge / 60) + " мин. назад.";
     } else if (processingMatch) {
       statusText = "⏳ Черновик сейчас готовится в фоновой задаче.\nДата: " + statusDate;
@@ -2196,7 +2196,7 @@ export async function runDailyHolidayCron(controller, env) {
     const oldDraft = await env.DB.prepare("SELECT status, created_at FROM daily_holiday_drafts WHERE date = ?").bind(stuckDate).first();
     const startedAt = Number(processingMatch[2] || oldDraft && oldDraft.created_at || 0);
     const age = startedAt ? Math.max(0, Math.floor(Date.now() / 1000) - startedAt) : 0;
-    if (age > 240) {
+    if (age > 600) {
       // Multiple cron invocations can observe the same expired processing lease.
       // Mark that exact attempt cancelled, then use a compare-and-delete as the
       // single-winner recovery claim. Only the invocation that actually removes
