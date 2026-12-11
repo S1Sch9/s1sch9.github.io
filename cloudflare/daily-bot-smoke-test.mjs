@@ -12,6 +12,11 @@ assert.equal(modelText({ response: sample }), JSON.stringify(sample));
 const dailySource = fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "utf8");
 assert.match(dailySource, /const TEXT_MODEL = "@cf\/google\/gemma-4-26b-a4b-it";/);
 assert.match(dailySource, /const AI_TIMEOUT_MS = 60000;/);
+assert.match(dailySource, /async function loadSavedHolidayTemplate\(env\)/, "every rendering path must load the canonical stored winter template");
+assert.ok((dailySource.match(/loadSavedHolidayTemplate\(env\)/g) || []).length >= 4, "initial draft, regenerate-image and user-upload replacement paths must preserve the template");
+assert.doesNotMatch(dailySource, /renderHolidayTemplate\(null/, "no path may silently fall back to the frameless plain renderer");
+assert.match(dailySource, /Оригинальный зимний шаблон не найден[\s\S]{0,180}Отправка карточки без синей рамки и зимнего оформления запрещена/, "missing template must fail closed instead of emitting a stripped card");
+
 assert.ok(dailySource.includes("env.AI.run(TEXT_MODEL"), "holiday article generation must use the configured Workers AI model");
 assert.equal(modelText({ choices: [{ message: { content: JSON.stringify(sample) } }] }), JSON.stringify(sample));
 assert.equal(modelText({ choices: [{ message: { content: "Текст статьи", refusal: null } }], usage: { completion_tokens: 20 } }), "Текст статьи");
