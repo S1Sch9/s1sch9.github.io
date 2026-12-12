@@ -911,20 +911,40 @@ export function holidayQuotaFallbackSvg(title, description = "", subject = "") {
 async function generateCloudflareHolidayIllustration(env, title, description, subject) {
   if (!env.AI || typeof env.AI.run !== "function") throw new Error("Workers AI binding is unavailable.");
   const prompt = buildHolidayIllustrationPrompt(title, description, subject);
-  const result = await withTimeout(
-    env.AI.run(IMAGE_MODEL, { prompt, steps: 8 }),
-    90000,
-    "Генерация иллюстрации FLUX"
-  );
-  const encoded = String(result && result.image || "");
-  if (!encoded || encoded.length < 20000) throw new Error("FLUX вернул пустое или слишком маленькое изображение.");
-  const binary = atob(encoded);
-  if (binary.length < 12000 || binary.length > 5000000) throw new Error("FLUX вернул изображение неподходящего размера.");
-  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
-    throw new Error("FLUX вернул файл, который не распознан как JPEG.");
+  // A transient FLUX.1 Schnell failure (including false-positive safety
+  // classifications) must not terminate the entire draft. Retry with Cloudflare's
+  // currently supported FLUX.2 Klein 9B hosted model using the same topic brief.
+  // Never switch to a stock photo or generic SVG: the card's illustration remains
+  // tied to the selected holiday and the canonical template is still mandatory.
+  const attempts = [
+    { model: IMAGE_MODEL, input: { prompt, steps: 8 }, label: "FLUX.1 Schnell" },
+    { model: "@cf/black-forest-labs/flux-2-klein-9b", input: { prompt, width: 1024, height: 1024 }, label: "FLUX.2 Klein 9B" }
+  ];
+  const errors = [];
+  for (const attempt of attempts) {
+    try {
+      const result = await withTimeout(
+        env.AI.run(attempt.model, attempt.input),
+        55000,
+        "Генерация иллюстрации " + attempt.label
+      );
+      const encoded = String(result && (result.image || result.images && result.images[0]) || "");
+      if (!encoded || encoded.length < 12000) throw new Error("модель вернула пустое или слишком маленькое изображение");
+      const binary = atob(encoded);
+      if (binary.length < 8000 || binary.length > 5000000) throw new Error("изображение неподходящего размера");
+      const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+      const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+      const png = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+      if (jpeg) return "data:image/jpeg;base64," + encoded;
+      if (png) return "data:image/png;base64," + encoded;
+      throw new Error("модель вернула неизвестный формат (ожидался JPEG/PNG)");
+    } catch (error) {
+      const detail = String(error && error.message || error || "ошибка модели").replace(/\\s+/g, " ").slice(0, 240);
+      errors.push(attempt.label + ": " + detail);
+      console.warn("Holiday illustration model failed; trying configured backup:", attempt.label, detail);
+    }
   }
-  return "data:image/jpeg;base64," + encoded;
+  throw new Error(errors.join(" | "));
 }
 
 async function generateVerifiedHolidayIllustration(env, title, description, subject) {
