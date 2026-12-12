@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { buildHolidayIllustrationPrompt, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, holidayPostQualityIssue, isQualityHolidayPostBody, cleanHolidayPostBody } from "./daily-holidays.js";
+import { buildHolidayIllustrationPrompt, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, holidayPostQualityIssue, isQualityHolidayPostBody, cleanHolidayPostBody, holidayArticleText } from "./daily-holidays.js";
 
 const sample = {
   selected_index: 1,
@@ -24,6 +24,7 @@ assert.equal(modelText({ choices: [{ message: { content: [{ type: "text", text: 
 assert.equal(modelText({ output: [{ content: [{ type: "output_text", text: JSON.stringify(sample) }] }] }), JSON.stringify(sample));
 assert.equal(modelText(JSON.stringify(sample)), JSON.stringify(sample));
 assert.equal(modelText({ response: null, choices: [] }), "");
+assert.equal(holidayArticleText({ response: JSON.stringify({ body: "Первое предложение раскрывает тему. Второе предложение добавляет факт.\\n\\nТретье предложение продолжает рассказ. Четвёртое предложение поясняет деталь.\\n\\nПятое предложение связывает тему с настоящим. Шестое предложение завершает мысль." }) }), "Первое предложение раскрывает тему. Второе предложение добавляет факт.\n\nТретье предложение продолжает рассказ. Четвёртое предложение поясняет деталь.\n\nПятое предложение связывает тему с настоящим. Шестое предложение завершает мысль.", "JSON-wrapped model article must be extracted before validation");
 assert.equal(fitTelegramCaptionBody("Короткий текст", 100), "Короткий текст");
 const sixSentenceArticle = [
   "Этот памятный день появился благодаря инициативе международных организаций и привлёк внимание общества к важной теме.",
