@@ -129,7 +129,7 @@ assert.ok(daily.includes("Финальная литературная редак
 assert.ok(daily.includes("env.AI.run(TEXT_MODEL"));
 assert.ok(daily.includes("Никогда не маскируй отсутствие информации общими фразами"));
 assert.ok(daily.includes('const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";'));
-assert.ok(daily.includes("env.AI.run(IMAGE_MODEL"), "holiday artwork must use Cloudflare FLUX image generation");
+assert.ok(daily.includes("env.AI.run(attempt.model, attempt.input)"), "holiday artwork must use the sequential Cloudflare FLUX model chain");
 assert.ok(daily.includes('@cf/black-forest-labs/flux-2-klein-9b'), "failed Schnell generation must retry through the currently hosted FLUX.2 Klein model");
 assert.ok(daily.includes("const attempts = [") && daily.includes("for (const attempt of attempts)"), "image generation must have a sequential provider fallback chain");
 assert.ok(daily.includes("result.image || result.images && result.images[0]"), "fallback models may return either the image or images field");
