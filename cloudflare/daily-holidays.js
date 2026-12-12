@@ -5,6 +5,7 @@ import { handleSocialUpdate, processQueuedSocialPhotos } from "./social-publishe
 const API = "https://api.telegram.org/bot";
 const CHANNEL = "@dvizhenieschool9";
 const TEXT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+const TEXT_MODEL_FALLBACK = "@cf/qwen/qwen3.8-27b";
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const AI_TIMEOUT_MS = 60000;
 const POLL_CRON = "* * * * *";
@@ -1292,14 +1293,15 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
 
     let lastAiCandidate = "";
     let textAiError = "";
-    for (let attempt = 0; attempt < 3 && (!isQualityHolidayPostBody(body) || body.length > editorialBodyMax); attempt++) {
+    for (let attempt = 0; attempt < 4 && (!isQualityHolidayPostBody(body) || body.length > editorialBodyMax); attempt++) {
       try {
         const retryNote = attempt
           ? "\n\nПредыдущий вариант не прошёл редакторскую проверку: " +
             (lastAiCandidate.length > editorialBodyMax ? "текст длиннее допустимого лимита " + editorialBodyMax + " символов (получено " + lastAiCandidate.length + ")" : holidayPostQualityIssue(lastAiCandidate) || "не выполнены требования к связности и содержанию") +
             ". Напиши статью заново в пределах " + editorialBodyMin + "–" + editorialBodyMax + " символов с пробелами. Сохрани наиболее интересные факты и связность, сократи второстепенные детали, не обрывай предложения и не добавляй неподтверждённое."
           : "";
-        const answer = await withTimeout(env.AI.run(TEXT_MODEL, {
+        const selectedTextModel = attempt < 2 ? TEXT_MODEL : TEXT_MODEL_FALLBACK;
+        const answer = await withTimeout(env.AI.run(selectedTextModel, {
           messages: [
             { role: "system", content: "Ты профессиональный русскоязычный автор и выпускающий редактор познавательного издания. Твоя задача — создать интересную авторскую мини-статью с единым повествованием. Сначала оцени достоверность и релевантность фактов. Затем выстрой последовательное раскрытие темы. Никогда не маскируй отсутствие информации общими фразами." },
             { role: "user", content: bodyPrompt + retryNote }
@@ -1312,6 +1314,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         if (isQualityHolidayPostBody(lastAiCandidate) && lastAiCandidate.length <= editorialBodyMax) body = lastAiCandidate;
       } catch (error) {
         textAiError = String(error && error.message || "ошибка текстовой модели").slice(0, 650);
+        console.warn("Holiday article model attempt failed:", selectedTextModel, textAiError);
         if (/daily free allocation|used up.*allocation|10,000 neurons|quota.*exhaust|neurons.*upgrade/i.test(textAiError)) break;
       }
     }
