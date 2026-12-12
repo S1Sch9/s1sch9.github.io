@@ -562,6 +562,24 @@ export function modelText(result) {
   };
   return visit(result).trim();
 }
+
+// Normalize plain text and JSON-wrapped article responses from Workers AI.
+export function holidayArticleText(result) {
+  let candidate = modelText(result).trim();
+  for (let depth = 0; depth < 3 && candidate; depth++) {
+    const cleaned = candidate.replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim();
+    if (cleaned.startsWith("{") && cleaned.endsWith("}")) {
+      try {
+        const parsed = JSON.parse(cleaned);
+        const nested = parsed.body ?? parsed.article ?? parsed.text ?? parsed.content ?? parsed.response ?? parsed.output_text;
+        if (typeof nested === "string" && nested.trim()) { candidate = nested.trim(); continue; }
+      } catch {}
+    }
+    candidate = cleaned;
+    break;
+  }
+  return cleanHolidayPostBody(candidate);
+}
 function parseObject(value) {
   const s = String(value || "").replace(/^\s*\x60{3}(?:json)?/i, "").replace(/\x60{3}\s*$/, "").trim();
   const a = s.indexOf("{"), b = s.lastIndexOf("}");
@@ -1310,7 +1328,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
           max_tokens: 1100,
           temperature: attempt === 0 ? 0.58 : 0.42
         }), AI_TIMEOUT_MS, "Написание статьи о празднике");
-        lastAiCandidate = cleanHolidayPostBody(modelText(answer));
+        lastAiCandidate = holidayArticleText(answer);
         if (isQualityHolidayPostBody(lastAiCandidate) && lastAiCandidate.length <= editorialBodyMax) body = lastAiCandidate;
       } catch (error) {
         textAiError = String(error && error.message || "ошибка текстовой модели").slice(0, 650);
