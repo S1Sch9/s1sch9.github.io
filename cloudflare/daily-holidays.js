@@ -578,6 +578,9 @@ export function holidayArticleText(result) {
     candidate = cleaned;
     break;
   }
+  // Some Workers AI providers double-encode paragraph separators inside JSON string fields.
+  // Decode those separators before paragraph validation and card rendering.
+  candidate = candidate.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").replace(/\\r/g, "\n");
   return cleanHolidayPostBody(candidate);
 }
 function parseObject(value) {
