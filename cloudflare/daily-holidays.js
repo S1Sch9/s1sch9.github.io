@@ -1080,8 +1080,11 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
         '<div style="display:flex;position:absolute;left:' + scale(112) + 'px;top:' + scale(696) + 'px;width:' + scale(1390) + 'px;height:' + scale(332) + 'px;border-radius:' + scale(22) + 'px;background:linear-gradient(90deg,#fffefe 0%,#fffdfd 58%,#fff9fb 100%);box-shadow:0 0 ' + scale(30) + 'px ' + scale(20) + 'px rgba(255,255,255,.9)"></div>' +
         '<div style="display:flex;position:absolute;left:' + scale(145) + 'px;top:' + scale(430) + 'px;width:' + scale(1120) + 'px;height:' + scale(128) + 'px;align-items:center;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:' + scale(94) + 'px;font-weight:700;line-height:' + scale(112) + 'px;letter-spacing:' + (-1.2 * renderScale) + 'px;white-space:nowrap">' + escapeHtml(dateText) + '</div>' +
         titleMarkup +
-        '<!-- The original blue frame on the uploaded template is never covered. -->' +
+        '<!-- Clean only the inside of the original illustration field; leave its frame untouched. -->' +
+        '<div style="display:flex;position:absolute;left:' + scale(1632) + 'px;top:' + scale(430) + 'px;width:' + scale(672) + 'px;height:' + scale(672) + 'px;background:#fff"></div>' +
         '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:' + scale(1810) + 'px;top:' + scale(587) + 'px;width:' + scale(440) + 'px;height:' + scale(430) + 'px;object-fit:contain;background:#fff"/>' +
+        '<!-- Remove accidental model caption below the artwork without changing the illustration. -->' +
+        '<div style="display:flex;position:absolute;left:' + scale(1820) + 'px;top:' + scale(970) + 'px;width:' + scale(430) + 'px;height:' + scale(48) + 'px;background:#fff"></div>' +
       '</div>';
     const rendered = new ImageResponse(html, { width: outputWidth, height: outputHeight });
     return new Uint8Array(await rendered.arrayBuffer());
