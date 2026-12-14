@@ -1285,7 +1285,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       "👉 С1Шк9.Сайт | TGK | MAX"
     ];
     const editorialBodyBudget = 1000 - editorialFixedParts.reduce((total, part) => total + part.length, 0) - 10;
-    const editorialBodyMax = Math.min(650, editorialBodyBudget - 24);
+    const editorialBodyMax = Math.min(800, editorialBodyBudget - 24);
     const editorialBodyMin = Math.min(430, editorialBodyMax - 60);
     if (editorialBodyMax < 440) {
       throw new Error("Название праздника слишком длинное для полноценной статьи в подписи Telegram.");
@@ -1353,7 +1353,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         console.warn("Editorial model output rejected; using validated source-backed fallback.");
       } else {
         throw new Error("Не удалось подготовить полноценную статью. Черновик не создан, чтобы не публиковать несвязный или шаблонный текст. " +
-          (textAiError ? "Причина: " + textAiError : "Последняя редакторская проверка: " + (holidayPostQualityIssue(lastAiCandidate) || "модель не вернула подходящий текст")) +
+          (textAiError ? "Причина: " + textAiError : "Последняя редакторская проверка: " + (holidayPostQualityIssue(lastAiCandidate) || (lastAiCandidate.length > editorialBodyMax ? "текст превышает лимит " + editorialBodyMax + " символов (получено " + lastAiCandidate.length + ")" : "модель не вернула подходящий текст"))) +
           ". Попробуй создать черновик позже.");
       }
     }
