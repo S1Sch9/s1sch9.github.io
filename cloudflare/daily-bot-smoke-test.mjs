@@ -33,8 +33,11 @@ assert.match(dailySource, /key = 'holiday_greeting'/, "greeting choice must pers
 assert.match(dailySource, /greeting:set:(morning|day|evening)/, "the bot must expose all three greeting choices");
 assert.match(dailySource, /Желаем хорошего настроения! 😊/);
 assert.match(dailySource, /🌤 приветствие/);
-assert.doesNotMatch(dailySource, /"Доброе утро! ☀️"/, "new post composition must use the selected greeting helper rather than hardcoding morning");
-assert.doesNotMatch(dailySource, /"Желаем вам отличного дня! 😊"/, "new post composition must use the selected closing phrase rather than hardcoding morning");
+assert.match(dailySource, /const editorialFixedParts = \[\s*greeting\.opening/);
+assert.match(dailySource, /const fixedCaptionParts = \[\s*greeting\.opening/);
+assert.match(dailySource, /const postParts = \[\s*greeting\.opening/);
+assert.match(dailySource, /escapeHtml\(greeting\.opening\)/);
+assert.match(dailySource, /escapeHtml\(greeting\.closing\)/);
 
 assert.match(dailySource, /async function loadSavedHolidayTemplate\(env\)/, "every rendering path must load the canonical stored winter template");
 assert.ok((dailySource.match(/loadSavedHolidayTemplate\(env\)/g) || []).length >= 4, "initial draft, regenerate-image and user-upload replacement paths must preserve the template");
