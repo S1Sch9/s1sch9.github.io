@@ -664,6 +664,9 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
 
   // Match the holiday title first. Do not let article text or a model-suggested
   // image prompt override the actual holiday being illustrated.
+  if (/день\s+ча[яю]|чай/.test(name)) {
+    return "One elegant traditional ceramic teapot with one matching teacup and two or three loose tea leaves; unmistakably tea, no other food or drink.";
+  }
   if (/день\s+прав\w*\s+человек|прав\w*\s+человек/.test(name)) {
     return "One small white dove holding an olive sprig, beside a simple balanced blue scale symbol; peaceful civic symbolism, restrained blue accent, no text or emblem.";
   }
@@ -724,6 +727,15 @@ export function buildHolidayIllustrationPrompt(title, description, subject) {
   const name = holiday.toLocaleLowerCase("ru");
   const heroHoliday = /геро[ея]в?\s+отечества|геро[ея]\s+россии|день\s+героя/.test(name);
   const visual = String(subject || "").replace(/\\s+/g, " ").trim().slice(0, 240);
+
+  if (/день\s+ча[яю]|чай/.test(name)) {
+    return [
+      "Create one square hand-drawn editorial illustration for the exact holiday День чая. Show one traditional ceramic teapot and one matching teacup, with two or three clearly recognizable tea leaves. The teapot and cup must dominate the composition and be immediately recognizable as tea.",
+      "Refined school-calendar picture-book artwork: delicate coloured-pencil contours, visible fine pencil hatching, soft watercolor and gouache shading, carefully finished but simple shapes, restrained burgundy, warm tea-brown, muted green and soft blue accents.",
+      "Pure flat white background edge to edge, isolated centered objects, no scene.",
+      "Absolutely no church, cathedral, building, airplane, vehicle, landscape, people, unrelated objects, food, coffee, flags, text, letters, numbers, labels, logos, watermark, frame, border, paper texture, shadow or gradient."
+    ].join(" ");
+  }
 
   // Neutral visual wording avoids false-positive prompt safety classification.
   if (/день\s+прав\w*\s+человек|прав\s+человек/.test(name)) {
@@ -1082,7 +1094,11 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
         '<img src="' + template.dataUrl + '" style="display:flex;position:absolute;left:0;top:0;width:' + outputWidth + 'px;height:' + outputHeight + 'px;object-fit:fill"/>' +
         '<div style="display:flex;position:absolute;left:' + scale(145) + 'px;top:' + scale(430) + 'px;width:' + scale(1120) + 'px;height:' + scale(128) + 'px;align-items:center;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:' + scale(94) + 'px;font-weight:700;line-height:' + scale(112) + 'px;letter-spacing:' + (-1.2 * renderScale) + 'px;white-space:nowrap">' + escapeHtml(dateText) + '</div>' +
         titleMarkup +
-        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:' + scale(1810) + 'px;top:' + scale(587) + 'px;width:' + scale(440) + 'px;height:' + scale(430) + 'px;object-fit:contain"/>' +
+        // Keep generated art strictly inside the existing rounded illustration field.
+        // Multiply visually removes the model's white backdrop without painting over the template.
+        '<div style="display:flex;position:absolute;left:' + scale(1490) + 'px;top:' + scale(395) + 'px;width:' + scale(620) + 'px;height:' + scale(620) + 'px;overflow:hidden;border-radius:' + scale(58) + 'px">' +
+          '<img src="' + illustrationDataUrl + '" style="display:flex;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply"/>' +
+        '</div>' +
       '</div>';
     console.log("Holiday template render started", {
       templateWidth: width,
