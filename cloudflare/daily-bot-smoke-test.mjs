@@ -112,6 +112,13 @@ assert.match(illustrationPrompt, /exactly ONE main subject/);
 assert.match(illustrationPrompt, /pure flat solid white #FFFFFF only/);
 assert.match(illustrationPrompt, /no flags of any country.*village, landscape, room, buildings, scenery/);
 assert.match(illustrationPrompt, /text, letters, numbers, signs/);
+const teaSubject = holidayIllustrationSubjectForTitle("День чая");
+assert.match(teaSubject, /teapot.*teacup.*tea leaves/i);
+const teaPrompt = buildHolidayIllustrationPrompt("День чая", "Праздник чая", teaSubject);
+assert.match(teaPrompt, /traditional ceramic teapot and one matching teacup/);
+assert.match(teaPrompt, /no church, cathedral, building, airplane, vehicle/i);
+assert.match(dailySource, /mix-blend-mode:multiply/);
+
 
 const longCaptionBody = "Это первое предложение о празднике. ".repeat(50);
 const fittedCaptionBody = fitTelegramCaptionBody(longCaptionBody, 180);
