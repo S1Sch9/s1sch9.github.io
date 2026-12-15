@@ -1319,6 +1319,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     const editorialDateLabel = new Intl.DateTimeFormat("ru-RU", {
       timeZone: "Europe/Moscow", day: "numeric", month: "long"
     }).format(new Date(date + "T12:00:00+03:00"));
+    const greeting = await getHolidayGreeting(env);
     const editorialFixedParts = [
       greeting.opening,
       "Наша ежедневная рубрика «Праздник каждый день»!",
