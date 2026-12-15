@@ -208,7 +208,12 @@ assert.ok(daily.includes("overflow:hidden;background:#fff;font-family:Georgia,Ti
 assert.ok(!daily.includes("background:#fbfaff"), "remove the old lavender card background");
 assert.ok(!daily.includes("background:#f0eef8"), "remove decorative coloured background circles");
 assert.ok(daily.includes("left:' + scale(1810) + 'px;top:' + scale(587) + 'px;width:' + scale(440) + 'px;height:' + scale(430)"), "illustration must keep its original inset from the immutable blue frame at every output size");
-assert.ok(daily.includes("const renderScale = Math.min(1, 960 / width, 540 / height)"), "template must be rasterized directly at final output dimensions");
+assert.ok(daily.includes("const designWidth = 2304"), "template overlay coordinates must use the approved 2304px design canvas");
+assert.ok(daily.includes("const renderScale = Math.min(1, 800 / designWidth, 450 / designHeight)"), "template must be rasterized at compact Telegram-ready dimensions");
+assert.ok(daily.includes("overflow:hidden;background:transparent"), "template rendering must not add an opaque canvas behind the uploaded artwork");
+assert.ok(!daily.includes("background:linear-gradient(90deg,#fffefe"), "do not paint white panels over the original template text areas");
+assert.ok(!daily.includes("left:' + scale(1632) + 'px;top:' + scale(430)"), "do not cover the original illustration field with an opaque white mask");
+assert.ok(!daily.includes("left:' + scale(1820) + 'px;top:' + scale(970)"), "do not add a white strip under the generated artwork");
 assert.ok(!daily.includes("transform:scale(' + renderScale"), "avoid nested oversized canvas transforms that stall workers-og");
 assert.ok(!daily.includes("left:1680px;top:455px;width:700px;height:680px;background:#fff"), "do not paint over the original blue frame on the supplied template");
 assert.match(holidayIllustrationSubjectForTitle("День Героев Отечества"), /Gold Star medal.*rectangular red moire-ribbon mount/);
