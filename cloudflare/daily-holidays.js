@@ -12,6 +12,18 @@ const POLL_CRON = "* * * * *";
 const DAILY_DRAFT_HOUR = 17;
 const REQUEST_TIMEOUT_MS = 25000;
 
+export function holidayGreetingConfig(value) {
+  const mode = ["morning", "day", "evening"].includes(String(value || "")) ? String(value) : "morning";
+  if (mode === "day") return { mode, opening: "Добрый день! ☀️", closing: "Желаем хорошего настроения! 😊" };
+  if (mode === "evening") return { mode, opening: "Добрый вечер! 🌙", closing: "Желаем хорошего настроения! 😊" };
+  return { mode: "morning", opening: "Доброе утро! ☀️", closing: "Желаем вам отличного дня! 😊" };
+}
+
+async function getHolidayGreeting(env) {
+  const saved = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = 'holiday_greeting'").first();
+  return holidayGreetingConfig(saved && saved.value);
+}
+
 function dailyMenuMarkup() {
   return {
     keyboard: [
@@ -19,6 +31,7 @@ function dailyMenuMarkup() {
       [{ text: "🛑 Отменить генерацию" }],
       [{ text: "✍️ Публикация" }],
       [{ text: "📊 Проверить статус" }],
+      [{ text: "🌤 Приветствие" }],
       [{ text: "🖼 Загрузить зимний шаблон" }],
     ],
     resize_keyboard: true,
@@ -1307,10 +1320,10 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       timeZone: "Europe/Moscow", day: "numeric", month: "long"
     }).format(new Date(date + "T12:00:00+03:00"));
     const editorialFixedParts = [
-      "Доброе утро! ☀️",
+      greeting.opening,
       "Наша ежедневная рубрика «Праздник каждый день»!",
       editorialDateLabel + "\n" + chosen.title,
-      "Желаем вам отличного дня! 😊",
+      greeting.closing,
       "👉 С1Шк9.Сайт | TGK | MAX"
     ];
     const editorialBodyBudget = 1000 - editorialFixedParts.reduce((total, part) => total + part.length, 0) - 10;
@@ -1426,10 +1439,10 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     // when the full post would exceed it. Never clip a sentence or paragraph.
     if (draftMode === "text") {
       const fixedCaptionParts = [
-        "Доброе утро! ☀️",
+        greeting.opening,
         "Наша ежедневная рубрика «Праздник каждый день»!",
         dateForPost + "\n" + chosen.title,
-        "Желаем вам отличного дня! 😊",
+        greeting.closing,
         "👉 С1Шк9.Сайт | TGK | MAX"
       ];
       const fixedCaptionLength = fixedCaptionParts.reduce((total, part) => total + part.length, 0) + 5 * 2;
@@ -1443,11 +1456,11 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     }
 
     const postParts = [
-      "Доброе утро! ☀️",
+      greeting.opening,
       "Наша ежедневная рубрика «Праздник каждый день»!",
       dateForPost + "\n" + chosen.title,
       "",
-      "Желаем вам отличного дня! 😊",
+      greeting.closing,
       "👉 С1Шк9.Сайт | TGK | MAX"
     ];
     const fixedCaptionLength = postParts.reduce((total, part) => total + part.length, 0) + (postParts.length - 1) * 2;
@@ -1456,11 +1469,11 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     // rather than splitting the text into a second Telegram message.
     const post = postParts.join("\n\n");
     const postHtml = [
-      escapeHtml("Доброе утро! ☀️"),
+      escapeHtml(greeting.opening),
       escapeHtml("Наша ежедневная рубрика «Праздник каждый день»!"),
       escapeHtml(dateForPost + "\n" + chosen.title),
       escapeHtml(body),
-      escapeHtml("Желаем вам отличного дня! 😊"),
+      escapeHtml(greeting.closing),
       '👉 <a href="https://s1sch9.github.io/">С1Шк9.Сайт</a> | <a href="https://t.me/dvizhenieschool9">TGK</a> | <a href="https://max.ru/join/R9RTsj6Z4VcAem7B3TH7kAKDHbU3Wkm5WuoYiXOxteI">MAX</a>'
     ].join("\n\n");
     const visiblePostText = [postParts[0], postParts[1], postParts[2], body, postParts[4], "👉 С1Шк9.Сайт | TGK | MAX"].join("\n\n");
@@ -1569,6 +1582,16 @@ async function callback(env, item, adminId) {
   if (/^(holidaypick|holidayconfirm|holidayback|holidaycancel|draftmode|draft):/.test(String(q.data || ""))) {
     try { await tg(env, "deleteMessage", { chat_id: String(chat.id), message_id: q.message.message_id }); }
     catch (error) { console.warn("Could not remove consumed selection message:", error && error.message ? error.message : "unknown error"); }
+  }
+  const greetingChoice = String(q.data || "").match(/^greeting:set:(morning|day|evening)$/);
+  if (greetingChoice) {
+    const greeting = holidayGreetingConfig(greetingChoice[1]);
+    await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES ('holiday_greeting', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+      .bind(greeting.mode).run();
+    const label = greeting.mode === "morning" ? "Доброе утро" : greeting.mode === "day" ? "Добрый день" : "Добрый вечер";
+    await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Сохранено: " + label });
+    await tg(env, "sendMessage", { chat_id: adminId, text: "✅ Приветствие для следующих черновиков: " + label + ".\n\n" + greeting.closing + "\n\nУже созданные черновики не изменяются.", reply_markup: dailyMenuMarkup() });
+    return;
   }
   const holidayPick = String(q.data || "").match(/^holidaypick:(\d{4}-\d{2}-\d{2}):(\d{1,2})$/);
   if (holidayPick) {
@@ -2099,6 +2122,20 @@ async function processUpdate(env, item, adminId) {
       return;
     }
     await tg(env, "sendMessage", { chat_id: adminId, text: "⚠️ Не удалось распознать состояние очереди. Нажми «Проверить статус» и попробуй ещё раз.", reply_markup: dailyMenuMarkup() });
+    return;
+  }
+  if (text === "🌤 приветствие" || text === "/greeting") {
+    const greeting = await getHolidayGreeting(env);
+    const selected = greeting.mode;
+    await tg(env, "sendMessage", {
+      chat_id: adminId,
+      text: "🌤 Выбери приветствие для новых публикаций ПКД.\n\nСейчас выбрано: " + (selected === "morning" ? "Доброе утро" : selected === "day" ? "Добрый день" : "Добрый вечер") + ".",
+      reply_markup: { inline_keyboard: [
+        [{ text: (selected === "morning" ? "✓ " : "") + "☀️ Доброе утро", callback_data: "greeting:set:morning" }],
+        [{ text: (selected === "day" ? "✓ " : "") + "🌤 Добрый день", callback_data: "greeting:set:day" }],
+        [{ text: (selected === "evening" ? "✓ " : "") + "🌙 Добрый вечер", callback_data: "greeting:set:evening" }]
+      ] }
+    });
     return;
   }
   if (text === "📝 создать черновик") {
