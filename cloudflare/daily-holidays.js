@@ -730,10 +730,11 @@ export function buildHolidayIllustrationPrompt(title, description, subject) {
 
   if (/день\s+ча[яю]|чай/.test(name)) {
     return [
-      "Create one square hand-drawn editorial illustration for the exact holiday День чая. Show one traditional ceramic teapot and one matching teacup, with two or three clearly recognizable tea leaves. The teapot and cup must dominate the composition and be immediately recognizable as tea.",
-      "Refined school-calendar picture-book artwork: delicate coloured-pencil contours, visible fine pencil hatching, soft watercolor and gouache shading, carefully finished but simple shapes, restrained burgundy, warm tea-brown, muted green and soft blue accents.",
-      "Pure flat white background edge to edge, isolated centered objects, no scene.",
-      "Absolutely no church, cathedral, building, airplane, vehicle, landscape, people, unrelated objects, food, coffee, flags, text, letters, numbers, labels, logos, watermark, frame, border, paper texture, shadow or gradient."
+      "Create a single square fine-art illustration of ONLY one elegant traditional ceramic teapot and one matching teacup, with at most three small tea leaves. The teapot and cup are the only subjects and fill the center of the image.",
+      "Hand-drawn school-calendar picture-book artwork, delicate coloured-pencil contours, fine pencil hatching, soft watercolor and gouache shading, refined and carefully finished, restrained burgundy, warm tea-brown, muted green and soft blue accents.",
+      "Completely blank pure white background, edge to edge. No scene, no decorations around the objects.",
+      "The image must contain absolutely ZERO text of any kind: no words, no letters, no calligraphy, no handwriting, no labels, no logos, no watermark, no numbers, no signatures, no symbols resembling writing. Do not write the holiday name. Do not draw a poster, greeting card, packaging or a label.",
+      "No church, cathedral, building, airplane, vehicle, landscape, people, unrelated objects, food, coffee, flags, frame, border, paper texture, shadow or gradient."
     ].join(" ");
   }
 
@@ -1094,8 +1095,12 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
         '<img src="' + template.dataUrl + '" style="display:flex;position:absolute;left:0;top:0;width:' + outputWidth + 'px;height:' + outputHeight + 'px;object-fit:fill"/>' +
         '<div style="display:flex;position:absolute;left:' + scale(145) + 'px;top:' + scale(430) + 'px;width:' + scale(1120) + 'px;height:' + scale(128) + 'px;align-items:center;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:' + scale(94) + 'px;font-weight:700;line-height:' + scale(112) + 'px;letter-spacing:' + (-1.2 * renderScale) + 'px;white-space:nowrap">' + escapeHtml(dateText) + '</div>' +
         titleMarkup +
-        // Fit the white-backed illustration wholly inside the template's existing white picture field.
-        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:' + scale(1580) + 'px;top:' + scale(470) + 'px;width:' + scale(520) + 'px;height:' + scale(520) + 'px;object-fit:contain"/>' +
+        // Fill only the existing rounded picture window so no fragments of the old airplane artwork remain visible.
+        '<div style="display:flex;position:absolute;left:' + scale(1490) + 'px;top:' + scale(395) + 'px;width:' + scale(620) + 'px;height:' + scale(620) + 'px;overflow:hidden;border-radius:' + scale(58) + 'px;background:#fff">' +
+          ( /день\\s+ча[яю]|чай/i.test(holidayTitle) ?
+            '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:0;top:-25%;width:100%;height:143%;object-fit:fill"/>' :
+            '<img src="' + illustrationDataUrl + '" style="display:flex;width:100%;height:100%;object-fit:contain"/>' ) +
+        '</div>' +
       '</div>';
     console.log("Holiday template render started", {
       templateWidth: width,
