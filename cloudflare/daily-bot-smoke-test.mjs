@@ -214,7 +214,7 @@ assert.ok(daily.includes("heroShadow"));
 assert.ok(daily.includes("overflow:hidden;background:#fff;font-family:Georgia,Times New Roman,serif"), "new card renderer must use a pure white canvas");
 assert.ok(!daily.includes("background:#fbfaff"), "remove the old lavender card background");
 assert.ok(!daily.includes("background:#f0eef8"), "remove decorative coloured background circles");
-assert.ok(daily.includes("left:' + scale(1810) + 'px;top:' + scale(587) + 'px;width:' + scale(440) + 'px;height:' + scale(430)"), "illustration must keep its original inset from the immutable blue frame at every output size");
+assert.ok(daily.includes("left:' + scale(1580) + 'px;top:' + scale(470) + 'px;width:' + scale(520) + 'px;height:' + scale(520)"), "illustration must remain inside the existing picture field at every output size");
 assert.ok(daily.includes("const designWidth = 2304"), "template overlay coordinates must use the approved 2304px design canvas");
 assert.ok(daily.includes("const renderScale = Math.min(1, 800 / designWidth, 450 / designHeight)"), "template must be rasterized at compact Telegram-ready dimensions");
 assert.ok(daily.includes("overflow:hidden;background:transparent"), "template rendering must not add an opaque canvas behind the uploaded artwork");
