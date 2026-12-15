@@ -117,6 +117,8 @@ assert.match(teaSubject, /teapot.*teacup.*tea leaves/i);
 const teaPrompt = buildHolidayIllustrationPrompt("День чая", "Праздник чая", teaSubject);
 assert.match(teaPrompt, /traditional ceramic teapot and one matching teacup/);
 assert.match(teaPrompt, /no church, cathedral, building, airplane, vehicle/i);
+assert.match(teaPrompt, /absolutely ZERO text of any kind/);
+assert.match(teaPrompt, /no words, no letters, no calligraphy, no handwriting/);
 
 
 const longCaptionBody = "Это первое предложение о празднике. ".repeat(50);
