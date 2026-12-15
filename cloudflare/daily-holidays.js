@@ -1611,7 +1611,7 @@ async function callback(env, item, adminId) {
     try { await tg(env, "deleteMessage", { chat_id: String(chat.id), message_id: q.message.message_id }); }
     catch (error) { console.warn("Could not remove consumed selection message:", error && error.message ? error.message : "unknown error"); }
   }
-  const greetingEdit = String(q.data || "").match(/^greetingedit:(\\d{4}-\\d{2}-\\d{2})$/);
+  const greetingEdit = String(q.data || "").match(/^greetingedit:(\d{4}-\d{2}-\d{2})$/);
   if (greetingEdit) {
     const date = greetingEdit[1];
     await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Выбери приветствие для этого черновика." });
@@ -1626,7 +1626,7 @@ async function callback(env, item, adminId) {
     });
     return;
   }
-  const greetingDraftChoice = String(q.data || "").match(/^greetingdraft:(\\d{4}-\\d{2}-\\d{2}):(morning|day|evening)$/);
+  const greetingDraftChoice = String(q.data || "").match(/^greetingdraft:(\d{4}-\d{2}-\d{2}):(morning|day|evening)$/);
   if (greetingDraftChoice) {
     const date = greetingDraftChoice[1];
     const greeting = holidayGreetingConfig(greetingDraftChoice[2]);
@@ -2497,7 +2497,7 @@ export async function runDailyHolidayCron(controller, env) {
       if (polishWait) step = { percent: 80, label: "⏳ Редакторская проверка выполняется " + polishWait[1] + " сек.; Cloudflare не сообщает внутренний процент." };
       const imageWait = /^image-ai-wait-(\d+)s$/.exec(stage);
       if (imageWait) step = { percent: 84, label: "⏳ FLUX создаёт авторскую иллюстрацию. " + imageWait[1] + " сек." };
-      const waitMatch = /^text-ai-attempt-(\\d+)-wait-(\\d+)s$/.exec(stage);
+      const waitMatch = /^text-ai-attempt-(\d+)-wait-(\d+)s$/.exec(stage);
       if (waitMatch) {
         const base = progressText["text-ai-attempt-" + waitMatch[1]];
         if (base) step = { percent: base.percent, label: "⏳ Запрос к Cloudflare AI выполняется " + waitMatch[2] + " сек.; сервис не передаёт внутренний процент готовности." };
