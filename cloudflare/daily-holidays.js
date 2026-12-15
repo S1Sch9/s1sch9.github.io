@@ -1094,7 +1094,8 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
         '<img src="' + template.dataUrl + '" style="display:flex;position:absolute;left:0;top:0;width:' + outputWidth + 'px;height:' + outputHeight + 'px;object-fit:fill"/>' +
         '<div style="display:flex;position:absolute;left:' + scale(145) + 'px;top:' + scale(430) + 'px;width:' + scale(1120) + 'px;height:' + scale(128) + 'px;align-items:center;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:' + scale(94) + 'px;font-weight:700;line-height:' + scale(112) + 'px;letter-spacing:' + (-1.2 * renderScale) + 'px;white-space:nowrap">' + escapeHtml(dateText) + '</div>' +
         titleMarkup +
-        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:' + scale(1810) + 'px;top:' + scale(587) + 'px;width:' + scale(440) + 'px;height:' + scale(430) + 'px;object-fit:contain;mix-blend-mode:multiply"/>' +
+        // Fit the white-backed illustration wholly inside the template's existing white picture field.
+        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:' + scale(1580) + 'px;top:' + scale(470) + 'px;width:' + scale(520) + 'px;height:' + scale(520) + 'px;object-fit:contain"/>' +
       '</div>';
     console.log("Holiday template render started", {
       templateWidth: width,
