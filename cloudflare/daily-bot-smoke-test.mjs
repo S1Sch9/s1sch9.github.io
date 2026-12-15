@@ -1,23 +1,32 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { buildHolidayIllustrationPrompt, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, holidayPostQualityIssue, isQualityHolidayPostBody, cleanHolidayPostBody, holidayArticleText, holidayGreetingConfig } from "./daily-holidays.js";
+import { buildHolidayIllustrationPrompt, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, holidayPostQualityIssue, isQualityHolidayPostBody, cleanHolidayPostBody, holidayArticleText, holidayGreetingConfig, replaceHolidayGreetingHtml } from "./daily-holidays.js";
 
 assert.deepEqual(holidayGreetingConfig("morning"), {
   mode: "morning",
-  opening: "Доброе утро! ☀️",
+  opening: "Доброе утро ✨",
   closing: "Желаем вам отличного дня! 😊"
 });
 assert.deepEqual(holidayGreetingConfig("day"), {
   mode: "day",
-  opening: "Добрый день! ☀️",
+  opening: "Добрый день ☀️",
   closing: "Желаем хорошего настроения! 😊"
 });
 assert.deepEqual(holidayGreetingConfig("evening"), {
   mode: "evening",
-  opening: "Добрый вечер! 🌙",
+  opening: "Добрый вечер 🌙",
   closing: "Желаем хорошего настроения! 😊"
 });
 assert.equal(holidayGreetingConfig("unknown").mode, "morning", "unknown or missing saved preferences must safely default to the original morning greeting");
+assert.equal(
+  replaceHolidayGreetingHtml("<b>Доброе утро ✨</b>\\n\\nТекст\\n\\nЖелаем вам отличного дня! 😊", "evening"),
+  "<b>Добрый вечер 🌙</b>\\n\\nТекст\\n\\nЖелаем хорошего настроения! 😊"
+);
+assert.equal(
+  replaceHolidayGreetingHtml("<b>Добрый день ☀️</b>\\n\\nТекст\\n\\nЖелаем хорошего настроения! 😊", "morning"),
+  "<b>Доброе утро ✨</b>\\n\\nТекст\\n\\nЖелаем вам отличного дня! 😊"
+);
+
 
 const sample = {
   selected_index: 1,
@@ -29,6 +38,12 @@ assert.equal(modelText({ response: sample }), JSON.stringify(sample));
 const dailySource = fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "utf8");
 assert.match(dailySource, /const TEXT_MODEL = "@cf\/google\/gemma-4-26b-a4b-it";/);
 assert.match(dailySource, /const AI_TIMEOUT_MS = 60000;/);
+assert.match(dailySource, /greetingedit:/);
+assert.match(dailySource, /greetingdraft:/);
+assert.match(dailySource, /editMessageCaption/);
+assert.match(dailySource, /editMessageText/);
+assert.match(dailySource, /🌤 Изменить приветствие/);
+
 assert.match(dailySource, /key = 'holiday_greeting'/, "greeting choice must persist between bot restarts");
 assert.match(dailySource, /greeting:set:(morning|day|evening)/, "the bot must expose all three greeting choices");
 assert.match(dailySource, /Желаем хорошего настроения! 😊/);
