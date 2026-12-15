@@ -1094,11 +1094,7 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
         '<img src="' + template.dataUrl + '" style="display:flex;position:absolute;left:0;top:0;width:' + outputWidth + 'px;height:' + outputHeight + 'px;object-fit:fill"/>' +
         '<div style="display:flex;position:absolute;left:' + scale(145) + 'px;top:' + scale(430) + 'px;width:' + scale(1120) + 'px;height:' + scale(128) + 'px;align-items:center;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:' + scale(94) + 'px;font-weight:700;line-height:' + scale(112) + 'px;letter-spacing:' + (-1.2 * renderScale) + 'px;white-space:nowrap">' + escapeHtml(dateText) + '</div>' +
         titleMarkup +
-        // Keep generated art strictly inside the existing rounded illustration field.
-        // Multiply visually removes the model's white backdrop without painting over the template.
-        '<div style="display:flex;position:absolute;left:' + scale(1490) + 'px;top:' + scale(395) + 'px;width:' + scale(620) + 'px;height:' + scale(620) + 'px;overflow:hidden;border-radius:' + scale(58) + 'px">' +
-          '<img src="' + illustrationDataUrl + '" style="display:flex;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply"/>' +
-        '</div>' +
+        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:' + scale(1810) + 'px;top:' + scale(587) + 'px;width:' + scale(440) + 'px;height:' + scale(430) + 'px;object-fit:contain;mix-blend-mode:multiply"/>' +
       '</div>';
     console.log("Holiday template render started", {
       templateWidth: width,
