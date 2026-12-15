@@ -1645,9 +1645,13 @@ async function callback(env, item, adminId) {
     const fullTextRow = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = ?").bind("full_text_message:" + date).first();
     const draftMode = String(modeRow && modeRow.value || (fullTextRow ? "text" : "image"));
     const editMethod = draftMode === "text" ? "editMessageText" : "editMessageCaption";
-    const editPayload = { chat_id: adminId, message_id: draft.message_id, parse_mode: "HTML", disable_web_page_preview: true };
-    if (editMethod === "editMessageText") editPayload.text = updatedCaption;
-    else editPayload.caption = updatedCaption;
+    const editPayload = { chat_id: adminId, message_id: draft.message_id, parse_mode: "HTML" };
+    if (editMethod === "editMessageText") {
+      editPayload.text = updatedCaption;
+      editPayload.disable_web_page_preview = true;
+    } else {
+      editPayload.caption = updatedCaption;
+    }
     await tg(env, editMethod, editPayload);
     await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
       .bind("caption:" + date, updatedCaption).run();
