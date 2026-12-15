@@ -1,6 +1,23 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { buildHolidayIllustrationPrompt, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, holidayPostQualityIssue, isQualityHolidayPostBody, cleanHolidayPostBody, holidayArticleText } from "./daily-holidays.js";
+import { buildHolidayIllustrationPrompt, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, holidayPostQualityIssue, isQualityHolidayPostBody, cleanHolidayPostBody, holidayArticleText, holidayGreetingConfig } from "./daily-holidays.js";
+
+assert.deepEqual(holidayGreetingConfig("morning"), {
+  mode: "morning",
+  opening: "Доброе утро! ☀️",
+  closing: "Желаем вам отличного дня! 😊"
+});
+assert.deepEqual(holidayGreetingConfig("day"), {
+  mode: "day",
+  opening: "Добрый день! ☀️",
+  closing: "Желаем хорошего настроения! 😊"
+});
+assert.deepEqual(holidayGreetingConfig("evening"), {
+  mode: "evening",
+  opening: "Добрый вечер! 🌙",
+  closing: "Желаем хорошего настроения! 😊"
+});
+assert.equal(holidayGreetingConfig("unknown").mode, "morning", "unknown or missing saved preferences must safely default to the original morning greeting");
 
 const sample = {
   selected_index: 1,
@@ -12,6 +29,13 @@ assert.equal(modelText({ response: sample }), JSON.stringify(sample));
 const dailySource = fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "utf8");
 assert.match(dailySource, /const TEXT_MODEL = "@cf\/google\/gemma-4-26b-a4b-it";/);
 assert.match(dailySource, /const AI_TIMEOUT_MS = 60000;/);
+assert.match(dailySource, /key = 'holiday_greeting'/, "greeting choice must persist between bot restarts");
+assert.match(dailySource, /greeting:set:(morning|day|evening)/, "the bot must expose all three greeting choices");
+assert.match(dailySource, /Желаем хорошего настроения! 😊/);
+assert.match(dailySource, /🌤 приветствие/);
+assert.doesNotMatch(dailySource, /"Доброе утро! ☀️"/, "new post composition must use the selected greeting helper rather than hardcoding morning");
+assert.doesNotMatch(dailySource, /"Желаем вам отличного дня! 😊"/, "new post composition must use the selected closing phrase rather than hardcoding morning");
+
 assert.match(dailySource, /async function loadSavedHolidayTemplate\(env\)/, "every rendering path must load the canonical stored winter template");
 assert.ok((dailySource.match(/loadSavedHolidayTemplate\(env\)/g) || []).length >= 4, "initial draft, regenerate-image and user-upload replacement paths must preserve the template");
 assert.doesNotMatch(dailySource, /renderHolidayTemplate\(null/, "no path may silently fall back to the frameless plain renderer");
