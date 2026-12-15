@@ -1046,9 +1046,13 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
   if (template && template.dataUrl && template.width > 0 && template.height > 0) {
     const width = template.width;
     const height = template.height;
-    const renderScale = Math.min(1, 960 / width, 540 / height);
-    const outputWidth = Math.max(1, Math.round(width * renderScale));
-    const outputHeight = Math.max(1, Math.round(height * renderScale));
+    // The approved template's overlay coordinates use a 2304px design canvas.
+    // Keep the original template aspect ratio, but rasterize at 800x450 max.
+    const designWidth = 2304;
+    const designHeight = height * designWidth / width;
+    const renderScale = Math.min(1, 800 / designWidth, 450 / designHeight);
+    const outputWidth = Math.max(1, Math.round(designWidth * renderScale));
+    const outputHeight = Math.max(1, Math.round(designHeight * renderScale));
     const scale = value => Math.max(1, Math.round(value * renderScale));
     const dateText = String(dateLabel || "").toLocaleUpperCase("ru");
     let titleFontSize = 108;
@@ -1074,20 +1078,24 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
     // All overlay coordinates are scaled with the original template, preserving
     // the uploaded winter artwork and its blue frame pixel-for-pixel underneath.
     const html =
-      '<div style="display:flex;position:relative;width:' + outputWidth + 'px;height:' + outputHeight + 'px;overflow:hidden;background:#fff">' +
+      '<div style="display:flex;position:relative;width:' + outputWidth + 'px;height:' + outputHeight + 'px;overflow:hidden;background:transparent">' +
         '<img src="' + template.dataUrl + '" style="display:flex;position:absolute;left:0;top:0;width:' + outputWidth + 'px;height:' + outputHeight + 'px;object-fit:fill"/>' +
-        '<div style="display:flex;position:absolute;left:' + scale(125) + 'px;top:' + scale(414) + 'px;width:' + scale(1180) + 'px;height:' + scale(154) + 'px;border-radius:' + scale(20) + 'px;background:linear-gradient(90deg,#fffefe 0%,#fffdfd 58%,#fff9fb 100%);box-shadow:0 0 ' + scale(26) + 'px ' + scale(18) + 'px rgba(255,255,255,.88)"></div>' +
-        '<div style="display:flex;position:absolute;left:' + scale(112) + 'px;top:' + scale(696) + 'px;width:' + scale(1390) + 'px;height:' + scale(332) + 'px;border-radius:' + scale(22) + 'px;background:linear-gradient(90deg,#fffefe 0%,#fffdfd 58%,#fff9fb 100%);box-shadow:0 0 ' + scale(30) + 'px ' + scale(20) + 'px rgba(255,255,255,.9)"></div>' +
         '<div style="display:flex;position:absolute;left:' + scale(145) + 'px;top:' + scale(430) + 'px;width:' + scale(1120) + 'px;height:' + scale(128) + 'px;align-items:center;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:' + scale(94) + 'px;font-weight:700;line-height:' + scale(112) + 'px;letter-spacing:' + (-1.2 * renderScale) + 'px;white-space:nowrap">' + escapeHtml(dateText) + '</div>' +
         titleMarkup +
-        '<!-- Clean only the inside of the original illustration field; leave its frame untouched. -->' +
-        '<div style="display:flex;position:absolute;left:' + scale(1632) + 'px;top:' + scale(430) + 'px;width:' + scale(672) + 'px;height:' + scale(672) + 'px;background:#fff"></div>' +
-        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:' + scale(1810) + 'px;top:' + scale(587) + 'px;width:' + scale(440) + 'px;height:' + scale(430) + 'px;object-fit:contain;background:#fff"/>' +
-        '<!-- Remove accidental model caption below the artwork without changing the illustration. -->' +
-        '<div style="display:flex;position:absolute;left:' + scale(1820) + 'px;top:' + scale(970) + 'px;width:' + scale(430) + 'px;height:' + scale(48) + 'px;background:#fff"></div>' +
+        '<img src="' + illustrationDataUrl + '" style="display:flex;position:absolute;left:' + scale(1810) + 'px;top:' + scale(587) + 'px;width:' + scale(440) + 'px;height:' + scale(430) + 'px;object-fit:contain"/>' +
       '</div>';
+    console.log("Holiday template render started", {
+      templateWidth: width,
+      templateHeight: height,
+      outputWidth,
+      outputHeight,
+      templateDataUrlChars: template.dataUrl.length,
+      illustrationDataUrlChars: illustrationDataUrl.length
+    });
     const rendered = new ImageResponse(html, { width: outputWidth, height: outputHeight });
-    return new Uint8Array(await rendered.arrayBuffer());
+    const renderedBytes = new Uint8Array(await rendered.arrayBuffer());
+    console.log("Holiday template render completed", { outputBytes: renderedBytes.length });
+    return renderedBytes;
   }
   const [councilLogo, schoolCrest] = await loadHolidayBrandAssets();
   const fittedTitle = fitHolidayTitle(holidayTitle, 690);
@@ -1486,7 +1494,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     const bytes = await withProgressHeartbeat(
       withTimeout(
         renderHolidayTemplate(safeTemplate, dateForImage, chosen.title, illustrationDataUrl, body),
-        45000,
+        75000,
         "Сборка изображения"
       ),
       onProgress,
@@ -1703,7 +1711,7 @@ async function callback(env, item, adminId) {
       const illustrationDataUrl = await generateVerifiedHolidayIllustration(env, title, "", illustrationSubject);
       const dateLabel = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", day: "numeric", month: "long", year: "numeric" }).format(new Date(date + "T12:00:00+03:00"));
       const originalTemplate = await loadSavedHolidayTemplate(env);
-      const bytes = await withTimeout(renderHolidayTemplate(originalTemplate, dateLabel, title, illustrationDataUrl), 45000, "Сборка изображения");
+      const bytes = await withTimeout(renderHolidayTemplate(originalTemplate, dateLabel, title, illustrationDataUrl), 75000, "Сборка изображения");
       const form = new FormData();
       form.append("chat_id", adminId);
       form.append("message_id", String(row.message_id));
