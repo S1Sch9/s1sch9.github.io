@@ -14,9 +14,27 @@ const REQUEST_TIMEOUT_MS = 25000;
 
 export function holidayGreetingConfig(value) {
   const mode = ["morning", "day", "evening"].includes(String(value || "")) ? String(value) : "morning";
-  if (mode === "day") return { mode, opening: "Добрый день! ☀️", closing: "Желаем хорошего настроения! 😊" };
-  if (mode === "evening") return { mode, opening: "Добрый вечер! 🌙", closing: "Желаем хорошего настроения! 😊" };
-  return { mode: "morning", opening: "Доброе утро! ☀️", closing: "Желаем вам отличного дня! 😊" };
+  if (mode === "day") return { mode, opening: "Добрый день ☀️", closing: "Желаем хорошего настроения! 😊" };
+  if (mode === "evening") return { mode, opening: "Добрый вечер 🌙", closing: "Желаем хорошего настроения! 😊" };
+  return { mode: "morning", opening: "Доброе утро ✨", closing: "Желаем вам отличного дня! 😊" };
+}
+
+export function replaceHolidayGreetingHtml(html, mode) {
+  const greeting = holidayGreetingConfig(mode);
+  let result = String(html || "");
+  for (const opening of ["Доброе утро! ☀️", "Доброе утро ✨", "Добрый день! ☀️", "Добрый день ☀️", "Добрый вечер! 🌙", "Добрый вечер 🌙"]) {
+    if (result.includes(escapeHtml(opening))) {
+      result = result.replace(escapeHtml(opening), escapeHtml(greeting.opening));
+      break;
+    }
+  }
+  for (const closing of ["Желаем вам отличного дня! 😊", "Желаем хорошего настроения! 😊"]) {
+    if (result.includes(escapeHtml(closing))) {
+      result = result.replace(escapeHtml(closing), escapeHtml(greeting.closing));
+      break;
+    }
+  }
+  return result;
 }
 
 async function getHolidayGreeting(env) {
@@ -1484,6 +1502,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     if (draftMode === "text") {
       const keyboard = { inline_keyboard: [
         [{ text: "✅ Опубликовать сейчас", callback_data: "publish:" + date }],
+        [{ text: "🌤 Изменить приветствие", callback_data: "greetingedit:" + date }],
         [{ text: "🕒 Выложить позже", callback_data: "schedule:" + date }],
         [{ text: "📋 Скопировать текст", callback_data: "copy:" + date }],
         [{ text: "🎉 Выбрать другой праздник", callback_data: "changeholiday:" + date }],
@@ -1498,6 +1517,10 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         .bind("full_text_message:" + date, String(sent.message_id)).run();
       await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
         .bind("caption:" + date, postHtml).run();
+    await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+      .bind("draft_mode:" + date, draftMode).run();
+      await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+        .bind("draft_mode:" + date, draftMode).run();
       await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value")
         .bind("text_photo_wait:" + date).run();
       await tg(env, "sendMessage", { chat_id: String(env.TELEGRAM_ADMIN_ID), text: "📷 Если хочешь добавить фотографию к этому текстовому посту, просто отправь её сюда следующим сообщением. Я прикреплю её к черновику и обновлю предпросмотр. Можно оставить пост только текстовым — кнопки публикации уже доступны.", reply_markup: dailyMenuMarkup() });
@@ -1535,6 +1558,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     );
     const keyboard = { inline_keyboard: [
       [{ text: "✅ Опубликовать сейчас", callback_data: "publish:" + date }],
+      [{ text: "🌤 Изменить приветствие", callback_data: "greetingedit:" + date }],
       [{ text: "🕒 Выложить позже", callback_data: "schedule:" + date }],
       [{ text: "🔄 Переделать картинку", callback_data: "redoimage:" + date }],
       [{ text: "🎉 Выбрать другой праздник", callback_data: "changeholiday:" + date }],
@@ -1579,10 +1603,57 @@ async function callback(env, item, adminId) {
   // Disable and remove selection/confirmation messages after a choice so the
   // chat keeps only the active flow. Never delete publication-preview messages:
   // their message_id is needed to copy the approved post into the channel.
-  try { await tg(env, "editMessageReplyMarkup", { chat_id: String(chat.id), message_id: q.message.message_id, reply_markup: { inline_keyboard: [] } }); } catch {}
-  if (/^(holidaypick|holidayconfirm|holidayback|holidaycancel|draftmode|draft):/.test(String(q.data || ""))) {
+  // Opening the greeting picker must leave the original draft buttons usable.
+  if (!/^greetingedit:/.test(String(q.data || ""))) {
+    try { await tg(env, "editMessageReplyMarkup", { chat_id: String(chat.id), message_id: q.message.message_id, reply_markup: { inline_keyboard: [] } }); } catch {}
+  }
+  if (/^(holidaypick|holidayconfirm|holidayback|holidaycancel|draftmode|draft|greetingdraft):/.test(String(q.data || ""))) {
     try { await tg(env, "deleteMessage", { chat_id: String(chat.id), message_id: q.message.message_id }); }
     catch (error) { console.warn("Could not remove consumed selection message:", error && error.message ? error.message : "unknown error"); }
+  }
+  const greetingEdit = String(q.data || "").match(/^greetingedit:(\\d{4}-\\d{2}-\\d{2})$/);
+  if (greetingEdit) {
+    const date = greetingEdit[1];
+    await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Выбери приветствие для этого черновика." });
+    await tg(env, "sendMessage", {
+      chat_id: adminId,
+      text: "🌤 Быстрое изменение приветствия в текущем черновике:",
+      reply_markup: { inline_keyboard: [
+        [{ text: "Доброе утро ✨", callback_data: "greetingdraft:" + date + ":morning" }],
+        [{ text: "Добрый день ☀️", callback_data: "greetingdraft:" + date + ":day" }],
+        [{ text: "Добрый вечер 🌙", callback_data: "greetingdraft:" + date + ":evening" }]
+      ] }
+    });
+    return;
+  }
+  const greetingDraftChoice = String(q.data || "").match(/^greetingdraft:(\\d{4}-\\d{2}-\\d{2}):(morning|day|evening)$/);
+  if (greetingDraftChoice) {
+    const date = greetingDraftChoice[1];
+    const greeting = holidayGreetingConfig(greetingDraftChoice[2]);
+    const draft = await env.DB.prepare("SELECT chat_id, message_id, status FROM daily_holiday_drafts WHERE date = ?").bind(date).first();
+    const savedCaption = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = ?").bind("caption:" + date).first();
+    if (!draft || draft.status !== "pending" || String(draft.chat_id) !== adminId || !draft.message_id || !savedCaption || !savedCaption.value) {
+      await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Этот черновик уже обработан или его текст не найден.", show_alert: true });
+      return;
+    }
+    const updatedCaption = replaceHolidayGreetingHtml(savedCaption.value, greeting.mode);
+    if (updatedCaption === savedCaption.value) {
+      await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Не удалось распознать приветствие в этом черновике.", show_alert: true });
+      return;
+    }
+    const modeRow = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = ?").bind("draft_mode:" + date).first();
+    const fullTextRow = await env.DB.prepare("SELECT value FROM daily_holiday_state WHERE key = ?").bind("full_text_message:" + date).first();
+    const draftMode = String(modeRow && modeRow.value || (fullTextRow ? "text" : "image"));
+    const editMethod = draftMode === "text" ? "editMessageText" : "editMessageCaption";
+    const editPayload = { chat_id: adminId, message_id: draft.message_id, parse_mode: "HTML", disable_web_page_preview: true };
+    if (editMethod === "editMessageText") editPayload.text = updatedCaption;
+    else editPayload.caption = updatedCaption;
+    await tg(env, editMethod, editPayload);
+    await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+      .bind("caption:" + date, updatedCaption).run();
+    await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Готово: " + greeting.opening });
+    await tg(env, "sendMessage", { chat_id: adminId, text: "✅ Приветствие изменено в текущем черновике. Остальной текст и картинка не менялись.", reply_markup: dailyMenuMarkup() });
+    return;
   }
   const greetingChoice = String(q.data || "").match(/^greeting:set:(morning|day|evening)$/);
   if (greetingChoice) {
@@ -1900,6 +1971,7 @@ async function saveCustomIllustrationFromTelegram(env, msg, adminId) {
       form.append("parse_mode", "HTML");
       form.append("reply_markup", JSON.stringify({ inline_keyboard: [
         [{ text: "✅ Опубликовать сейчас", callback_data: "publish:" + pending.date }],
+        [{ text: "🌤 Изменить приветствие", callback_data: "greetingedit:" + pending.date }],
         [{ text: "🕒 Выложить позже", callback_data: "schedule:" + pending.date }],
         [{ text: "🔄 Переделать картинку", callback_data: "redoimage:" + pending.date }],
         [{ text: "✖️ Отклонить", callback_data: "skip:" + pending.date }]
@@ -1955,6 +2027,7 @@ async function processUpdate(env, item, adminId) {
       }
       const keyboard = { inline_keyboard: [
         [{ text: "✅ Опубликовать сейчас", callback_data: "publish:" + photoDraft.date }],
+        [{ text: "🌤 Изменить приветствие", callback_data: "greetingedit:" + photoDraft.date }],
         [{ text: "🕒 Выложить позже", callback_data: "schedule:" + photoDraft.date }],
         [{ text: "📋 Скопировать текст", callback_data: "copy:" + photoDraft.date }],
         [{ text: "✖️ Отклонить", callback_data: "skip:" + photoDraft.date }]
@@ -2132,9 +2205,9 @@ async function processUpdate(env, item, adminId) {
       chat_id: adminId,
       text: "🌤 Выбери приветствие для новых публикаций ПКД.\n\nСейчас выбрано: " + (selected === "morning" ? "Доброе утро" : selected === "day" ? "Добрый день" : "Добрый вечер") + ".",
       reply_markup: { inline_keyboard: [
-        [{ text: (selected === "morning" ? "✓ " : "") + "☀️ Доброе утро", callback_data: "greeting:set:morning" }],
-        [{ text: (selected === "day" ? "✓ " : "") + "🌤 Добрый день", callback_data: "greeting:set:day" }],
-        [{ text: (selected === "evening" ? "✓ " : "") + "🌙 Добрый вечер", callback_data: "greeting:set:evening" }]
+        [{ text: (selected === "morning" ? "✓ " : "") + "Доброе утро ✨", callback_data: "greeting:set:morning" }],
+        [{ text: (selected === "day" ? "✓ " : "") + "Добрый день ☀️", callback_data: "greeting:set:day" }],
+        [{ text: (selected === "evening" ? "✓ " : "") + "Добрый вечер 🌙", callback_data: "greeting:set:evening" }]
       ] }
     });
     return;
