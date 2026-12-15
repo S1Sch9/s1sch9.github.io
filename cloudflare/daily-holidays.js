@@ -1517,8 +1517,6 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
         .bind("full_text_message:" + date, String(sent.message_id)).run();
       await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
         .bind("caption:" + date, postHtml).run();
-    await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
-      .bind("draft_mode:" + date, draftMode).run();
       await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
         .bind("draft_mode:" + date, draftMode).run();
       await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value")
@@ -1581,6 +1579,8 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
       .bind(sent.result.message_id, chosen.title, chosen.url, date).run();
     await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
       .bind("caption:" + date, postHtml).run();
+    await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+      .bind("draft_mode:" + date, draftMode).run();
     if (queuedIllustration) {
       await env.DB.prepare("DELETE FROM daily_holiday_assets WHERE key = 'next_illustration'").run();
     }
