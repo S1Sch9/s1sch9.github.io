@@ -1027,12 +1027,13 @@ async function generateCloudflareHolidayIllustration(env, title, description, su
 
 async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
   if (!env.AI || typeof env.AI.run !== "function") throw new Error("Проверка соответствия изображения недоступна; черновик остановлен.");
-  const prompt = `Проверь иллюстрацию для школьной рубрики. Тема: «${String(title || "").slice(0,110)}». Определи главный изображённый предмет. Верни строго JSON без Markdown: {"match":true/false,"contains_text":true/false,"reason":"кратко по-русски"}. match=true только если главный предмет однозначно и непосредственно соответствует теме. Подарки, птицы, животные и украшения не соответствуют теме, если они не являются её сутью. contains_text=true при любых буквах, словах, подписях, цифрах или водяных знаках. При сомнении match=false.`;
-  const result = await withTimeout(env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", {
-    prompt, image: illustrationDataUrl, max_tokens: 120, temperature: 0
+  const question = `Проверь иллюстрацию для школьной рубрики. Тема: «${String(title || "").slice(0,110)}». Определи главный изображённый предмет. Верни строго JSON без Markdown: {"match":true/false,"contains_text":true/false,"reason":"кратко по-русски"}. match=true только если главный предмет однозначно и непосредственно соответствует теме. Подарки, птицы, животные и украшения не соответствуют теме, если они не являются её сутью. contains_text=true при любых буквах, словах, подписях, цифрах или водяных знаках. При сомнении match=false.`;
+  const result = await withTimeout(env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
+    task: "query", image: illustrationDataUrl, question
   }), 25000, "Проверка соответствия иллюстрации");
-  const raw = String(result && (result.response || result.result || result.description || "") || "").trim();
-  const match = raw.match(/\\{[\\s\\S]*\\}/);
+  const candidate = result && (result.response || result.answer || result.description || result.text || result.result);
+  const raw = typeof candidate === "string" ? candidate.trim() : JSON.stringify(candidate || "");
+  const match = raw.match(/\{[\s\S]*\}/);
   if (!match) throw new Error("Модель проверки не вернула однозначный результат. Черновик не создан.");
   let verdict;
   try { verdict = JSON.parse(match[0]); } catch { throw new Error("Не удалось прочитать результат проверки иллюстрации. Черновик не создан."); }
