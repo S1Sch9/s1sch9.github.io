@@ -695,6 +695,9 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
 
   // Match the holiday title first. Do not let article text or a model-suggested
   // image prompt override the actual holiday being illustrated.
+  if (/день\\s+лохматых/.test(name)) {
+    return "One single large, unmistakable playful tuft of tousled, fluffy human hair, with clearly visible loose curls and flyaway strands; hair itself only. No birds, animals, gifts, presents, boxes, ribbons, balloons, people, faces, combs, or unrelated objects.";
+  }
   if (/день\s+ча[яю]|чай/.test(name)) {
     return "One elegant traditional ceramic teapot with one matching teacup and two or three loose tea leaves; unmistakably tea, no other food or drink.";
   }
@@ -759,6 +762,15 @@ export function buildHolidayIllustrationPrompt(title, description, subject) {
   const heroHoliday = /геро[ея]в?\s+отечества|геро[ея]\s+россии|день\s+героя/.test(name);
   const visual = String(subject || "").replace(/\\s+/g, " ").trim().slice(0, 240);
 
+  if (/день\\s+лохматых/.test(name)) {
+    return [
+      "Create one square refined hand-drawn school-calendar illustration of a single abundant tousled fluffy hairstyle: clearly recognizable messy hair with loose curls and flyaway strands. Hair only, centered and large.",
+      "Established series style: delicate coloured-pencil contours, fine pencil hatching, soft watercolor and gouache shading, carefully finished, tasteful burgundy, warm brown and muted natural accents.",
+      "Pure solid white background edge to edge.",
+      "Absolutely no text, letters, words, captions, labels, handwriting, logos, watermark, signature or numbers.",
+      "Absolutely no birds, feathers, animals, gifts, presents, gift boxes, ribbons, bows, balloons, packages, people, faces, combs, brushes, hats, flowers, unrelated objects, poster, greeting card, frame, border, shadow or gradient."
+    ].join(" ");
+  }
   if (/день\s+ча[яю]|чай/.test(name)) {
     return [
       "Create a single square fine-art illustration of ONLY one elegant traditional ceramic teapot and one matching teacup, with at most three small tea leaves. The teapot and cup are the only subjects and fill the center of the image.",
@@ -1011,6 +1023,23 @@ async function generateCloudflareHolidayIllustration(env, title, description, su
     }
   }
   throw new Error(errors.join(" | "));
+}
+
+async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
+  if (!env.AI || typeof env.AI.run !== "function") throw new Error("Проверка соответствия изображения недоступна; черновик остановлен.");
+  const prompt = "Проверь иллюстрацию для школьной рубрики. Тема: «" + String(title || "").slice(0,110) + "». Определи главный изображённый предмет. Верни строго JSON без Markdown: {\\"match\\":true/false,\\"contains_text\\":true/false,\\"reason\\":\\"кратко по-русски\\"}. match=true только если главный предмет однозначно и непосредственно соответствует теме. Подарки, птицы, животные и украшения не соответствуют теме, если они не являются её сутью. contains_text=true при любых буквах, словах, подписях, цифрах или водяных знаках. При сомнении match=false.";
+  const result = await withTimeout(env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", {
+    prompt, image: illustrationDataUrl, max_tokens: 120, temperature: 0
+  }), 25000, "Проверка соответствия иллюстрации");
+  const raw = String(result && (result.response || result.result || result.description || "") || "").trim();
+  const match = raw.match(/\\{[\\s\\S]*\\}/);
+  if (!match) throw new Error("Модель проверки не вернула однозначный результат. Черновик не создан.");
+  let verdict;
+  try { verdict = JSON.parse(match[0]); } catch { throw new Error("Не удалось прочитать результат проверки иллюстрации. Черновик не создан."); }
+  if (verdict.match !== true || verdict.contains_text !== false) {
+    throw new Error("Иллюстрация не прошла проверку соответствия теме «" + String(title || "праздник") + "»: " + String(verdict.reason || "несоответствие или текст на изображении").slice(0,180) + ". Черновик остановлен.");
+  }
+  return true;
 }
 
 async function generateVerifiedHolidayIllustration(env, title, description, subject) {
@@ -1537,6 +1566,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
           chosen.description,
           holidayIllustrationSubjectForTitle(chosen.title, chosen.description, "", "")
         ), onProgress, "image-ai");
+    await verifyHolidayIllustration(env, chosen.title, illustrationDataUrl);
 
     stage = "template-render";
     if (onProgress) await onProgress(stage);
@@ -1826,6 +1856,7 @@ async function callback(env, item, adminId) {
         ""
       );
       const illustrationDataUrl = await generateVerifiedHolidayIllustration(env, title, "", illustrationSubject);
+      await verifyHolidayIllustration(env, title, illustrationDataUrl);
       const dateLabel = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", day: "numeric", month: "long", year: "numeric" }).format(new Date(date + "T12:00:00+03:00"));
       const originalTemplate = await loadSavedHolidayTemplate(env);
       const bytes = await withTimeout(renderHolidayTemplate(originalTemplate, dateLabel, title, illustrationDataUrl), 75000, "Сборка изображения");
