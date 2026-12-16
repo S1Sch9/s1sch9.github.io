@@ -1027,7 +1027,7 @@ async function generateCloudflareHolidayIllustration(env, title, description, su
 
 async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
   if (!env.AI || typeof env.AI.run !== "function") throw new Error("Проверка соответствия изображения недоступна; черновик остановлен.");
-  const prompt = "Проверь иллюстрацию для школьной рубрики. Тема: «" + String(title || "").slice(0,110) + "». Определи главный изображённый предмет. Верни строго JSON без Markdown: {\\"match\\":true/false,\\"contains_text\\":true/false,\\"reason\\":\\"кратко по-русски\\"}. match=true только если главный предмет однозначно и непосредственно соответствует теме. Подарки, птицы, животные и украшения не соответствуют теме, если они не являются её сутью. contains_text=true при любых буквах, словах, подписях, цифрах или водяных знаках. При сомнении match=false.";
+  const prompt = `Проверь иллюстрацию для школьной рубрики. Тема: «${String(title || "").slice(0,110)}». Определи главный изображённый предмет. Верни строго JSON без Markdown: {"match":true/false,"contains_text":true/false,"reason":"кратко по-русски"}. match=true только если главный предмет однозначно и непосредственно соответствует теме. Подарки, птицы, животные и украшения не соответствуют теме, если они не являются её сутью. contains_text=true при любых буквах, словах, подписях, цифрах или водяных знаках. При сомнении match=false.`;
   const result = await withTimeout(env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", {
     prompt, image: illustrationDataUrl, max_tokens: 120, temperature: 0
   }), 25000, "Проверка соответствия иллюстрации");
