@@ -1025,20 +1025,25 @@ async function generateCloudflareHolidayIllustration(env, title, description, su
   throw new Error(errors.join(" | "));
 }
 
+export function parseHolidayIllustrationVerdict(result) {
+  // Moondream returns a free-form string in "answer", not a JSON object.
+  const candidate = result && (result.answer ?? result.response ?? result.description ?? result.text);
+  if (typeof candidate !== "string" || !candidate.trim()) return null;
+  const normalized = candidate.trim().toUpperCase();
+  const tokens = normalized.match(/\b(?:MATCH_NO_TEXT|MISMATCH|MATCH_WITH_TEXT)\b/g) || [];
+  if (tokens.length !== 1) return null;
+  return tokens[0] === "MATCH_NO_TEXT" ? "match" : "reject";
+}
+
 async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
   if (!env.AI || typeof env.AI.run !== "function") throw new Error("Проверка соответствия изображения недоступна; черновик остановлен.");
-  const question = `Проверь иллюстрацию для школьной рубрики. Тема: «${String(title || "").slice(0,110)}». Определи главный изображённый предмет. Верни строго JSON без Markdown: {"match":true/false,"contains_text":true/false,"reason":"кратко по-русски"}. match=true только если главный предмет однозначно и непосредственно соответствует теме. Подарки, птицы, животные и украшения не соответствуют теме, если они не являются её сутью. contains_text=true при любых буквах, словах, подписях, цифрах или водяных знаках. При сомнении match=false.`;
+  const question = `Тема иллюстрации: «${String(title || "").slice(0,110)}». Сравни тему с главным предметом на изображении. Ответь ровно одним токеном, без объяснений: MATCH_NO_TEXT — только если главный предмет однозначно соответствует теме И на изображении вообще нет букв, слов, цифр, подписей или водяных знаков; MISMATCH — если главный предмет не соответствует теме или есть сомнения; MATCH_WITH_TEXT — если тема совпадает, но на изображении есть любой текст. Не считай подарки, птиц, животных или украшения подходящими, если они не являются сутью праздника.`;
   const result = await withTimeout(env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
-    task: "query", image: illustrationDataUrl, question
+    task: "query", image: illustrationDataUrl, question, reasoning: false, temperature: 0, max_tokens: 32
   }), 25000, "Проверка соответствия иллюстрации");
-  const candidate = result && (result.response || result.answer || result.description || result.text || result.result);
-  const raw = typeof candidate === "string" ? candidate.trim() : JSON.stringify(candidate || "");
-  const match = raw.match(/\{[\s\S]*\}/);
-  if (!match) throw new Error("Модель проверки не вернула однозначный результат. Черновик не создан.");
-  let verdict;
-  try { verdict = JSON.parse(match[0]); } catch { throw new Error("Не удалось прочитать результат проверки иллюстрации. Черновик не создан."); }
-  if (verdict.match !== true || verdict.contains_text !== false) {
-    throw new Error("Иллюстрация не прошла проверку соответствия теме «" + String(title || "праздник") + "»: " + String(verdict.reason || "несоответствие или текст на изображении").slice(0,180) + ". Черновик остановлен.");
+  const verdict = parseHolidayIllustrationVerdict(result);
+  if (verdict !== "match") {
+    throw new Error("Модель проверки не вернула однозначный положительный вердикт или обнаружила несоответствие. Черновик не создан.");
   }
   return true;
 }
