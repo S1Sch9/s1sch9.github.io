@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { buildHolidayIllustrationPrompt, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, holidayPostQualityIssue, isQualityHolidayPostBody, cleanHolidayPostBody, holidayArticleText, holidayGreetingConfig, replaceHolidayGreetingHtml } from "./daily-holidays.js";
+import { buildHolidayIllustrationPrompt, parseHolidayIllustrationVerdict, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, holidayPostQualityIssue, isQualityHolidayPostBody, cleanHolidayPostBody, holidayArticleText, holidayGreetingConfig, replaceHolidayGreetingHtml } from "./daily-holidays.js";
 
 assert.deepEqual(holidayGreetingConfig("morning"), {
   mode: "morning",
@@ -35,6 +35,12 @@ const sample = {
 };
 
 assert.equal(modelText({ response: sample }), JSON.stringify(sample));
+assert.equal(parseHolidayIllustrationVerdict({ answer: "MATCH_NO_TEXT" }), "match");
+assert.equal(parseHolidayIllustrationVerdict({ answer: "MISMATCH" }), "reject");
+assert.equal(parseHolidayIllustrationVerdict({ answer: "MATCH_WITH_TEXT" }), "reject");
+assert.equal(parseHolidayIllustrationVerdict({ answer: "The image seems relevant." }), null);
+assert.equal(parseHolidayIllustrationVerdict({ answer: "MATCH_NO_TEXT MISMATCH" }), null);
+assert.equal(parseHolidayIllustrationVerdict({ response: "match_no_text" }), "match");
 const dailySource = fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "utf8");
 assert.match(dailySource, /const TEXT_MODEL = "@cf\/google\/gemma-4-26b-a4b-it";/);
 assert.match(dailySource, /const AI_TIMEOUT_MS = 60000;/);
