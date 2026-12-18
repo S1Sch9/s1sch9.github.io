@@ -299,6 +299,8 @@ assert.match(realtorSubject, /No flags.*no village cottages.*no wooden kiosks/i)
 const realtorPrompt = buildHolidayIllustrationPrompt("День риэлтора в России", "", realtorSubject);
 assert.match(realtorPrompt, /День риэлтора в России/);
 assert.match(realtorPrompt, /silver house key/);
+assert.match(realtorPrompt, /miniature building is an object, not a background scene/);
+assert.doesNotMatch(realtorPrompt, /no buildings, scenery/i);
 assert.match(realtorPrompt, /modern apartment building/);
 assert.match(realtorPrompt, /No text, letters, numbers, signs, logos or watermark/);
 assert.match(realtorPrompt, /no flags of any country/i);
