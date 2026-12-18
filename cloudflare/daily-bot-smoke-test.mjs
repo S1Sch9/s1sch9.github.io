@@ -56,7 +56,7 @@ assert.equal(holidayIllustrationVerdictDiagnostic({ answer: "The model returned 
 assert.equal(holidayIllustrationVerdictDiagnostic({ response: { result: { answer: "MISMATCH — unrelated image." } } }), "MISMATCH — unrelated image.");
 assert.equal(holidayIllustrationVerdictDiagnostic({ metrics: { answer: "MATCH_NO_TEXT — verified." } }), "MATCH_NO_TEXT — verified.");
 assert.equal(holidayIllustrationVerdictDiagnostic(null), "пустой ответ");
-assert.match(fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "utf8"), /max_tokens: 12, stream: false/);
+assert.match(fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "utf8"), /max_tokens: 12,\\s*stream: false/);
 const dailySource = fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "utf8");
 assert.match(dailySource, /MAX_ILLUSTRATION_ATTEMPTS = 2/);
 assert.match(dailySource, /HOLIDAY_IMAGE_REJECTED/);
