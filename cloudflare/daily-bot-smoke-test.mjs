@@ -41,6 +41,10 @@ assert.equal(parseHolidayIllustrationVerdict({ answer: "MATCH_WITH_TEXT" }), "re
 assert.equal(parseHolidayIllustrationVerdict({ answer: "The image seems relevant." }), null);
 assert.equal(parseHolidayIllustrationVerdict({ answer: "MATCH_NO_TEXT MISMATCH" }), null);
 assert.equal(parseHolidayIllustrationVerdict({ response: "match_no_text" }), "match");
+assert.equal(parseHolidayIllustrationVerdict({ answer: "MATCH_NO_TEXT — изображение соответствует теме, текста нет." }), "match");
+assert.equal(parseHolidayIllustrationVerdict({ answer: "MISMATCH — изображение не соответствует теме." }), "reject");
+assert.equal(parseHolidayIllustrationVerdict({ answer: "MATCH_NO_TEXT MISMATCH" }), null);
+assert.equal(parseHolidayIllustrationVerdict({ answer: "The image looks good and relevant." }), null);
 assert.equal(parseHolidayIllustrationVerdict({ result: { answer: "MATCH_NO_TEXT" } }), "match");
 assert.equal(parseHolidayIllustrationVerdict({ response: { result: { answer: "Verdict: MATCH_NO_TEXT." } } }), "match");
 assert.equal(parseHolidayIllustrationVerdict(JSON.stringify({ answer: "MISMATCH" })), "reject");
