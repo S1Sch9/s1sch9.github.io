@@ -300,7 +300,7 @@ const realtorPrompt = buildHolidayIllustrationPrompt("День риэлтора 
 assert.match(realtorPrompt, /День риэлтора в России/);
 assert.match(realtorPrompt, /silver house key/);
 assert.match(realtorPrompt, /modern apartment building/);
-assert.match(realtorPrompt, /pseudo-writing/);
+assert.match(realtorPrompt, /No text, letters, numbers, signs, logos or watermark/);
 assert.match(realtorPrompt, /no flags of any country/i);
 assert.match(daily, /Any visible writing, pseudo-letters, gibberish caption, label, sign, number, logo or watermark means MATCH_WITH_TEXT/);
 assert.match(daily, /a house key and a modern property\/building model/);
