@@ -310,7 +310,7 @@ assert.match(realtorPrompt, /modern apartment building/);
 assert.match(realtorPrompt, /No text of any kind/);
 assert.match(realtorPrompt, /No flags, flagpoles/);
 assert.match(daily, /Any visible writing, pseudo-letters, gibberish caption, label, sign, number, logo or watermark means MATCH_WITH_TEXT/);
-assert.match(daily, /a house key and a modern property\/building model/);
+assert.match(daily, /silver house key AND one miniature architectural model of a modern apartment building/);
 const rightsPrompt = buildHolidayIllustrationPrompt("День прав человека", "Международный день прав человека", holidayIllustrationSubjectForTitle("День прав человека"));
 assert.match(rightsPrompt, /one large, unmistakable white dove/i);
 assert.match(rightsPrompt, /blue justice scale/i);
