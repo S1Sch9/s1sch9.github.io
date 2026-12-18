@@ -57,6 +57,11 @@ assert.equal(holidayIllustrationVerdictDiagnostic({ response: { result: { answer
 assert.equal(holidayIllustrationVerdictDiagnostic({ metrics: { answer: "MATCH_NO_TEXT — verified." } }), "MATCH_NO_TEXT — verified.");
 assert.equal(holidayIllustrationVerdictDiagnostic(null), "пустой ответ");
 assert.match(fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "utf8"), /max_tokens: 12, stream: false/);
+assert.match(dailySource, /intended visual brief for this calendar entry is explicit/);
+assert.match(dailySource, /do not rely on knowing the holiday name/);
+assert.match(dailySource, /Что она увидела/);
+assert.match(dailySource, /Describe the main visible objects in this image/);
+
 const dailySource = fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "utf8");
 assert.match(dailySource, /const TEXT_MODEL = "@cf\/google\/gemma-4-26b-a4b-it";/);
 assert.match(dailySource, /const AI_TIMEOUT_MS = 60000;/);
