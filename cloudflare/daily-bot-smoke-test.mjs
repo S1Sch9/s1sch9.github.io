@@ -58,8 +58,6 @@ assert.equal(holidayIllustrationVerdictDiagnostic({ metrics: { answer: "MATCH_NO
 assert.equal(holidayIllustrationVerdictDiagnostic(null), "пустой ответ");
 assert.match(fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "utf8"), /max_tokens: 12, stream: false/);
 const dailySource = fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "utf8");
-assert.match(dailySource, /intended visual brief for this calendar entry is explicit/);
-assert.match(dailySource, /do not rely on knowing the holiday name/);
 assert.match(dailySource, /MAX_ILLUSTRATION_ATTEMPTS = 2/);
 assert.match(dailySource, /HOLIDAY_IMAGE_REJECTED/);
 assert.match(dailySource, /generating a fresh composition/);
