@@ -1158,7 +1158,7 @@ async function generateVerifiedHolidayIllustration(env, title, description, subj
       illustrationDataUrl = await generateCloudflareHolidayIllustration(env, title, description, subject, attempt);
     } catch (error) {
       const diagnostic = String(error && error.message ? error.message : error || "unknown error")
-        .replace(/\\s+/g, " ").trim().slice(0, 320);
+        .replace(/\s+/g, " ").trim().slice(0, 320);
       console.error("FLUX holiday illustration failed; refusing unrelated fallback artwork:", diagnostic);
       throw new Error("Не удалось создать тематическую авторскую иллюстрацию в едином стиле. Причина от Cloudflare: " + diagnostic + ". Черновик не отправлен.");
     }
