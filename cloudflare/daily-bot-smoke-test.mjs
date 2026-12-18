@@ -62,6 +62,10 @@ assert.match(dailySource, /intended visual brief for this calendar entry is expl
 assert.match(dailySource, /do not rely on knowing the holiday name/);
 assert.match(dailySource, /Что она увидела/);
 assert.match(dailySource, /Describe the main visible objects in this image/);
+assert.match(dailySource, /character-focused adjudication/);
+assert.match(dailySource, /If uncertain, answer MISMATCH/);
+assert.match(dailySource, /identify its exact location and appearance/);
+assert.match(dailySource, /slice\(0, 900\)/);
 
 assert.match(dailySource, /const TEXT_MODEL = "@cf\/google\/gemma-4-26b-a4b-it";/);
 assert.match(dailySource, /const AI_TIMEOUT_MS = 60000;/);
