@@ -636,7 +636,7 @@ export async function verifyHolidayArticleFacts(env, title, body, sources) {
       },
       {
         role: "user",
-        content: "ТЕМА: " + title + "\\n\\nИСТОЧНИКИ (единственная допустимая база проверки):\\n" + sourceText.slice(0, 9000) + "\\n\\nТЕКСТ ДЛЯ ПРОВЕРКИ:\\n" + body + "\\n\\nПроверь каждое конкретное утверждение: даты, имена, места, происхождение, статистику, традиции, причинно-следственные связи и современные сведения. Не засчитывай утверждение только потому, что оно звучит убедительно."
+        content: "ТЕМА: " + title + "\n\nИСТОЧНИКИ (единственная допустимая база проверки):\n" + sourceText.slice(0, 9000) + "\n\nТЕКСТ ДЛЯ ПРОВЕРКИ:\n" + body + "\n\nПроверь каждое конкретное утверждение: даты, имена, места, происхождение, статистику, традиции, причинно-следственные связи и современные сведения. Не засчитывай утверждение только потому, что оно звучит убедительно."
       }
     ],
     chat_template_kwargs: { enable_thinking: false, clear_thinking: true },
@@ -1635,7 +1635,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     let factCheck;
     try {
       factCheck = await verifyHolidayArticleFacts(env, chosen.title, body,
-        [chosen.description, verifiedSourceDetails, supplementarySourceText].filter(Boolean).join("\\n\\n"));
+        [chosen.description, verifiedSourceDetails, supplementarySourceText].filter(Boolean).join("\n\n"));
     } catch (error) {
       throw new Error("Независимая проверка текста не выполнена: " +
         String(error && error.message || "неизвестная ошибка").slice(0, 260) +
