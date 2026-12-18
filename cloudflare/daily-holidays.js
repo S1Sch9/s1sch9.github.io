@@ -1163,7 +1163,7 @@ async function generateVerifiedHolidayIllustration(env, title, description, subj
       throw new Error("Не удалось создать тематическую авторскую иллюстрацию в едином стиле. Причина от Cloudflare: " + diagnostic + ". Черновик не отправлен.");
     }
     try {
-
+      await verifyHolidayIllustration(env, title, illustrationDataUrl);
       return illustrationDataUrl;
     } catch (error) {
       if (!error || error.code !== "HOLIDAY_IMAGE_REJECTED") throw error;
