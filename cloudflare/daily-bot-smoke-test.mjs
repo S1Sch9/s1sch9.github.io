@@ -245,6 +245,13 @@ for (const phrase of [
 ]) assert.ok(daily.includes(phrase), "Approved daily caption phrase missing: " + phrase);
 
 assert.ok(daily.includes("generateVerifiedHolidayIllustration"));
+assert.ok(daily.includes("verifyHolidayArticleFacts"), "generated article must pass independent fact-check before a draft is sent");
+assert.ok(daily.includes("Независимая проверка достоверности статьи"));
+assert.ok(daily.includes("unsupported_claims"));
+assert.ok(daily.includes("nonsense_or_irrelevant"));
+assert.ok(daily.includes('decision !== "PASS" || issues.length'));
+assert.ok(daily.includes('await onProgress("fact-check")'));
+assert.ok(daily.includes("Черновик заблокирован — публикации не будет."));
 assert.ok(daily.includes('callback_data: "changeholiday:" + date'));
 assert.ok(daily.includes("await queueManualDraft(env, adminId, localDate())"), "choosing image/text mode should immediately queue today's draft");
 assert.ok(daily.includes("Calend.ru orders the date"), "the first suitable calendar entry should be the automatic default");
