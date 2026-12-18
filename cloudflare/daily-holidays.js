@@ -1081,7 +1081,7 @@ export function holidayIllustrationVerdictDiagnostic(result) {
           }
         } catch {}
       }
-      return candidate.replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").slice(0, 180);
+      return candidate.replace(/[\x00-\x1F\x7F]/g, " ").replace(/\s+/g, " ").slice(0, 180);
     }
     if (Array.isArray(value)) {
       queue.push(...value);
