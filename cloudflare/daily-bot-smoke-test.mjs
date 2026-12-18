@@ -295,7 +295,7 @@ assert.match(holidayIllustrationSubjectForTitle("День прав челове�
 const realtorSubject = holidayIllustrationSubjectForTitle("День риэлтора в России");
 assert.match(realtorSubject, /silver house key/i);
 assert.match(realtorSubject, /modern apartment building/i);
-assert.doesNotMatch(realtorSubject, /flag|cottage|kiosk/i);
+assert.match(realtorSubject, /No flags.*no village cottages.*no wooden kiosks/i);
 const realtorPrompt = buildHolidayIllustrationPrompt("День риэлтора в России", "", realtorSubject);
 assert.match(realtorPrompt, /REAL ESTATE AGENTS/);
 assert.match(realtorPrompt, /silver house key/);
