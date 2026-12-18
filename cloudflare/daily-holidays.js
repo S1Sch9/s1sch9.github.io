@@ -1062,15 +1062,49 @@ export function parseHolidayIllustrationVerdict(result) {
   if (verdicts.size !== 1) return null;
   return verdicts.has("MATCH_NO_TEXT") ? "match" : "reject";
 }
+export function holidayIllustrationVerdictDiagnostic(result) {
+  const queue = [result];
+  const seen = new Set();
+  while (queue.length) {
+    const value = queue.shift();
+    if (value == null || (typeof value === "object" && seen.has(value))) continue;
+    if (typeof value === "object") seen.add(value);
+    if (typeof value === "string") {
+      const candidate = value.trim();
+      if (!candidate) continue;
+      if (candidate.startsWith("{") || candidate.startsWith("[")) {
+        try {
+          const parsed = JSON.parse(candidate);
+          if (parsed && typeof parsed === "object") {
+            queue.unshift(parsed);
+            continue;
+          }
+        } catch {}
+      }
+      return candidate.replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").slice(0, 180);
+    }
+    if (Array.isArray(value)) {
+      queue.push(...value);
+      continue;
+    }
+    if (typeof value === "object") {
+      for (const key of ["answer", "response", "result", "output", "text", "description", "content", "data"]) {
+        if (Object.prototype.hasOwnProperty.call(value, key)) queue.push(value[key]);
+      }
+    }
+  }
+  return "пустой ответ";
+}
 async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
   if (!env.AI || typeof env.AI.run !== "function") throw new Error("Проверка соответствия изображения недоступна; черновик остановлен.");
-  const question = `Тема иллюстрации: «${String(title || "").slice(0,110)}». Сравни тему с главным предметом на изображении. Ответь ровно одним токеном, без объяснений: MATCH_NO_TEXT — только если главный предмет однозначно соответствует теме И на изображении вообще нет букв, слов, цифр, подписей или водяных знаков; MISMATCH — если главный предмет не соответствует теме или есть сомнения; MATCH_WITH_TEXT — если тема совпадает, но на изображении есть любой текст. Не считай подарки, птиц, животных или украшения подходящими, если они не являются сутью праздника.`;
+  const question = `Holiday topic (Russian): "${String(title || "").slice(0,110)}". Inspect the main subject in the image. Reply with exactly ONE of these tokens and nothing else: MATCH_NO_TEXT = the main subject clearly and directly depicts this holiday AND there are absolutely no letters, words, numbers, labels, or watermarks anywhere; MISMATCH = the subject is unrelated, unclear, or you are unsure; MATCH_WITH_TEXT = the subject matches but any text is visible. Do not approve generic decorations, gifts, birds, or animals unless they are the actual subject of this holiday.`;
   const result = await withTimeout(env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
-    task: "query", image: illustrationDataUrl, question, reasoning: false, temperature: 0, max_tokens: 32
+    task: "query", image: illustrationDataUrl, question, reasoning: false, temperature: 0, top_p: 0.1, max_tokens: 12
   }), 25000, "Проверка соответствия иллюстрации");
   const verdict = parseHolidayIllustrationVerdict(result);
   if (verdict !== "match") {
-    throw new Error("Модель проверки не вернула однозначный положительный вердикт или обнаружила несоответствие. Черновик не создан.");
+    const diagnostic = holidayIllustrationVerdictDiagnostic(result);
+    throw new Error("Модель проверки не вернула однозначный положительный вердикт или обнаружила несоответствие. Ответ Moondream: «" + diagnostic + "». Черновик не создан.");
   }
   return true;
 }
