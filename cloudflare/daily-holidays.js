@@ -1026,15 +1026,43 @@ async function generateCloudflareHolidayIllustration(env, title, description, su
 }
 
 export function parseHolidayIllustrationVerdict(result) {
-  // Moondream returns a free-form string in "answer", not a JSON object.
-  const candidate = result && (result.answer ?? result.response ?? result.description ?? result.text);
-  if (typeof candidate !== "string" || !candidate.trim()) return null;
-  const normalized = candidate.trim().toUpperCase();
-  const tokens = normalized.match(/\b(?:MATCH_NO_TEXT|MISMATCH|MATCH_WITH_TEXT)\b/g) || [];
-  if (tokens.length !== 1) return null;
-  return tokens[0] === "MATCH_NO_TEXT" ? "match" : "reject";
+  // Workers AI bindings may wrap the Moondream answer in one or more result
+  // objects. Unwrap known response containers without treating arbitrary prose
+  // as approval.
+  const queue = [result];
+  const seen = new Set();
+  while (queue.length) {
+    const value = queue.shift();
+    if (value == null || (typeof value === "object" && seen.has(value))) continue;
+    if (typeof value === "object") seen.add(value);
+    if (typeof value === "string") {
+      const candidate = value.trim();
+      if (!candidate) continue;
+      if (/^[{[]/.test(candidate)) {
+        try {
+          const parsed = JSON.parse(candidate);
+          if (parsed && typeof parsed === "object") queue.push(parsed);
+        } catch {}
+      }
+      const normalized = candidate.toUpperCase()
+        .replace(/^(?:VERDICT|ANSWER)\\s*[:=]\\s*/, "")
+        .replace(/[\\s"'\x60*_.,:;!?()[\\]{}-]/g, "");
+      if (normalized === "MATCH_NO_TEXT") return "match";
+      if (normalized === "MISMATCH" || normalized === "MATCH_WITH_TEXT") return "reject";
+      continue;
+    }
+    if (Array.isArray(value)) {
+      queue.push(...value);
+      continue;
+    }
+    if (typeof value === "object") {
+      for (const key of ["answer", "response", "result", "output", "text", "description", "content", "data"]) {
+        if (Object.prototype.hasOwnProperty.call(value, key)) queue.push(value[key]);
+      }
+    }
+  }
+  return null;
 }
-
 async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
   if (!env.AI || typeof env.AI.run !== "function") throw new Error("Проверка соответствия изображения недоступна; черновик остановлен.");
   const question = `Тема иллюстрации: «${String(title || "").slice(0,110)}». Сравни тему с главным предметом на изображении. Ответь ровно одним токеном, без объяснений: MATCH_NO_TEXT — только если главный предмет однозначно соответствует теме И на изображении вообще нет букв, слов, цифр, подписей или водяных знаков; MISMATCH — если главный предмет не соответствует теме или есть сомнения; MATCH_WITH_TEXT — если тема совпадает, но на изображении есть любой текст. Не считай подарки, птиц, животных или украшения подходящими, если они не являются сутью праздника.`;
