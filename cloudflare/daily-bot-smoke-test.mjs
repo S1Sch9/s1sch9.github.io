@@ -213,7 +213,7 @@ assert.ok(daily.includes("Финальная литературная редак
 assert.ok(daily.includes("env.AI.run(TEXT_MODEL"));
 assert.ok(daily.includes("Недостаток сведений нельзя компенсировать красивыми догадками."));
 assert.ok(daily.includes("каждое предложение с датой, именем, местом, историей, причиной, статистикой"));
-assert.ok(daily.includes("не добавляй предложения ради достижения минимума"));
+assert.match(daily, /не добавляй предложения ради достижения минимума/i);
 assert.ok(daily.includes('const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";'));
 assert.ok(daily.includes("env.AI.run(attempt.model, attempt.input)"), "holiday artwork must use the sequential Cloudflare FLUX model chain");
 assert.ok(daily.includes('@cf/black-forest-labs/flux-2-klein-9b'), "failed Schnell generation must retry through the currently hosted FLUX.2 Klein model");
