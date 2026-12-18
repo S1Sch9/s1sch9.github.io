@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { buildHolidayIllustrationPrompt, parseHolidayIllustrationVerdict, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, holidayPostQualityIssue, isQualityHolidayPostBody, cleanHolidayPostBody, holidayArticleText, holidayGreetingConfig, replaceHolidayGreetingHtml } from "./daily-holidays.js";
+import { buildHolidayIllustrationPrompt, parseHolidayIllustrationVerdict, holidayIllustrationVerdictDiagnostic, fallbackHolidayIllustrationSubject, holidayIllustrationSubjectForTitle, guinnessIllustrationSvg, holidayQuotaFallbackSvg, cleanHolidaySourceText, normalizeHolidayTitle, childDayBody, fitTelegramCaptionBody, modelText, holidayArticleParagraphs, holidayPostQualityIssue, isQualityHolidayPostBody, cleanHolidayPostBody, holidayArticleText, holidayGreetingConfig, replaceHolidayGreetingHtml } from "./daily-holidays.js";
 
 assert.deepEqual(holidayGreetingConfig("morning"), {
   mode: "morning",
@@ -50,6 +50,9 @@ assert.equal(parseHolidayIllustrationVerdict({ response: { result: { answer: "Ve
 assert.equal(parseHolidayIllustrationVerdict(JSON.stringify({ answer: "MISMATCH" })), "reject");
 assert.equal(parseHolidayIllustrationVerdict({ answer: "MATCH_NO_TEXT MISMATCH" }), null);
 assert.equal(parseHolidayIllustrationVerdict({ answer: "The image is appropriate; MATCH_NO_TEXT" }), "match");
+assert.equal(holidayIllustrationVerdictDiagnostic({ answer: "The model returned a natural-language explanation." }), "The model returned a natural-language explanation.");
+assert.equal(holidayIllustrationVerdictDiagnostic({ response: { result: { answer: "MISMATCH — unrelated image." } } }), "MISMATCH — unrelated image.");
+assert.equal(holidayIllustrationVerdictDiagnostic(null), "пустой ответ");
 const dailySource = fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "utf8");
 assert.match(dailySource, /const TEXT_MODEL = "@cf\/google\/gemma-4-26b-a4b-it";/);
 assert.match(dailySource, /const AI_TIMEOUT_MS = 60000;/);
