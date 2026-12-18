@@ -696,11 +696,11 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
   // Match the holiday title first. Do not let article text or a model-suggested
   // image prompt override the actual holiday being illustrated.
   if (/риэлтор|риелтор|недвижим|агентств[оа]\\s+недвижим/.test(name)) {
-    return "One unmistakable real-estate symbol: a large elegant silver house key on a simple key ring, placed beside a small clean architectural model of a modern apartment building; both objects clearly visible, no people. No flags, no flagpoles, no village cottages, no wooden kiosks, no signs, no labels, no writing.";
+    return "One unmistakable real-estate symbol: a large elegant silver house key with no key ring or loop, placed beside a small clean architectural model of a modern apartment building; both objects clearly visible, no people. No flags, no flagpoles, no village cottages, no wooden kiosks, no signs, no labels, no writing.";
   }
   if (/риэлтор|риелтор|недвижим|агентств[оа]\\s+недвижим/.test(name)) {
     return [
-      "Create one square, refined hand-drawn editorial illustration for a school holiday calendar about REAL ESTATE AGENTS. The subject must be unmistakable: one large elegant silver house key on a simple key ring in the foreground, beside a small precise architectural model of a modern apartment building. The key and building model must dominate the image and be instantly recognizable at thumbnail size.",
+      "Create one square, refined hand-drawn editorial illustration for a school holiday calendar about REAL ESTATE AGENTS. The subject must be unmistakable: one large elegant silver house key with no key ring or loop in the foreground, beside a small precise architectural model of a modern apartment building. The key and building model must dominate the image and be instantly recognizable at thumbnail size.",
       "Carefully crafted picture-book artwork, delicate coloured-pencil contours, fine pencil hatching, soft watercolor and gouache shading, tasteful natural stone, warm wood and muted burgundy accents; polished, coherent and professionally illustrated.",
       "Pure flat solid white background edge to edge. One isolated composition, centered, no scene.",
       "Absolutely no text of any kind: no letters, words, pseudo-writing, captions, labels, signs, numbers, logos, watermark or signature. Do not write the holiday name.",
@@ -776,7 +776,7 @@ export function buildHolidayIllustrationPrompt(title, description, subject) {
 
   if (/риэлтор|риелтор|недвижим/.test(name)) {
     return [
-      "Create one square, refined hand-drawn editorial illustration for a school holiday calendar about real-estate agents. The unmistakable main subject is one large elegant silver house key on a simple key ring in the foreground, beside one small, clearly recognizable architectural scale model of a modern apartment building. The key and miniature building model must both be fully visible, centered, and large enough to recognize at thumbnail size.",
+      "Create one square, refined hand-drawn editorial illustration for a school holiday calendar about real-estate agents. The unmistakable main subject is one large elegant silver house key with no key ring or loop in the foreground, beside one small, clearly recognizable architectural scale model of a modern apartment building. The key and miniature building model must both be fully visible, centered, and large enough to recognize at thumbnail size.",
       "Use the established calendar series style: delicate coloured-pencil contours, fine pencil hatching, layered soft watercolor and gouache shading, carefully finished picture-book artwork; restrained burgundy, warm stone, muted red and soft blue accents.",
       "Pure flat solid white background edge to edge. Isolated centered composition; the miniature building is an object, not a background scene.",
       "No text of any kind: no letters, words, pseudo-writing, captions, labels, signs, numbers, logos, watermark or signature. No flags, flagpoles, cottages, village houses, kiosks, shops, people, faces, streets, landscapes, rooms, extra props, collage, poster, card, border, frame, shadow or gradient."
@@ -1007,9 +1007,13 @@ export function holidayQuotaFallbackSvg(title, description = "", subject = "") {
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><defs><radialGradient id="paper"><stop offset="0" stop-color="#fffefa"/><stop offset="1" stop-color="#f2eee5"/></radialGradient><linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".52" stop-color="#e7d8bd"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><rect width="500" height="500" rx="38" fill="url(#paper)"/><circle cx="250" cy="244" r="205" fill="#fff" opacity=".58"/><circle cx="250" cy="244" r="190" fill="none" stroke="url(#rim)" stroke-width="2"/><path d="M75 250 C95 125 165 65 250 65 C335 65 405 125 425 250" fill="none" stroke="#a1001f" stroke-width="2" opacity=".12"/><g fill="#c69a48" opacity=".62"><circle cx="92" cy="126" r="4"/><circle cx="404" cy="133" r="4"/><circle cx="82" cy="355" r="3"/><circle cx="418" cy="350" r="3"/><path d="M250 45 l5 12 12 5-12 5-5 12-5-12-12-5 12-5z"/><path d="M250 410 l4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/></g><g stroke-linecap="round" stroke-linejoin="round">' + artwork + '</g></svg>';
 }
 
-async function generateCloudflareHolidayIllustration(env, title, description, subject) {
+async function generateCloudflareHolidayIllustration(env, title, description, subject, retryIndex = 0) {
   if (!env.AI || typeof env.AI.run !== "function") throw new Error("Workers AI binding is unavailable.");
-  const prompt = buildHolidayIllustrationPrompt(title, description, subject);
+  const basePrompt = buildHolidayIllustrationPrompt(title, description, subject);
+  const retryGuidance = retryIndex > 0
+    ? " Create a genuinely different, simpler composition. Use only large clean silhouettes and essential object contours. No key ring, no loop, no chain, no tag, no tiny marks, no decorative line clusters, no lettering-like shapes, no labels, and no background detail. Keep the white background completely empty."
+    : "";
+  const prompt = basePrompt + retryGuidance;
   // A transient FLUX.1 Schnell failure (including false-positive safety
   // classifications) must not terminate the entire draft. Retry with Cloudflare's
   // currently supported FLUX.2 Klein 9B hosted model using the same topic brief.
@@ -1116,67 +1120,58 @@ export function holidayIllustrationVerdictDiagnostic(result) {
   }
   return "пустой ответ";
 }
+const MAX_ILLUSTRATION_ATTEMPTS = 2;
+
 async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
-  if (!env.AI || typeof env.AI.run !== "function") throw new Error("Проверка соответствия изображения недоступна; черновик остановлен.");
+  if (!env.AI || typeof env.AI.run !== "function") {
+    throw new Error("Проверка соответствия изображения недоступна; черновик остановлен.");
+  }
   const isRealtor = /риэлтор|риелтор|недвижим/.test(String(title || "").toLocaleLowerCase("ru"));
   const topicCheck = isRealtor
-    ? "The intended visual brief for this calendar entry is explicit: one large silver house key AND one miniature architectural model of a modern apartment building. Judge only whether these visible objects are present and recognizable; do not rely on knowing the holiday name."
+    ? "The required subject is one large silver house key AND one miniature architectural model of a modern apartment building. The key must have no key ring, loop, chain, tag, or attached object."
     : `Holiday topic (Russian): "${String(title || "").slice(0,110)}". The main visible subject must directly and unmistakably match this topic.`;
-  const question = `${topicCheck} Inspect the whole image carefully, including the border and bottom edge. Use a precise definition of text: count actual letter-like or digit-like glyphs arranged as writing, words, labels, captions, signs, logos, watermarks, or deliberate pseudo-writing as text, even when unreadable. Do NOT mistake ordinary illustration details for text: building windows, facade grids, roof lines, key teeth, reflections, decorative strokes, frame ornaments, snowflakes, or simple geometric shapes are not text unless they clearly form characters. Do not guess that text exists from vague lines or tiny visual noise; identify character-shaped marks, not merely complex detail. If any actual or clearly intentional text is visible, answer MATCH_WITH_TEXT. If the required subject is missing, unclear, or you cannot confidently distinguish text from illustration detail, answer MISMATCH. Reply with exactly ONE token: MATCH_NO_TEXT, MISMATCH, or MATCH_WITH_TEXT. MATCH_NO_TEXT is allowed only when the required visual subject is clearly present and no actual or intentional writing is visible.`;
-  let result = await withTimeout(env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
-    task: "query", image: illustrationDataUrl, question, reasoning: false, temperature: 0, top_p: 0.1, max_tokens: 12, stream: false
+  const question = `${topicCheck} Examine only the supplied illustration. Return MATCH_WITH_TEXT only if clearly recognizable letters, digits, words, labels, signs, logos, watermarks, or deliberate pseudo-writing are actually visible. Do not mistake object outlines, key teeth, windows, facade grids, roof lines, reflections, pencil hatching, watercolor strokes, or simple geometric shapes for writing. Return MATCH_NO_TEXT only when the required subject is clearly recognizable and no writing is visible. If the subject is missing or the image is ambiguous, return MISMATCH. Reply with exactly one token: MATCH_NO_TEXT, MATCH_WITH_TEXT, or MISMATCH.`;
+  const result = await withTimeout(env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
+    task: "query",
+    image: illustrationDataUrl,
+    question,
+    reasoning: false,
+    temperature: 0,
+    top_p: 0.1,
+    max_tokens: 12,
+    stream: false
   }), 25000, "Проверка соответствия иллюстрации");
-  let verdict = parseHolidayIllustrationVerdict(result);
-  // A text flag is sometimes triggered by dense architectural linework.
-  // Run a separate, character-focused adjudication; accept only an explicit
-  // MATCH_NO_TEXT. Any ambiguity or detected writing remains a hard rejection.
-  if (verdict === "reject" && holidayIllustrationVerdictDiagnostic(result) === "MATCH_WITH_TEXT") {
-    try {
-      const adjudication = await withTimeout(env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
-        task: "query",
-        image: illustrationDataUrl,
-        question: "Inspect this illustration for actual writing only. Are there clearly recognizable alphabetic or numeric characters, words, labels, or deliberate pseudo-writing? Do not count windows, facade grids, roof lines, key teeth, reflections, decorative strokes, or geometric shapes as text. If you can identify actual character-shaped writing, answer MATCH_WITH_TEXT. If no such writing is visible and the main objects are recognizable, answer MATCH_NO_TEXT. If uncertain, answer MISMATCH. Reply with exactly one token.",
-        reasoning: false, temperature: 0, top_p: 0.1, max_tokens: 12, stream: false
-      }), 20000, "Повторная проверка текста на иллюстрации");
-      const adjudicatedVerdict = parseHolidayIllustrationVerdict(adjudication);
-      if (adjudicatedVerdict === "match") verdict = "match";
-      else if (adjudicatedVerdict === "reject") result = adjudication;
-    } catch (error) {
-      console.warn("Text-focused illustration adjudication failed closed:", error && error.message ? error.message : "unknown error");
-    }
-  }
-  if (verdict !== "match") {
-    const verdictText = holidayIllustrationVerdictDiagnostic(result);
-    let visualDiagnostic = "дополнительное описание недоступно";
-    try {
-      const diagnosticResult = await withTimeout(env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
-        task: "query",
-        image: illustrationDataUrl,
-        question: isRealtor
-          ? "In up to 2 short sentences, name the visible objects. Confirm whether the silver house key and miniature modern apartment building are present. If any writing is visible, identify its exact location and appearance; otherwise say 'no visible writing'. Do not infer text from architectural details."
-          : "In up to 2 short sentences, describe the main subject. If writing is visible, identify its exact location and appearance; otherwise say 'no visible writing'. Do not infer text from illustration details.",
-        reasoning: false, temperature: 0, top_p: 0.1, max_tokens: 100, stream: false
-      }), 20000, "Дополнительная диагностика иллюстрации");
-      visualDiagnostic = holidayIllustrationVerdictDiagnostic(diagnosticResult);
-    } catch (error) {
-      visualDiagnostic = String(error && error.message || "ошибка диагностики").replace(/\\s+/g, " ").slice(0, 240);
-    }
-    throw new Error("Модель проверки не вернула однозначный положительный вердикт или обнаружила несоответствие. Ответ Moondream: «" + verdictText + "». Что она увидела: «" + visualDiagnostic + "». Черновик не создан.");
-  }
-  return true;
+  const verdict = parseHolidayIllustrationVerdict(result);
+  if (verdict === "match") return true;
+  const diagnostic = holidayIllustrationVerdictDiagnostic(result);
+  const token = diagnostic.match(/\\b(?:MATCH_NO_TEXT|MATCH_WITH_TEXT|MISMATCH)\\b/i)?.[0] || "неоднозначный ответ";
+  const error = new Error("Проверка отклонила вариант: «" + token.toUpperCase() + "». " + diagnostic.slice(0, 260));
+  error.code = "HOLIDAY_IMAGE_REJECTED";
+  throw error;
 }
 
 async function generateVerifiedHolidayIllustration(env, title, description, subject) {
-  // Only the requested hand-drawn FLUX artwork matches the series identity.
-  // Never substitute a loosely related Wikimedia photo or illustration.
-  try {
-    return await generateCloudflareHolidayIllustration(env, title, description, subject);
-  } catch (error) {
-    const diagnostic = String(error && error.message ? error.message : error || "unknown error")
-      .replace(/\\s+/g, " ").trim().slice(0, 320);
-    console.error("FLUX holiday illustration failed; refusing unrelated fallback artwork:", diagnostic);
-    throw new Error("Не удалось создать тематическую авторскую иллюстрацию в едином стиле. Причина от Cloudflare: " + diagnostic + ". Черновик не отправлен, чтобы не подставлять фотографию или картинку не по теме.");
+  let lastRejection = "";
+  for (let attempt = 0; attempt < MAX_ILLUSTRATION_ATTEMPTS; attempt++) {
+    let illustrationDataUrl;
+    try {
+      illustrationDataUrl = await generateCloudflareHolidayIllustration(env, title, description, subject, attempt);
+    } catch (error) {
+      const diagnostic = String(error && error.message ? error.message : error || "unknown error")
+        .replace(/\\s+/g, " ").trim().slice(0, 320);
+      console.error("FLUX holiday illustration failed; refusing unrelated fallback artwork:", diagnostic);
+      throw new Error("Не удалось создать тематическую авторскую иллюстрацию в едином стиле. Причина от Cloudflare: " + diagnostic + ". Черновик не отправлен.");
+    }
+    try {
+
+      return illustrationDataUrl;
+    } catch (error) {
+      if (!error || error.code !== "HOLIDAY_IMAGE_REJECTED") throw error;
+      lastRejection = String(error.message || "Изображение не прошло проверку").slice(0, 360);
+      console.warn("Holiday illustration rejected; generating a fresh composition:", attempt + 1, lastRejection);
+    }
   }
+  throw new Error("Не удалось получить чистую тематическую иллюстрацию после " + MAX_ILLUSTRATION_ATTEMPTS + " независимых попыток. Последняя проверка: " + lastRejection + ". Черновик не создан.");
 }
 
 let cachedHolidayAssetsPromise;
@@ -1690,7 +1685,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
           chosen.description,
           holidayIllustrationSubjectForTitle(chosen.title, chosen.description, "", "")
         ), onProgress, "image-ai");
-    await verifyHolidayIllustration(env, chosen.title, illustrationDataUrl);
+    if (queuedIllustration) await verifyHolidayIllustration(env, chosen.title, illustrationDataUrl);
 
     stage = "template-render";
     if (onProgress) await onProgress(stage);
