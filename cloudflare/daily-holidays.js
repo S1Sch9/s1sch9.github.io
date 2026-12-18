@@ -621,6 +621,44 @@ function parseObject(value) {
   return JSON.parse(s.slice(a, b + 1));
 }
 
+// Independent pre-send fact check: compare every factual claim with collected
+// source material. A failed or ambiguous check blocks the draft.
+export async function verifyHolidayArticleFacts(env, title, body, sources) {
+  const sourceText = String(sources || "").trim();
+  if (sourceText.length < 500) {
+    return { ok: false, reason: "Недостаточно исходных материалов для проверки фактов." };
+  }
+  const answer = await withTimeout(env.AI.run(TEXT_MODEL_FALLBACK, {
+    messages: [
+      {
+        role: "system",
+        content: "Ты независимый фактчекер и выпускающий редактор. Ты НЕ автор текста. Проверяй каждое утверждение только по переданным источникам. Не считай правдоподобие доказательством. Не добавляй сведения из памяти. Если подтверждения нет, отметь claim как unsupported. Если источники расходятся — contradiction. Выявляй бессмысленные, бессвязные, выдуманные, чрезмерно обобщённые и не относящиеся к теме фразы. Верни строго JSON без Markdown: {\\"decision\\":\\"PASS\\" или \\"REJECT\\",\\"unsupported_claims\\":[строки],\\"contradictions\\":[строки],\\"nonsense_or_irrelevant\\":[строки],\\"reason\\":\\"кратко по-русски\\"}. PASS разрешён только если ВСЕ фактические утверждения подтверждаются источниками, нет противоречий, бессмыслицы и выдуманных деталей. При любом сомнении — REJECT."
+      },
+      {
+        role: "user",
+        content: "ТЕМА: " + title + "\\n\\nИСТОЧНИКИ (единственная допустимая база проверки):\\n" + sourceText.slice(0, 9000) + "\\n\\nТЕКСТ ДЛЯ ПРОВЕРКИ:\\n" + body + "\\n\\nПроверь каждое конкретное утверждение: даты, имена, места, происхождение, статистику, традиции, причинно-следственные связи и современные сведения. Не засчитывай утверждение только потому, что оно звучит убедительно."
+      }
+    ],
+    chat_template_kwargs: { enable_thinking: false, clear_thinking: true },
+    max_tokens: 900,
+    temperature: 0
+  }), AI_TIMEOUT_MS, "Независимая проверка достоверности статьи");
+  const result = parseObject(modelText(answer));
+  const decision = String(result.decision || "").toUpperCase();
+  const issues = []
+    .concat(Array.isArray(result.unsupported_claims) ? result.unsupported_claims : [])
+    .concat(Array.isArray(result.contradictions) ? result.contradictions : [])
+    .concat(Array.isArray(result.nonsense_or_irrelevant) ? result.nonsense_or_irrelevant : []);
+  if (decision !== "PASS" || issues.length) {
+    return {
+      ok: false,
+      reason: String(result.reason || "Обнаружены неподтверждённые или сомнительные утверждения.").slice(0, 500),
+      issues: issues.slice(0, 8).map(value => String(value).slice(0, 180))
+    };
+  }
+  return { ok: true, reason: "Все проверенные утверждения подтверждены переданными материалами." };
+}
+
 
 const ROBOTO_BLACK_WIDTHS = {
   А:.681,Б:.625,В:.645,Г:.558,Д:.742,Е:.560,Ё:.560,Ж:1.043,З:.629,И:.693,Й:.693,
@@ -1592,6 +1630,21 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
     if (/день\s+реб[её]нка|прав\w*\s+реб[её]нка|детств/i.test(chosen.title)) {
       const childBody = childDayBody();
       if (isQualityHolidayPostBody(childBody) && childBody.length <= editorialBodyMax) body = childBody;
+    }
+    if (onProgress) await onProgress("fact-check");
+    let factCheck;
+    try {
+      factCheck = await verifyHolidayArticleFacts(env, chosen.title, body,
+        [chosen.description, verifiedSourceDetails, supplementarySourceText].filter(Boolean).join("\\n\\n"));
+    } catch (error) {
+      throw new Error("Независимая проверка текста не выполнена: " +
+        String(error && error.message || "неизвестная ошибка").slice(0, 260) +
+        ". Черновик заблокирован — публикации не будет.");
+    }
+    if (!factCheck.ok) {
+      throw new Error("Фактчек не пройден: " + factCheck.reason +
+        (factCheck.issues && factCheck.issues.length ? " Проблемы: " + factCheck.issues.join("; ") : "") +
+        ". Черновик не отправлен.");
     }
     if (draftMode !== "text") {
       imagePrompt = fallbackHolidayIllustrationSubject(chosen.title, chosen.description);
