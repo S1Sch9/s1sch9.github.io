@@ -1126,7 +1126,25 @@ async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
   const result = await withTimeout(env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
     task: "query", image: illustrationDataUrl, question, reasoning: false, temperature: 0, top_p: 0.1, max_tokens: 12, stream: false
   }), 25000, "Проверка соответствия иллюстрации");
-  const verdict = parseHolidayIllustrationVerdict(result);
+  let verdict = parseHolidayIllustrationVerdict(result);
+  // A text flag is sometimes triggered by dense architectural linework.
+  // Run a separate, character-focused adjudication; accept only an explicit
+  // MATCH_NO_TEXT. Any ambiguity or detected writing remains a hard rejection.
+  if (verdict === "reject" && holidayIllustrationVerdictDiagnostic(result) === "MATCH_WITH_TEXT") {
+    try {
+      const adjudication = await withTimeout(env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
+        task: "query",
+        image: illustrationDataUrl,
+        question: "Inspect this illustration for actual writing only. Are there clearly recognizable alphabetic or numeric characters, words, labels, or deliberate pseudo-writing? Do not count windows, facade grids, roof lines, key teeth, reflections, decorative strokes, or geometric shapes as text. If you can identify actual character-shaped writing, answer MATCH_WITH_TEXT. If no such writing is visible and the main objects are recognizable, answer MATCH_NO_TEXT. If uncertain, answer MISMATCH. Reply with exactly one token.",
+        reasoning: false, temperature: 0, top_p: 0.1, max_tokens: 12, stream: false
+      }), 20000, "Повторная проверка текста на иллюстрации");
+      const adjudicatedVerdict = parseHolidayIllustrationVerdict(adjudication);
+      if (adjudicatedVerdict === "match") verdict = "match";
+      else if (adjudicatedVerdict === "reject") result = adjudication;
+    } catch (error) {
+      console.warn("Text-focused illustration adjudication failed closed:", error && error.message ? error.message : "unknown error");
+    }
+  }
   if (verdict !== "match") {
     const verdictText = holidayIllustrationVerdictDiagnostic(result);
     let visualDiagnostic = "дополнительное описание недоступно";
@@ -1135,13 +1153,13 @@ async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
         task: "query",
         image: illustrationDataUrl,
         question: isRealtor
-          ? "Describe the main visible objects in this image in one short sentence. Specifically state whether a silver house key and a miniature modern apartment building are both visible. Mention any visible writing. Do not give a pass/fail verdict."
-          : "Describe the main visible subject and any visible writing in this image in one short sentence. Do not give a pass/fail verdict.",
-        reasoning: false, temperature: 0, top_p: 0.1, max_tokens: 55, stream: false
+          ? "In up to 2 short sentences, name the visible objects. Confirm whether the silver house key and miniature modern apartment building are present. If any writing is visible, identify its exact location and appearance; otherwise say 'no visible writing'. Do not infer text from architectural details."
+          : "In up to 2 short sentences, describe the main subject. If writing is visible, identify its exact location and appearance; otherwise say 'no visible writing'. Do not infer text from illustration details.",
+        reasoning: false, temperature: 0, top_p: 0.1, max_tokens: 100, stream: false
       }), 20000, "Дополнительная диагностика иллюстрации");
       visualDiagnostic = holidayIllustrationVerdictDiagnostic(diagnosticResult);
     } catch (error) {
-      visualDiagnostic = String(error && error.message || "ошибка диагностики").replace(/\\s+/g, " ").slice(0, 120);
+      visualDiagnostic = String(error && error.message || "ошибка диагностики").replace(/\\s+/g, " ").slice(0, 240);
     }
     throw new Error("Модель проверки не вернула однозначный положительный вердикт или обнаружила несоответствие. Ответ Moondream: «" + verdictText + "». Что она увидела: «" + visualDiagnostic + "». Черновик не создан.");
   }
@@ -2655,7 +2673,7 @@ export async function runDailyHolidayCron(controller, env) {
           ? "✅ Черновик готов и отправлен выше. Проверь публикацию — в канал она попадёт только после нажатия «Опубликовать»."
           : result && result.stage === "already-processed"
             ? "ℹ️ Черновик на выбранную дату уже обработан. Повторная отправка не выполнялась."
-            : "⚠️ Не удалось подготовить черновик" + (result && result.stage ? " на этапе «" + result.stage + "»" : "") + ": " + String(result && result.error || "неизвестная ошибка").slice(0, 220) + "\nВ канал ничего не публиковалось.";
+            : "⚠️ Не удалось подготовить черновик" + (result && result.stage ? " на этапе «" + result.stage + "»" : "") + ": " + String(result && result.error || "неизвестная ошибка").slice(0, 900) + "\nВ канал ничего не публиковалось.";
         await updateStatus(message);
       } catch (error) {
         const detail = String(error && error.message ? error.message : "unknown error").slice(0, 180);
