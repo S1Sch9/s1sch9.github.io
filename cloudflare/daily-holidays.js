@@ -695,6 +695,18 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
 
   // Match the holiday title first. Do not let article text or a model-suggested
   // image prompt override the actual holiday being illustrated.
+  if (/риэлтор|риелтор|недвижим|агентств[оа]\\s+недвижим/.test(name)) {
+    return "One unmistakable real-estate symbol: a large elegant silver house key on a simple key ring, placed beside a small clean architectural model of a modern apartment building; both objects clearly visible, no people. No flags, no flagpoles, no village cottages, no wooden kiosks, no signs, no labels, no writing.";
+  }
+  if (/риэлтор|риелтор|недвижим|агентств[оа]\\s+недвижим/.test(name)) {
+    return [
+      "Create one square, refined hand-drawn editorial illustration for a school holiday calendar about REAL ESTATE AGENTS. The subject must be unmistakable: one large elegant silver house key on a simple key ring in the foreground, beside a small precise architectural model of a modern apartment building. The key and building model must dominate the image and be instantly recognizable at thumbnail size.",
+      "Carefully crafted picture-book artwork, delicate coloured-pencil contours, fine pencil hatching, soft watercolor and gouache shading, tasteful natural stone, warm wood and muted burgundy accents; polished, coherent and professionally illustrated.",
+      "Pure flat solid white background edge to edge. One isolated composition, centered, no scene.",
+      "Absolutely no text of any kind: no letters, words, pseudo-writing, captions, labels, signs, numbers, logos, watermark or signature. Do not write the holiday name.",
+      "No flags of any country, no flagpoles, no village, no cottage, no wooden kiosk, no shop, no cabin, no landscape, no people, no faces, no extra props, no poster, no card, no border, no frame, no shadow or gradient."
+    ].join(" ");
+  }
   if (/день\\s+лохматых/.test(name)) {
     return "One single large, unmistakable playful tuft of tousled, fluffy human hair, with clearly visible loose curls and flyaway strands; hair itself only. No birds, animals, gifts, presents, boxes, ribbons, balloons, people, faces, combs, or unrelated objects.";
   }
@@ -1097,7 +1109,7 @@ export function holidayIllustrationVerdictDiagnostic(result) {
 }
 async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
   if (!env.AI || typeof env.AI.run !== "function") throw new Error("Проверка соответствия изображения недоступна; черновик остановлен.");
-  const question = `Holiday topic (Russian): "${String(title || "").slice(0,110)}". Inspect the main subject in the image. Reply with exactly ONE of these tokens and nothing else: MATCH_NO_TEXT = the main subject clearly and directly depicts this holiday AND there are absolutely no letters, words, numbers, labels, or watermarks anywhere; MISMATCH = the subject is unrelated, unclear, or you are unsure; MATCH_WITH_TEXT = the subject matches but any text is visible. Do not approve generic decorations, gifts, birds, or animals unless they are the actual subject of this holiday.`;
+  const question = `Holiday topic (Russian): "${String(title || "").slice(0,110)}". Inspect the whole image carefully, including tiny details and the bottom edge. Any visible writing, pseudo-letters, gibberish caption, label, sign, number, logo or watermark means MATCH_WITH_TEXT, even if unreadable. If the main subject is not a direct, unmistakable depiction of this exact holiday, or if you are uncertain, answer MISMATCH. For a real-estate-agent holiday, the image must clearly show a house key and a modern property/building model; a generic house, village, cabin, kiosk or flag is NOT sufficient. Reply with exactly ONE token: MATCH_NO_TEXT, MISMATCH, or MATCH_WITH_TEXT. MATCH_NO_TEXT is allowed only when both the exact subject and complete absence of text are certain.`;
   const result = await withTimeout(env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
     task: "query", image: illustrationDataUrl, question, reasoning: false, temperature: 0, top_p: 0.1, max_tokens: 12, stream: false
   }), 25000, "Проверка соответствия иллюстрации");
