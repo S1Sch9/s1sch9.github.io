@@ -144,6 +144,8 @@ const qualityPost = [
 ].join("\n\n");
 assert.ok(isQualityHolidayPostBody(qualityPost));
 assert.equal(holidayPostQualityIssue(qualityPost), "");
+const conciseEvidenceLedArticle = "Праздник посвящён развитию библиотек и доступности чтения. Его проводят ежегодно в указанную календарём дату.\n\nВ источнике говорится об истории учреждения и первых участниках инициативы. Там же перечислены мероприятия, которые проходят в этот день.\n\nЭти сведения раскрывают содержание праздника без дополнительных исторических предположений.";
+assert.ok(isQualityHolidayPostBody(conciseEvidenceLedArticle), "a concise article with three paragraphs and four or more sentences must pass without filler");
 assert.match(holidayPostQualityIssue("Один короткий абзац."), /ровно три отдельных абзаца/);
 assert.ok(isQualityHolidayPostBody(qualityPost.replace(/\n\n/g, "\n")), "AI output with single line breaks between paragraphs should pass editorial validation");
 assert.ok(isQualityHolidayPostBody(qualityPost.replace(/\n\n/g, "\n").replace(/(?<=[.!?])\s+(?=[А-ЯЁ])/g, "\n")), "AI output with each sentence on a separate line should be normalized into three coherent paragraphs");
@@ -209,7 +211,9 @@ assert.ok(daily.includes("СВЯЗНОСТЬ: каждый абзац продо
 assert.ok(daily.includes("СТРУКТУРА — РОВНО ТРИ АБЗАЦА"));
 assert.ok(daily.includes("Финальная литературная редактура"));
 assert.ok(daily.includes("env.AI.run(TEXT_MODEL"));
-assert.ok(daily.includes("Никогда не маскируй отсутствие информации общими фразами"));
+assert.ok(daily.includes("Недостаток сведений нельзя компенсировать красивыми догадками."));
+assert.ok(daily.includes("каждое предложение с датой, именем, местом, историей, причиной, статистикой"));
+assert.ok(daily.includes("не добавляй предложения ради достижения минимума"));
 assert.ok(daily.includes('const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";'));
 assert.ok(daily.includes("env.AI.run(attempt.model, attempt.input)"), "holiday artwork must use the sequential Cloudflare FLUX model chain");
 assert.ok(daily.includes('@cf/black-forest-labs/flux-2-klein-9b'), "failed Schnell generation must retry through the currently hosted FLUX.2 Klein model");
