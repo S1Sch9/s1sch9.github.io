@@ -1054,7 +1054,7 @@ export function parseHolidayIllustrationVerdict(result) {
       continue;
     }
     if (typeof value === "object") {
-      for (const key of ["answer", "response", "result", "output", "text", "description", "content", "data"]) {
+      for (const key of ["answer", "response", "result", "output", "text", "description", "content", "data", "metrics"]) {
         if (Object.prototype.hasOwnProperty.call(value, key)) queue.push(value[key]);
       }
     }
@@ -1088,7 +1088,7 @@ export function holidayIllustrationVerdictDiagnostic(result) {
       continue;
     }
     if (typeof value === "object") {
-      for (const key of ["answer", "response", "result", "output", "text", "description", "content", "data"]) {
+      for (const key of ["answer", "response", "result", "output", "text", "description", "content", "data", "metrics"]) {
         if (Object.prototype.hasOwnProperty.call(value, key)) queue.push(value[key]);
       }
     }
