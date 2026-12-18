@@ -36,6 +36,8 @@ const sample = {
 
 assert.equal(modelText({ response: sample }), JSON.stringify(sample));
 assert.equal(parseHolidayIllustrationVerdict({ answer: "MATCH_NO_TEXT" }), "match");
+assert.equal(parseHolidayIllustrationVerdict({ metrics: { answer: "MATCH_NO_TEXT" } }), "match");
+assert.equal(parseHolidayIllustrationVerdict({ metrics: { answer: "MISMATCH" } }), "reject");
 assert.equal(parseHolidayIllustrationVerdict({ answer: "MISMATCH" }), "reject");
 assert.equal(parseHolidayIllustrationVerdict({ answer: "MATCH_WITH_TEXT" }), "reject");
 assert.equal(parseHolidayIllustrationVerdict({ answer: "The image seems relevant." }), null);
@@ -52,6 +54,7 @@ assert.equal(parseHolidayIllustrationVerdict({ answer: "MATCH_NO_TEXT MISMATCH" 
 assert.equal(parseHolidayIllustrationVerdict({ answer: "The image is appropriate; MATCH_NO_TEXT" }), "match");
 assert.equal(holidayIllustrationVerdictDiagnostic({ answer: "The model returned a natural-language explanation." }), "The model returned a natural-language explanation.");
 assert.equal(holidayIllustrationVerdictDiagnostic({ response: { result: { answer: "MISMATCH — unrelated image." } } }), "MISMATCH — unrelated image.");
+assert.equal(holidayIllustrationVerdictDiagnostic({ metrics: { answer: "MATCH_NO_TEXT — verified." } }), "MATCH_NO_TEXT — verified.");
 assert.equal(holidayIllustrationVerdictDiagnostic(null), "пустой ответ");
 const dailySource = fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "utf8");
 assert.match(dailySource, /const TEXT_MODEL = "@cf\/google\/gemma-4-26b-a4b-it";/);
