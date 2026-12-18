@@ -61,7 +61,7 @@ const dailySource = fs.readFileSync(new URL("./daily-holidays.js", import.meta.u
 assert.match(dailySource, /intended visual brief for this calendar entry is explicit/);
 assert.match(dailySource, /do not rely on knowing the holiday name/);
 assert.match(dailySource, /Что она увидела/);
-assert.match(dailySource, /Describe the main visible objects in this image/);
+assert.match(dailySource, /In up to 2 short sentences, name the visible objects/);
 assert.match(dailySource, /character-focused adjudication/);
 assert.match(dailySource, /If uncertain, answer MISMATCH/);
 assert.match(dailySource, /identify its exact location and appearance/);
