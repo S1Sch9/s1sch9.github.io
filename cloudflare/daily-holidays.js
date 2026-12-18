@@ -1038,15 +1038,15 @@ export function parseHolidayIllustrationVerdict(result) {
     if (typeof value === "string") {
       const candidate = value.trim();
       if (!candidate) continue;
-      if (/^[{[]/.test(candidate)) {
+      if (candidate.startsWith("{") || candidate.startsWith("[")) {
         try {
           const parsed = JSON.parse(candidate);
           if (parsed && typeof parsed === "object") queue.push(parsed);
         } catch {}
       }
       const normalized = candidate.toUpperCase()
-        .replace(/^(?:VERDICT|ANSWER)\\s*[:=]\\s*/, "")
-        .replace(/[\\s"'\x60*_.,:;!?()[\\]{}-]/g, "");
+        .replace(/^(?:VERDICT|ANSWER)\s*[:=]\s*/, "")
+        .replace(/[^A-Z_]/g, "");
       if (normalized === "MATCH_NO_TEXT") return "match";
       if (normalized === "MISMATCH" || normalized === "MATCH_WITH_TEXT") return "reject";
       continue;
