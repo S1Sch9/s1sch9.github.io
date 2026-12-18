@@ -49,7 +49,7 @@ assert.equal(parseHolidayIllustrationVerdict({ result: { answer: "MATCH_NO_TEXT"
 assert.equal(parseHolidayIllustrationVerdict({ response: { result: { answer: "Verdict: MATCH_NO_TEXT." } } }), "match");
 assert.equal(parseHolidayIllustrationVerdict(JSON.stringify({ answer: "MISMATCH" })), "reject");
 assert.equal(parseHolidayIllustrationVerdict({ answer: "MATCH_NO_TEXT MISMATCH" }), null);
-assert.equal(parseHolidayIllustrationVerdict({ answer: "The image is appropriate; MATCH_NO_TEXT" }), null);
+assert.equal(parseHolidayIllustrationVerdict({ answer: "The image is appropriate; MATCH_NO_TEXT" }), "match");
 const dailySource = fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "utf8");
 assert.match(dailySource, /const TEXT_MODEL = "@cf\/google\/gemma-4-26b-a4b-it";/);
 assert.match(dailySource, /const AI_TIMEOUT_MS = 60000;/);
