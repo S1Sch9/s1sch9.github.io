@@ -1026,11 +1026,12 @@ async function generateCloudflareHolidayIllustration(env, title, description, su
 }
 
 export function parseHolidayIllustrationVerdict(result) {
-  // Workers AI bindings may wrap the Moondream answer in one or more result
-  // objects. Unwrap known response containers without treating arbitrary prose
-  // as approval.
+  // Moondream can add a short explanation around the requested verdict token.
+  // Accept exactly one recognized verdict anywhere in the returned text;
+  // never infer approval from generic positive wording.
   const queue = [result];
   const seen = new Set();
+  const verdicts = new Set();
   while (queue.length) {
     const value = queue.shift();
     if (value == null || (typeof value === "object" && seen.has(value))) continue;
@@ -1044,11 +1045,8 @@ export function parseHolidayIllustrationVerdict(result) {
           if (parsed && typeof parsed === "object") queue.push(parsed);
         } catch {}
       }
-      const normalized = candidate.toUpperCase()
-        .replace(/^(?:VERDICT|ANSWER)\s*[:=]\s*/, "")
-        .replace(/[^A-Z_]/g, "");
-      if (normalized === "MATCH_NO_TEXT") return "match";
-      if (normalized === "MISMATCH" || normalized === "MATCH_WITH_TEXT") return "reject";
+      const tokens = candidate.toUpperCase().match(/\b(?:MATCH_NO_TEXT|MISMATCH|MATCH_WITH_TEXT)\b/g) || [];
+      for (const token of tokens) verdicts.add(token);
       continue;
     }
     if (Array.isArray(value)) {
@@ -1061,7 +1059,8 @@ export function parseHolidayIllustrationVerdict(result) {
       }
     }
   }
-  return null;
+  if (verdicts.size !== 1) return null;
+  return verdicts.has("MATCH_NO_TEXT") ? "match" : "reject";
 }
 async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
   if (!env.AI || typeof env.AI.run !== "function") throw new Error("Проверка соответствия изображения недоступна; черновик остановлен.");
