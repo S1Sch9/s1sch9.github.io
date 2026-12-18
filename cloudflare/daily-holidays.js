@@ -774,6 +774,15 @@ export function buildHolidayIllustrationPrompt(title, description, subject) {
   const heroHoliday = /геро[ея]в?\s+отечества|геро[ея]\s+россии|день\s+героя/.test(name);
   const visual = String(subject || "").replace(/\\s+/g, " ").trim().slice(0, 240);
 
+  if (/риэлтор|риелтор|недвижим/.test(name)) {
+    return [
+      "Create one square, refined hand-drawn editorial illustration for a school holiday calendar about real-estate agents. The unmistakable main subject is one large elegant silver house key on a simple key ring in the foreground, beside one small, clearly recognizable architectural scale model of a modern apartment building. The key and miniature building model must both be fully visible, centered, and large enough to recognize at thumbnail size.",
+      "Use the established calendar series style: delicate coloured-pencil contours, fine pencil hatching, layered soft watercolor and gouache shading, carefully finished picture-book artwork; restrained burgundy, warm stone, muted red and soft blue accents.",
+      "Pure flat solid white background edge to edge. Isolated centered composition; the miniature building is an object, not a background scene.",
+      "No text of any kind: no letters, words, pseudo-writing, captions, labels, signs, numbers, logos, watermark or signature. No flags, flagpoles, cottages, village houses, kiosks, shops, people, faces, streets, landscapes, rooms, extra props, collage, poster, card, border, frame, shadow or gradient."
+    ].join(" ");
+  }
+
   if (/день\\s+лохматых/.test(name)) {
     return [
       "Create one square refined hand-drawn school-calendar illustration of a single abundant tousled fluffy hairstyle: clearly recognizable messy hair with loose curls and flyaway strands. Hair only, centered and large.",
