@@ -1118,14 +1118,32 @@ export function holidayIllustrationVerdictDiagnostic(result) {
 }
 async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
   if (!env.AI || typeof env.AI.run !== "function") throw new Error("Проверка соответствия изображения недоступна; черновик остановлен.");
-  const question = `Holiday topic (Russian): "${String(title || "").slice(0,110)}". Inspect the whole image carefully, including tiny details and the bottom edge. Any visible writing, pseudo-letters, gibberish caption, label, sign, number, logo or watermark means MATCH_WITH_TEXT, even if unreadable. If the main subject is not a direct, unmistakable depiction of this exact holiday, or if you are uncertain, answer MISMATCH. For a real-estate-agent holiday, the image must clearly show a house key and a modern property/building model; a generic house, village, cabin, kiosk or flag is NOT sufficient. Reply with exactly ONE token: MATCH_NO_TEXT, MISMATCH, or MATCH_WITH_TEXT. MATCH_NO_TEXT is allowed only when both the exact subject and complete absence of text are certain.`;
+  const isRealtor = /риэлтор|риелтор|недвижим/.test(String(title || "").toLocaleLowerCase("ru"));
+  const topicCheck = isRealtor
+    ? "The intended visual brief for this calendar entry is explicit: one large silver house key AND one miniature architectural model of a modern apartment building. Judge only whether these visible objects are present and recognizable; do not rely on knowing the holiday name."
+    : `Holiday topic (Russian): "${String(title || "").slice(0,110)}". The main visible subject must directly and unmistakably match this topic.`;
+  const question = `${topicCheck} Inspect the whole image carefully, including tiny details and the bottom edge. Any visible writing, pseudo-letters, gibberish caption, label, sign, number, logo or watermark means MATCH_WITH_TEXT, even if unreadable. If the required subject is missing, unclear, or you are uncertain, answer MISMATCH. Reply with exactly ONE token: MATCH_NO_TEXT, MISMATCH, or MATCH_WITH_TEXT. MATCH_NO_TEXT is allowed only when the required visual subject is clearly present and the complete absence of text is certain.`;
   const result = await withTimeout(env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
     task: "query", image: illustrationDataUrl, question, reasoning: false, temperature: 0, top_p: 0.1, max_tokens: 12, stream: false
   }), 25000, "Проверка соответствия иллюстрации");
   const verdict = parseHolidayIllustrationVerdict(result);
   if (verdict !== "match") {
-    const diagnostic = holidayIllustrationVerdictDiagnostic(result);
-    throw new Error("Модель проверки не вернула однозначный положительный вердикт или обнаружила несоответствие. Ответ Moondream: «" + diagnostic + "». Черновик не создан.");
+    const verdictText = holidayIllustrationVerdictDiagnostic(result);
+    let visualDiagnostic = "дополнительное описание недоступно";
+    try {
+      const diagnosticResult = await withTimeout(env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
+        task: "query",
+        image: illustrationDataUrl,
+        question: isRealtor
+          ? "Describe the main visible objects in this image in one short sentence. Specifically state whether a silver house key and a miniature modern apartment building are both visible. Mention any visible writing. Do not give a pass/fail verdict."
+          : "Describe the main visible subject and any visible writing in this image in one short sentence. Do not give a pass/fail verdict.",
+        reasoning: false, temperature: 0, top_p: 0.1, max_tokens: 55, stream: false
+      }), 20000, "Дополнительная диагностика иллюстрации");
+      visualDiagnostic = holidayIllustrationVerdictDiagnostic(diagnosticResult);
+    } catch (error) {
+      visualDiagnostic = String(error && error.message || "ошибка диагностики").replace(/\\s+/g, " ").slice(0, 120);
+    }
+    throw new Error("Модель проверки не вернула однозначный положительный вердикт или обнаружила несоответствие. Ответ Moondream: «" + verdictText + "». Что она увидела: «" + visualDiagnostic + "». Черновик не создан.");
   }
   return true;
 }
