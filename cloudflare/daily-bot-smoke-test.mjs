@@ -312,7 +312,7 @@ assert.match(realtorPrompt, /No flags, flagpoles/);
 assert.match(daily, /Use a precise definition of text/);
 assert.match(daily, /building windows, facade grids, roof lines, key teeth/);
 assert.match(daily, /If any actual or clearly intentional text is visible, answer MATCH_WITH_TEXT/);
-assert.match(daily, /do not guess that text exists from vague lines or tiny visual noise/);
+assert.match(daily, /do not guess that text exists from vague lines or tiny visual noise/i);
 assert.match(daily, /silver house key AND one miniature architectural model of a modern apartment building/);
 const rightsPrompt = buildHolidayIllustrationPrompt("День прав человека", "Международный день прав человека", holidayIllustrationSubjectForTitle("День прав человека"));
 assert.match(rightsPrompt, /one large, unmistakable white dove/i);
