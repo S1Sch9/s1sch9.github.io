@@ -292,6 +292,18 @@ assert.ok(!daily.includes("transform:scale(' + renderScale"), "avoid nested over
 assert.ok(!daily.includes("left:1680px;top:455px;width:700px;height:680px;background:#fff"), "do not paint over the original blue frame on the supplied template");
 assert.match(holidayIllustrationSubjectForTitle("День Героев Отечества"), /Gold Star medal.*rectangular red moire-ribbon mount/);
 assert.match(holidayIllustrationSubjectForTitle("День прав человека"), /white dove.*olive sprig.*balanced blue scale/i);
+const realtorSubject = holidayIllustrationSubjectForTitle("День риэлтора в России");
+assert.match(realtorSubject, /silver house key/i);
+assert.match(realtorSubject, /modern apartment building/i);
+assert.doesNotMatch(realtorSubject, /flag|cottage|kiosk/i);
+const realtorPrompt = buildHolidayIllustrationPrompt("День риэлтора в России", "", realtorSubject);
+assert.match(realtorPrompt, /REAL ESTATE AGENTS/);
+assert.match(realtorPrompt, /silver house key/);
+assert.match(realtorPrompt, /modern apartment building/);
+assert.match(realtorPrompt, /pseudo-writing/);
+assert.match(realtorPrompt, /no flags of any country/i);
+assert.match(daily, /Any visible writing, pseudo-letters, gibberish caption, label, sign, number, logo or watermark means MATCH_WITH_TEXT/);
+assert.match(daily, /a house key and a modern property\/building model/);
 const rightsPrompt = buildHolidayIllustrationPrompt("День прав человека", "Международный день прав человека", holidayIllustrationSubjectForTitle("День прав человека"));
 assert.match(rightsPrompt, /one large, unmistakable white dove/i);
 assert.match(rightsPrompt, /blue justice scale/i);
