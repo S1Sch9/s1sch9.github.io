@@ -60,7 +60,7 @@ assert.match(fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "u
 const dailySource = fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "utf8");
 assert.match(dailySource, /MAX_ILLUSTRATION_ATTEMPTS = 2/);
 assert.match(dailySource, /HOLIDAY_IMAGE_REJECTED/);
-assert.match(dailySource, /await verifyHolidayIllustration\\(env, title, illustrationDataUrl\\)/, "generated images must pass the verifier before they can be used");
+assert.match(dailySource, /await verifyHolidayIllustration\(env, title, illustrationDataUrl\)/, "generated images must pass the verifier before they can be used");
 assert.match(dailySource, /generating a fresh composition/);
 assert.match(dailySource, /Create a genuinely different, simpler composition/);
 assert.doesNotMatch(dailySource, /character-focused adjudication/);
