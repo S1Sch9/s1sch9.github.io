@@ -1144,7 +1144,7 @@ async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
   const verdict = parseHolidayIllustrationVerdict(result);
   if (verdict === "match") return true;
   const diagnostic = holidayIllustrationVerdictDiagnostic(result);
-  const token = diagnostic.match(/\b(?:MATCH_NO_TEXT|MATCH_WITH_TEXT|MISMATCH)\\b/i)?.[0] || "неоднозначный ответ";
+  const token = diagnostic.match(/\b(?:MATCH_NO_TEXT|MATCH_WITH_TEXT|MISMATCH)\b/i)?.[0] || "неоднозначный ответ";
   const error = new Error("Проверка отклонила вариант: «" + token.toUpperCase() + "». " + diagnostic.slice(0, 260));
   error.code = "HOLIDAY_IMAGE_REJECTED";
   throw error;
