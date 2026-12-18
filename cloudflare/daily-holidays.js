@@ -1099,7 +1099,7 @@ async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
   if (!env.AI || typeof env.AI.run !== "function") throw new Error("Проверка соответствия изображения недоступна; черновик остановлен.");
   const question = `Holiday topic (Russian): "${String(title || "").slice(0,110)}". Inspect the main subject in the image. Reply with exactly ONE of these tokens and nothing else: MATCH_NO_TEXT = the main subject clearly and directly depicts this holiday AND there are absolutely no letters, words, numbers, labels, or watermarks anywhere; MISMATCH = the subject is unrelated, unclear, or you are unsure; MATCH_WITH_TEXT = the subject matches but any text is visible. Do not approve generic decorations, gifts, birds, or animals unless they are the actual subject of this holiday.`;
   const result = await withTimeout(env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
-    task: "query", image: illustrationDataUrl, question, reasoning: false, temperature: 0, top_p: 0.1, max_tokens: 12
+    task: "query", image: illustrationDataUrl, question, reasoning: false, temperature: 0, top_p: 0.1, max_tokens: 12, stream: false
   }), 25000, "Проверка соответствия иллюстрации");
   const verdict = parseHolidayIllustrationVerdict(result);
   if (verdict !== "match") {
