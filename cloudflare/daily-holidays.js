@@ -2772,12 +2772,13 @@ export async function runDailyHolidayCron(controller, env) {
   }
 
   const moscowTime = moscowTimeParts();
-  const automaticDate = localDate();
+  const automaticRunDate = localDate();
+  const automaticDate = shiftDate(automaticRunDate, 1);
   if (moscowTime.hour === String(DAILY_DRAFT_HOUR).padStart(2, "0") && moscowTime.minute === "00") {
     // Cron runs every minute; atomically claim this Moscow calendar day so
     // concurrent invocations cannot start duplicate automatic drafts.
     const autoClaim = await env.DB.prepare("INSERT INTO daily_holiday_state (key, value) VALUES ('automatic_draft_last_run_date', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE daily_holiday_state.value <> excluded.value")
-      .bind(automaticDate).run();
+      .bind(automaticRunDate).run();
     if (!autoClaim.meta || !autoClaim.meta.changes) return;
     let automaticStatusId = 0;
     try {
