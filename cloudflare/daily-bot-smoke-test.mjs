@@ -265,6 +265,8 @@ assert.ok(!daily.includes("return holidaySvgDataUrl(holidayQuotaFallbackSvg(titl
 assert.ok(daily.includes("const illustrationSubject = holidayIllustrationSubjectForTitle("));
 assert.ok(daily.includes("chosen = safeList[0]"), "automatic mode should select the lead suitable holiday from the calendar");
 assert.ok(daily.includes("automatic_draft_last_run_date"));
+assert.match(daily, /const automaticRunDate = localDate\(\);\s*const automaticDate = shiftDate\(automaticRunDate, 1\);/, "the 17:00 automatic draft must target tomorrow");
+assert.match(daily, /bind\(automaticRunDate\)\.run\(\)/, "the once-per-day lock must still use the current run date");
 assert.ok(daily.includes("for (const candidate of safeList.slice(0, 4))"));
 assert.ok(daily.includes("details.length >= 700"));
 assert.ok(daily.includes('stage = "sources"'));
