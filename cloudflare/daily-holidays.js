@@ -1182,7 +1182,7 @@ async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
     max_tokens: maxTokens,
     stream: false
   }), 25000, label);
-  const question = `${topicCheck} Inspect only the actual pixels. MATCH_WITH_TEXT means clearly visible human-readable letters, digits, words, labels, signs, logos, or watermarks. Do NOT count object contours, key teeth, windows, facade grids, roof lines, reflections, pencil hatching, watercolor strokes, decorative marks, repeated shapes, or geometric patterns as text. Do not guess that a shape is a letter. MATCH_NO_TEXT means the topic is clearly recognizable and none of the listed text is visible. If the topic is unclear, return MISMATCH. Reply with exactly one token: MATCH_NO_TEXT, MATCH_WITH_TEXT, or MISMATCH.`;
+  const question = `${topicCheck} Inspect only the actual pixels. MATCH_WITH_TEXT means clearly visible human-readable letters, digits, words, labels, signs, logos, watermarks, or deliberate text-like pseudo-writing arranged to imitate writing. Do NOT count object contours, key teeth, windows, facade grids, roof lines, reflections, pencil hatching, watercolor strokes, decorative marks, repeated shapes, or geometric patterns as text. Do not guess that a shape is a letter. MATCH_NO_TEXT means the topic is clearly recognizable and none of the listed text is visible. If the topic is unclear, return MISMATCH. Reply with exactly one token: MATCH_NO_TEXT, MATCH_WITH_TEXT, or MISMATCH.`;
   const result = await runVisionQuery(question, 12, "Проверка соответствия иллюстрации");
   const verdict = parseHolidayIllustrationVerdict(result);
   if (verdict === "match") return true;
@@ -1193,7 +1193,7 @@ async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
     // evidence-focused question so decorative geometry is not mistaken for glyphs.
     // Approval is possible only when the model explicitly confirms that no
     // readable writing is present; quoted/identified text remains a hard reject.
-    const evidenceQuestion = `Reinspect this same illustration independently. The previous classifier suspected text. Identify ONLY clearly visible human-readable writing (letters, digits, words, labels, signs, logos, watermarks). Ignore all object outlines, windows, grids, key teeth, reflections, hatching, brush strokes, decorative marks, and geometric patterns. If you can point to actual readable characters, answer VISIBLE_TEXT: followed by the exact characters and where they appear. If there are no clearly readable characters, answer exactly NO_VISIBLE_TEXT. If uncertain, answer AMBIGUOUS. Do not invent or infer text.`;
+    const evidenceQuestion = `Reinspect this same illustration independently. The previous classifier suspected text. Identify ONLY clearly visible human-readable writing (letters, digits, words, labels, signs, logos, watermarks) or deliberate text-like pseudo-writing arranged to imitate writing. Ignore all object outlines, windows, grids, key teeth, reflections, hatching, brush strokes, decorative marks, and geometric patterns. If you can point to actual readable characters or deliberate text-like pseudo-writing, answer VISIBLE_TEXT: followed by the exact characters or a brief description of the pseudo-writing and where it appears. If neither readable text nor deliberate pseudo-writing is visible, answer exactly NO_VISIBLE_TEXT. If uncertain, answer AMBIGUOUS. Do not invent or infer text.`;
     let evidence;
     try {
       evidence = holidayIllustrationVerdictDiagnostic(await runVisionQuery(
