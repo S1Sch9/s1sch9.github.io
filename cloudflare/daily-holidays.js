@@ -1,6 +1,6 @@
 import { handleSocialUpdate, processQueuedSocialPhotos } from "./social-publisher.js";
 
-// Deploy trigger: refined editorial illustration style and topic-relevant Commons artwork selection.
+// Deploy trigger: refined editorial illustration style, topic-relevant Commons art, and evidence-based image text adjudication.
 
 const API = "https://api.telegram.org/bot";
 const CHANNEL = "@dvizhenieschool9";
