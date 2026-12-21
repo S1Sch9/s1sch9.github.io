@@ -1171,21 +1171,48 @@ async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
   const topicCheck = isRealtor
     ? "The required subject is one large silver house key AND one miniature architectural model of a modern apartment building. The key must have no key ring, loop, chain, tag, or attached object."
     : `Holiday topic (Russian): "${String(title || "").slice(0,110)}". The main visible subject must directly and unmistakably match this topic.`;
-  const question = `${topicCheck} Examine only the supplied illustration. Return MATCH_WITH_TEXT only if clearly recognizable letters, digits, words, labels, signs, logos, watermarks, or deliberate pseudo-writing are actually visible. Do not mistake object outlines, key teeth, windows, facade grids, roof lines, reflections, pencil hatching, watercolor strokes, or simple geometric shapes for writing. Return MATCH_NO_TEXT only when the required subject is clearly recognizable and no writing is visible. If the subject is missing or the image is ambiguous, return MISMATCH. Reply with exactly one token: MATCH_NO_TEXT, MATCH_WITH_TEXT, or MISMATCH.`;
-  const result = await withTimeout(env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
+  const model = "@cf/moondream/moondream3.1-9B-A2B";
+  const runVisionQuery = async (question, maxTokens, label) => withTimeout(env.AI.run(model, {
     task: "query",
     image: illustrationDataUrl,
     question,
     reasoning: false,
     temperature: 0,
     top_p: 0.1,
-    max_tokens: 12,
+    max_tokens: maxTokens,
     stream: false
-  }), 25000, "Проверка соответствия иллюстрации");
+  }), 25000, label);
+  const question = `${topicCheck} Inspect only the actual pixels. MATCH_WITH_TEXT means clearly visible human-readable letters, digits, words, labels, signs, logos, or watermarks. Do NOT count object contours, key teeth, windows, facade grids, roof lines, reflections, pencil hatching, watercolor strokes, decorative marks, repeated shapes, or geometric patterns as text. Do not guess that a shape is a letter. MATCH_NO_TEXT means the topic is clearly recognizable and none of the listed text is visible. If the topic is unclear, return MISMATCH. Reply with exactly one token: MATCH_NO_TEXT, MATCH_WITH_TEXT, or MISMATCH.`;
+  const result = await runVisionQuery(question, 12, "Проверка соответствия иллюстрации");
   const verdict = parseHolidayIllustrationVerdict(result);
   if (verdict === "match") return true;
   const diagnostic = holidayIllustrationVerdictDiagnostic(result);
   const token = diagnostic.match(/\b(?:MATCH_NO_TEXT|MATCH_WITH_TEXT|MISMATCH)\b/i)?.[0] || "неоднозначный ответ";
+  if (token.toUpperCase() === "MATCH_WITH_TEXT") {
+    // A positive text flag is a high-impact rejection. Ask a separate,
+    // evidence-focused question so decorative geometry is not mistaken for glyphs.
+    // Approval is possible only when the model explicitly confirms that no
+    // readable writing is present; quoted/identified text remains a hard reject.
+    const evidenceQuestion = `Reinspect this same illustration independently. The previous classifier suspected text. Identify ONLY clearly visible human-readable writing (letters, digits, words, labels, signs, logos, watermarks). Ignore all object outlines, windows, grids, key teeth, reflections, hatching, brush strokes, decorative marks, and geometric patterns. If you can point to actual readable characters, answer VISIBLE_TEXT: followed by the exact characters and where they appear. If there are no clearly readable characters, answer exactly NO_VISIBLE_TEXT. If uncertain, answer AMBIGUOUS. Do not invent or infer text.`;
+    let evidence;
+    try {
+      evidence = holidayIllustrationVerdictDiagnostic(await runVisionQuery(
+        evidenceQuestion, 48, "Повторная проверка признаков текста"
+      ));
+    } catch (error) {
+      throw new Error("Повторная проверка текста на иллюстрации не выполнена: " +
+        String(error && error.message || error).slice(0, 180) + ". Изображение отклонено.");
+    }
+    const normalizedEvidence = evidence.trim();
+    if (/^NO_VISIBLE_TEXT[.!]?$/i.test(normalizedEvidence)) {
+      // The focused evidence pass explicitly found no legible text.
+      return true;
+    }
+    const evidenceReason = normalizedEvidence.slice(0, 180) || "пустой ответ";
+    const error = new Error("Первичная проверка заподозрила надпись; повторная проверка не подтвердила отсутствие текста: " + evidenceReason);
+    error.code = "HOLIDAY_IMAGE_REJECTED";
+    throw error;
+  }
   const error = new Error("Проверка отклонила вариант: «" + token.toUpperCase() + "». " + diagnostic.slice(0, 260));
   error.code = "HOLIDAY_IMAGE_REJECTED";
   throw error;
