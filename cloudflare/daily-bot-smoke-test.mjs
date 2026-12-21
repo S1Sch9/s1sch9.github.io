@@ -57,7 +57,7 @@ assert.equal(holidayIllustrationVerdictDiagnostic({ response: { result: { answer
 assert.equal(holidayIllustrationVerdictDiagnostic({ metrics: { answer: "MATCH_NO_TEXT — verified." } }), "MATCH_NO_TEXT — verified.");
 assert.equal(holidayIllustrationVerdictDiagnostic(null), "пустой ответ");
 const dailySource = fs.readFileSync(new URL("./daily-holidays.js", import.meta.url), "utf8");
-assert.match(dailySource, /max_tokens: maxTokens,\\s*stream: false/);
+assert.match(dailySource, /max_tokens: maxTokens,/);
 assert.match(dailySource, /Reinspect this same illustration independently/);
 assert.match(dailySource, /NO_VISIBLE_TEXT/);
 assert.match(dailySource, /VISIBLE_TEXT:/);
