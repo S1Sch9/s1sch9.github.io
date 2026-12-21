@@ -332,7 +332,7 @@ assert.doesNotMatch(realtorPrompt, /no buildings, scenery/i);
 assert.match(realtorPrompt, /modern apartment building/);
 assert.match(realtorPrompt, /No text of any kind/);
 assert.match(realtorPrompt, /No flags, flagpoles/);
-assert.match(daily, /clearly visible human-readable letters, digits, words, labels, signs, logos, or watermarks/);
+assert.match(daily, /clearly visible human-readable letters, digits, words, labels, signs, logos, watermarks/);
 assert.match(daily, /object contours, key teeth, windows, facade grids, roof lines/);
 assert.match(daily, /Do NOT count object contours, key teeth, windows, facade grids/);
 assert.match(daily, /silver house key AND one miniature architectural model of a modern apartment building/);
