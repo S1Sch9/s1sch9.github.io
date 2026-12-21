@@ -62,6 +62,7 @@ assert.match(dailySource, /Reinspect this same illustration independently/);
 assert.match(dailySource, /NO_VISIBLE_TEXT/);
 assert.match(dailySource, /VISIBLE_TEXT:/);
 assert.match(dailySource, /Do not invent or infer text/);
+assert.match(dailySource, /deliberate text-like pseudo-writing/);
 assert.match(dailySource, /Повторная проверка текста на иллюстрации/);
 assert.match(dailySource, /MAX_ILLUSTRATION_ATTEMPTS = 2/);
 assert.match(dailySource, /HOLIDAY_IMAGE_REJECTED/);
