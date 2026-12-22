@@ -754,6 +754,9 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
   if (/день\s+ча[яю]|чай/.test(name)) {
     return "One elegant traditional ceramic teapot with one matching teacup and two or three loose tea leaves; unmistakably tea, no other food or drink.";
   }
+  if (/карамел/.test(name)) {
+    return "Several clearly recognizable caramel candies: glossy translucent amber-golden hard caramel sweets, with one piece broken open to show the solid caramel texture. The candies are the only main subject; no chocolate, lollipops, candy canes, wrappers, flags, national symbols, Christmas decorations, trees, gifts, people, or scenery.";
+  }
   if (/день\s+прав\w*\s+человек|прав\w*\s+человек/.test(name)) {
     return "One small white dove holding an olive sprig, beside a simple balanced blue scale symbol; peaceful civic symbolism, restrained blue accent, no text or emblem.";
   }
@@ -840,6 +843,15 @@ export function buildHolidayIllustrationPrompt(title, description, subject) {
       "Completely blank pure white background, edge to edge. No scene, no decorations around the objects.",
       "The image must contain absolutely ZERO text of any kind: no words, no letters, no calligraphy, no handwriting, no labels, no logos, no watermark, no numbers, no signatures, no symbols resembling writing. Do not write the holiday name. Do not draw a poster, greeting card, packaging or a label.",
       "No church, cathedral, building, airplane, vehicle, landscape, people, unrelated objects, food, coffee, flags, frame, border, paper texture, shadow or gradient."
+    ].join(" ");
+  }
+
+  if (/карамел/.test(name)) {
+    return [
+      "Create one square, unmistakable fine-art illustration of caramel candies ONLY: several large glossy translucent amber-golden hard caramel sweets, with one piece broken open so its solid caramel interior is clearly visible. The candies must dominate the center and be immediately recognizable at thumbnail size.",
+      "Refined hand-drawn school-calendar picture-book artwork, delicate coloured-pencil contours, fine pencil hatching, soft watercolor and gouache shading; rich honey, amber and warm golden-brown caramel tones, carefully finished.",
+      "Completely blank pure white background edge to edge. Isolated centered confectionery still life, not a celebration scene.",
+      "Absolutely zero text: no letters, words, numbers, labels, logos, wrappers with writing, watermark or signature. No flags, Russian flag, coat of arms, national symbols, Christmas tree, ornaments, garlands, gifts, candy canes, chocolate, lollipops, people, faces, shops, scenery, poster, greeting card, frame, border, shadow or gradient."
     ].join(" ");
   }
 
@@ -1167,10 +1179,14 @@ async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
   if (!env.AI || typeof env.AI.run !== "function") {
     throw new Error("Проверка соответствия изображения недоступна; черновик остановлен.");
   }
-  const isRealtor = /риэлтор|риелтор|недвижим/.test(String(title || "").toLocaleLowerCase("ru"));
+  const normalizedTitle = String(title || "").toLocaleLowerCase("ru");
+  const isRealtor = /риэлтор|риелтор|недвижим/.test(normalizedTitle);
+  const isCaramel = /карамел/.test(normalizedTitle);
   const topicCheck = isRealtor
     ? "The required subject is one large silver house key AND one miniature architectural model of a modern apartment building. The key must have no key ring, loop, chain, tag, or attached object."
-    : `Holiday topic (Russian): "${String(title || "").slice(0,110)}". The main visible subject must directly and unmistakably match this topic.`;
+    : isCaramel
+      ? "The required subject is several clearly recognizable caramel candies: glossy translucent amber-golden hard caramel sweets, including one broken piece showing solid caramel. A Christmas tree, flags, Russian symbols, gifts, ornaments, or any unrelated celebration scene do NOT match caramel candies."
+      : `Holiday topic (Russian): "${String(title || "").slice(0,110)}". The main visible subject must directly and unmistakably match this topic. If the title names a specific object or food, that exact object or food must be visibly present; a country flag, national symbol, generic celebration, or loosely associated theme is not a substitute.`;
   const model = "@cf/moondream/moondream3.1-9B-A2B";
   const runVisionQuery = async (question, maxTokens, label) => withTimeout(env.AI.run(model, {
     task: "query",
@@ -1182,7 +1198,7 @@ async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
     max_tokens: maxTokens,
     stream: false
   }), 25000, label);
-  const question = `${topicCheck} Inspect only the actual pixels. MATCH_WITH_TEXT means clearly visible human-readable letters, digits, words, labels, signs, logos, watermarks, or deliberate text-like pseudo-writing arranged to imitate writing. Do NOT count object contours, key teeth, windows, facade grids, roof lines, reflections, pencil hatching, watercolor strokes, decorative marks, repeated shapes, or geometric patterns as text. Do not guess that a shape is a letter. MATCH_NO_TEXT means the topic is clearly recognizable and none of the listed text is visible. If the topic is unclear, return MISMATCH. Reply with exactly one token: MATCH_NO_TEXT, MATCH_WITH_TEXT, or MISMATCH.`;
+  const question = `${topicCheck} Inspect only the actual pixels. First verify that the required subject is visibly present and is the dominant recognizable subject; do not approve based only on the title, country, colors, flags, or general mood. If the required subject is absent, substituted by unrelated objects, or not clearly recognizable, return MISMATCH. MATCH_WITH_TEXT means clearly visible human-readable letters, digits, words, labels, signs, logos, watermarks, or deliberate text-like pseudo-writing arranged to imitate writing. Do NOT count object contours, key teeth, windows, facade grids, roof lines, reflections, pencil hatching, watercolor strokes, decorative marks, repeated shapes, or geometric patterns as text. Do not guess that a shape is a letter. MATCH_NO_TEXT means the exact required subject is clearly recognizable and none of the listed text is visible. If either condition is not met, return MISMATCH. Reply with exactly one token: MATCH_NO_TEXT, MATCH_WITH_TEXT, or MISMATCH.`;
   const result = await runVisionQuery(question, 12, "Проверка соответствия иллюстрации");
   const verdict = parseHolidayIllustrationVerdict(result);
   if (verdict === "match") return true;
