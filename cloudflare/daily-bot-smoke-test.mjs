@@ -215,14 +215,6 @@ assert.match(caramelPrompt, /caramel candies ONLY/i);
 assert.match(caramelPrompt, /broken open.*solid caramel interior/i);
 assert.match(caramelPrompt, /No flags, Russian flag, coat of arms, national symbols, Christmas tree/i);
 assert.match(caramelPrompt, /Absolutely zero text/i);
-const caramelSubject = holidayIllustrationSubjectForTitle("День российской карамели");
-assert.match(caramelSubject, /caramel candies.*amber-golden hard caramel sweets/i);
-assert.match(caramelSubject, /no.*Christmas decorations.*trees.*gifts/i);
-const caramelPrompt = buildHolidayIllustrationPrompt("День российской карамели", "", caramelSubject);
-assert.match(caramelPrompt, /caramel candies ONLY/i);
-assert.match(caramelPrompt, /broken open.*solid caramel interior/i);
-assert.match(caramelPrompt, /No flags, Russian flag, coat of arms, national symbols, Christmas tree/i);
-assert.match(caramelPrompt, /Absolutely zero text/i);
 
 
 const longCaptionBody = "Это первое предложение о празднике. ".repeat(50);
