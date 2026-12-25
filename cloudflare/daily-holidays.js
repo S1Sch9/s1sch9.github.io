@@ -1245,17 +1245,20 @@ MATCH_NO_TEXT — only if the required subject is clearly and unmistakably visib
 MATCH_WITH_TEXT — if any such text is visible.
 MISMATCH — if the subject is absent, unclear, or unrelated.
 Do not guess and do not infer objects that are not visible.`;
+    let recheckDiagnostic = "";
     try {
       const recheck = await runVisionQuery(recheckQuestion, 16, "Повторная проверка соответствия предмета");
       const recheckVerdict = parseHolidayIllustrationVerdict(recheck);
       if (recheckVerdict === "match") return true;
-      const recheckDiagnostic = holidayIllustrationVerdictDiagnostic(recheck);
-      throw new Error("Первичная проверка: MISMATCH. Повторная проверка: " + recheckDiagnostic.slice(0, 160));
+      recheckDiagnostic = holidayIllustrationVerdictDiagnostic(recheck);
     } catch (error) {
-      if (error && error.code === "HOLIDAY_IMAGE_REJECTED") throw error;
-      throw new Error("Повторная проверка соответствия не выполнена: " +
-        String(error && error.message || error).replace(/\\s+/g, " ").slice(0, 160));
+      recheckDiagnostic = "ошибка повторной проверки: " +
+        String(error && error.message || error).replace(/\\s+/g, " ").slice(0, 140);
     }
+    const error = new Error("Первичная проверка: MISMATCH. Повторная проверка: " +
+      (recheckDiagnostic || "неоднозначный ответ").slice(0, 160));
+    error.code = "HOLIDAY_IMAGE_REJECTED";
+    throw error;
   }
   const error = new Error("Проверка отклонила вариант: «" + token.toUpperCase() + "». " + diagnostic.slice(0, 260));
   error.code = "HOLIDAY_IMAGE_REJECTED";
@@ -2104,7 +2107,6 @@ async function callback(env, item, adminId) {
         ""
       );
       const illustrationDataUrl = await generateVerifiedHolidayIllustration(env, title, "", illustrationSubject);
-      await verifyHolidayIllustration(env, title, illustrationDataUrl, "", illustrationSubject);
       const dateLabel = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", day: "numeric", month: "long", year: "numeric" }).format(new Date(date + "T12:00:00+03:00"));
       const originalTemplate = await loadSavedHolidayTemplate(env);
       const bytes = await withTimeout(renderHolidayTemplate(originalTemplate, dateLabel, title, illustrationDataUrl), 75000, "Сборка изображения");
