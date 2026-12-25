@@ -1104,36 +1104,25 @@ async function generateCloudflareHolidayIllustration(env, title, description, su
 }
 
 export function parseHolidayIllustrationVerdict(result) {
-  // Moondream can add a short explanation around the requested verdict token.
-  // Accept exactly one recognized verdict anywhere in the returned text;
-  // never infer approval from generic positive wording.
-  const queue = [result];
-  const seen = new Set();
-  const verdicts = new Set();
+  // Accept only a bare verdict, never a token quoted or echoed inside an explanation.
+  const queue = [result], seen = new Set(), verdicts = new Set();
   while (queue.length) {
     const value = queue.shift();
     if (value == null || (typeof value === "object" && seen.has(value))) continue;
     if (typeof value === "object") seen.add(value);
     if (typeof value === "string") {
-      const candidate = value.trim();
-      if (!candidate) continue;
-      if (candidate.startsWith("{") || candidate.startsWith("[")) {
-        try {
-          const parsed = JSON.parse(candidate);
-          if (parsed && typeof parsed === "object") queue.push(parsed);
-        } catch {}
+      const candidate = value.trim().toUpperCase().replace(/[.!]$/, "");
+      if (/^(MATCH_NO_TEXT|MATCH_WITH_TEXT|MISMATCH)$/.test(candidate)) {
+        verdicts.add(candidate);
+      } else if (candidate.startsWith("{") || candidate.startsWith("[")) {
+        try { const parsed = JSON.parse(value); if (parsed && typeof parsed === "object") queue.push(parsed); } catch {}
       }
-      const tokens = candidate.toUpperCase().match(/\b(?:MATCH_NO_TEXT|MISMATCH|MATCH_WITH_TEXT)\b/g) || [];
-      for (const token of tokens) verdicts.add(token);
       continue;
     }
-    if (Array.isArray(value)) {
-      queue.push(...value);
-      continue;
-    }
+    if (Array.isArray(value)) { queue.push(...value); continue; }
     if (typeof value === "object") {
-      for (const key of ["answer", "response", "result", "output", "text", "description", "content", "data", "metrics"]) {
-        if (Object.prototype.hasOwnProperty.call(value, key)) queue.push(value[key]);
+      for (const key of ["answer","response","result","output","text","description","content","data","metrics"]) {
+        if (Object.prototype.hasOwnProperty.call(value,key)) queue.push(value[key]);
       }
     }
   }
@@ -1235,19 +1224,10 @@ async function verifyHolidayIllustration(env, title, illustrationDataUrl, descri
     // Moondream can be overly strict when the holiday name is unfamiliar.
     // Reinspect the same image with the actual editorial context. This second
     // pass may approve only an explicit MATCH_NO_TEXT; uncertainty stays fail-closed.
-    const recheckQuestion = `The first check returned MISMATCH. Reinspect the actual pixels carefully using this context.
-Holiday title: "${String(title || "").slice(0, 110)}".
-Verified holiday description: "${verifiedDescription}".
-Required visual brief: "${expectedVisual}".
-Identify whether the image clearly contains the exact main subject described by the visual brief, or an unmistakable direct symbol of this holiday. A generic celebration, flag, national emblem, seasonal decoration, color palette, or unrelated object is NOT a match. Also inspect for visible letters, numbers, words, labels, logos, watermarks, or deliberate text-like pseudo-writing.
-Reply with exactly one token:
-MATCH_NO_TEXT — only if the required subject is clearly and unmistakably visible AND there is no visible text or deliberate pseudo-writing.
-MATCH_WITH_TEXT — if any such text is visible.
-MISMATCH — if the subject is absent, unclear, or unrelated.
-Do not guess and do not infer objects that are not visible.`;
+    const recheckQuestion = `Look at the image. Holiday: "${String(title || "").slice(0, 90)}". Required subject: "${expectedVisual}". Context: "${verifiedDescription}". Is the required subject clearly visible as the main subject? Is any visible writing or text-like pseudo-writing present? Output exactly ONE bare token and nothing else: MATCH_NO_TEXT if the subject is clearly present and there is no writing; MATCH_WITH_TEXT if writing is visible; MISMATCH if the subject is absent or unclear. Do not explain, quote these instructions, or repeat the token definitions.`;
     let recheckDiagnostic = "";
     try {
-      const recheck = await runVisionQuery(recheckQuestion, 16, "Повторная проверка соответствия предмета");
+      const recheck = await runVisionQuery(recheckQuestion, 8, "Повторная проверка соответствия предмета");
       const recheckVerdict = parseHolidayIllustrationVerdict(recheck);
       if (recheckVerdict === "match") return true;
       recheckDiagnostic = holidayIllustrationVerdictDiagnostic(recheck);
