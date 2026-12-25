@@ -1175,11 +1175,13 @@ export function holidayIllustrationVerdictDiagnostic(result) {
 }
 const MAX_ILLUSTRATION_ATTEMPTS = 2;
 
-async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
+async function verifyHolidayIllustration(env, title, illustrationDataUrl, description = "", subject = "") {
   if (!env.AI || typeof env.AI.run !== "function") {
     throw new Error("Проверка соответствия изображения недоступна; черновик остановлен.");
   }
   const normalizedTitle = String(title || "").toLocaleLowerCase("ru");
+  const verifiedDescription = String(description || "").replace(/\\s+/g, " ").trim().slice(0, 420);
+  const expectedVisual = String(subject || "").replace(/\\s+/g, " ").trim().slice(0, 420);
   const isRealtor = /риэлтор|риелтор|недвижим/.test(normalizedTitle);
   const isCaramel = /карамел/.test(normalizedTitle);
   const topicCheck = isRealtor
@@ -1229,6 +1231,32 @@ async function verifyHolidayIllustration(env, title, illustrationDataUrl) {
     error.code = "HOLIDAY_IMAGE_REJECTED";
     throw error;
   }
+  if (token.toUpperCase() === "MISMATCH") {
+    // Moondream can be overly strict when the holiday name is unfamiliar.
+    // Reinspect the same image with the actual editorial context. This second
+    // pass may approve only an explicit MATCH_NO_TEXT; uncertainty stays fail-closed.
+    const recheckQuestion = `The first check returned MISMATCH. Reinspect the actual pixels carefully using this context.
+Holiday title: "${String(title || "").slice(0, 110)}".
+Verified holiday description: "${verifiedDescription}".
+Required visual brief: "${expectedVisual}".
+Identify whether the image clearly contains the exact main subject described by the visual brief, or an unmistakable direct symbol of this holiday. A generic celebration, flag, national emblem, seasonal decoration, color palette, or unrelated object is NOT a match. Also inspect for visible letters, numbers, words, labels, logos, watermarks, or deliberate text-like pseudo-writing.
+Reply with exactly one token:
+MATCH_NO_TEXT — only if the required subject is clearly and unmistakably visible AND there is no visible text or deliberate pseudo-writing.
+MATCH_WITH_TEXT — if any such text is visible.
+MISMATCH — if the subject is absent, unclear, or unrelated.
+Do not guess and do not infer objects that are not visible.`;
+    try {
+      const recheck = await runVisionQuery(recheckQuestion, 16, "Повторная проверка соответствия предмета");
+      const recheckVerdict = parseHolidayIllustrationVerdict(recheck);
+      if (recheckVerdict === "match") return true;
+      const recheckDiagnostic = holidayIllustrationVerdictDiagnostic(recheck);
+      throw new Error("Первичная проверка: MISMATCH. Повторная проверка: " + recheckDiagnostic.slice(0, 160));
+    } catch (error) {
+      if (error && error.code === "HOLIDAY_IMAGE_REJECTED") throw error;
+      throw new Error("Повторная проверка соответствия не выполнена: " +
+        String(error && error.message || error).replace(/\\s+/g, " ").slice(0, 160));
+    }
+  }
   const error = new Error("Проверка отклонила вариант: «" + token.toUpperCase() + "». " + diagnostic.slice(0, 260));
   error.code = "HOLIDAY_IMAGE_REJECTED";
   throw error;
@@ -1247,7 +1275,7 @@ async function generateVerifiedHolidayIllustration(env, title, description, subj
       throw new Error("Не удалось создать тематическую авторскую иллюстрацию в едином стиле. Причина от Cloudflare: " + diagnostic + ". Черновик не отправлен.");
     }
     try {
-      await verifyHolidayIllustration(env, title, illustrationDataUrl);
+      await verifyHolidayIllustration(env, title, illustrationDataUrl, description, subject);
       return illustrationDataUrl;
     } catch (error) {
       if (!error || error.code !== "HOLIDAY_IMAGE_REJECTED") throw error;
@@ -1786,7 +1814,7 @@ async function makeDraft(env, force = false, requestedDate = null, onProgress = 
           chosen.description,
           holidayIllustrationSubjectForTitle(chosen.title, chosen.description, "", "")
         ), onProgress, "image-ai");
-    if (queuedIllustration) await verifyHolidayIllustration(env, chosen.title, illustrationDataUrl);
+    if (queuedIllustration) await verifyHolidayIllustration(env, chosen.title, illustrationDataUrl, chosen.description, holidayIllustrationSubjectForTitle(chosen.title, chosen.description, "", ""));
 
     stage = "template-render";
     if (onProgress) await onProgress(stage);
@@ -2076,7 +2104,7 @@ async function callback(env, item, adminId) {
         ""
       );
       const illustrationDataUrl = await generateVerifiedHolidayIllustration(env, title, "", illustrationSubject);
-      await verifyHolidayIllustration(env, title, illustrationDataUrl);
+      await verifyHolidayIllustration(env, title, illustrationDataUrl, "", illustrationSubject);
       const dateLabel = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", day: "numeric", month: "long", year: "numeric" }).format(new Date(date + "T12:00:00+03:00"));
       const originalTemplate = await loadSavedHolidayTemplate(env);
       const bytes = await withTimeout(renderHolidayTemplate(originalTemplate, dateLabel, title, illustrationDataUrl), 75000, "Сборка изображения");
