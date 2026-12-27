@@ -736,7 +736,7 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
 
   // Match the holiday title first. Do not let article text or a model-suggested
   // image prompt override the actual holiday being illustrated.
-  if (/день\\s+спасател|спасател\\s+российской\\s+федерац/.test(name)) {
+  if (/день\s+спасател|спасател\s+российской\\s+федерац/.test(name)) {
     return "One clearly recognizable professional Russian emergency rescuer, shown as a single adult waist-up figure in a clean orange-and-deep-navy rescue uniform and a bright orange protective helmet. The rescuer is the dominant subject, with one small red emergency-rescue shield emblem without letters. Calm, capable, reassuring expression; no action scene, danger, flames, rubble, or injured people. No flags, no flagpoles, no coat of arms, no gifts, no sun, no unrelated people or objects.";
   }
   if (/риэлтор|риелтор|недвижим|агентств[оа]\\s+недвижим/.test(name)) {
@@ -821,7 +821,7 @@ export function buildHolidayIllustrationPrompt(title, description, subject) {
   const heroHoliday = /геро[ея]в?\s+отечества|геро[ея]\s+россии|день\s+героя/.test(name);
   const visual = String(subject || "").replace(/\\s+/g, " ").trim().slice(0, 240);
 
-  if (/день\\s+спасател|спасател\\s+российской\\s+федерац/.test(name)) {
+  if (/день\s+спасател|спасател\s+российской\\s+федерац/.test(name)) {
     return [
       "Create one square, refined hand-drawn editorial illustration for the Day of the Rescuer of the Russian Federation. Show exactly ONE professional adult emergency rescuer from the waist up, wearing a clearly recognizable orange protective rescue helmet and a carefully drawn orange-and-deep-navy rescue uniform. The rescuer must be large and central, filling about 78 percent of the square; face and helmet clearly visible, confident calm expression.",
       "High-quality hand-drawn 2D picture-book editorial art matching the established school calendar series: delicate coloured-pencil contours, fine pencil hatching, layered soft watercolor and gouache shading, carefully finished fabric and helmet details, restrained orange, deep navy and burgundy accents.",
@@ -1184,7 +1184,7 @@ async function verifyHolidayIllustration(env, title, illustrationDataUrl, descri
   const verifiedDescription = String(description || "").replace(/\\s+/g, " ").trim().slice(0, 420);
   const expectedVisual = String(subject || "").replace(/\\s+/g, " ").trim().slice(0, 420);
   const isRealtor = /риэлтор|риелтор|недвижим/.test(normalizedTitle);
-  const isRescuer = /день\\s+спасател|спасател\\s+российской\\s+федерац/.test(normalizedTitle);
+  const isRescuer = /день\s+спасател|спасател\s+российской\\s+федерац/.test(normalizedTitle);
   const isCaramel = /карамел/.test(normalizedTitle);
   const topicCheck = isRescuer
     ? "The required subject is one adult emergency rescuer shown waist-up, with a clearly visible orange protective rescue helmet and orange-and-deep-navy rescue uniform. This exact person must be the large dominant subject. Flags, coats of arms, gifts, suns, and generic celebration scenes do NOT match."
