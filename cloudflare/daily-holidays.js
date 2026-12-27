@@ -736,6 +736,9 @@ export function holidayIllustrationSubjectForTitle(title, description = "", body
 
   // Match the holiday title first. Do not let article text or a model-suggested
   // image prompt override the actual holiday being illustrated.
+  if (/день\\s+спасател|спасател\\s+российской\\s+федерац/.test(name)) {
+    return "One clearly recognizable professional Russian emergency rescuer, shown as a single adult waist-up figure in a clean orange-and-deep-navy rescue uniform and a bright orange protective helmet. The rescuer is the dominant subject, with one small red emergency-rescue shield emblem without letters. Calm, capable, reassuring expression; no action scene, danger, flames, rubble, or injured people. No flags, no flagpoles, no coat of arms, no gifts, no sun, no unrelated people or objects.";
+  }
   if (/риэлтор|риелтор|недвижим|агентств[оа]\\s+недвижим/.test(name)) {
     return "One unmistakable real-estate symbol: a large elegant silver house key with no key ring or loop, placed beside a small clean architectural model of a modern apartment building; both objects clearly visible, no people. No flags, no flagpoles, no village cottages, no wooden kiosks, no signs, no labels, no writing.";
   }
@@ -817,6 +820,15 @@ export function buildHolidayIllustrationPrompt(title, description, subject) {
   const name = holiday.toLocaleLowerCase("ru");
   const heroHoliday = /геро[ея]в?\s+отечества|геро[ея]\s+россии|день\s+героя/.test(name);
   const visual = String(subject || "").replace(/\\s+/g, " ").trim().slice(0, 240);
+
+  if (/день\\s+спасател|спасател\\s+российской\\s+федерац/.test(name)) {
+    return [
+      "Create one square, refined hand-drawn editorial illustration for the Day of the Rescuer of the Russian Federation. Show exactly ONE professional adult emergency rescuer from the waist up, wearing a clearly recognizable orange protective rescue helmet and a carefully drawn orange-and-deep-navy rescue uniform. The rescuer must be large and central, filling about 78 percent of the square; face and helmet clearly visible, confident calm expression.",
+      "High-quality hand-drawn 2D picture-book editorial art matching the established school calendar series: delicate coloured-pencil contours, fine pencil hatching, layered soft watercolor and gouache shading, carefully finished fabric and helmet details, restrained orange, deep navy and burgundy accents.",
+      "Pure flat solid white background edge to edge. One isolated centered portrait, not an action scene.",
+      "Absolutely no text, letters, numbers, labels, signs, logos, watermark, signature or pseudo-writing. No Russian flag or any other flag, no flagpole, no coat of arms, no gifts, no presents, no sun, no Christmas decorations, no extra people, no vehicles, no fire, no smoke, no rubble, no danger, no injured people, no scenery, no poster, no card, no border, no frame, no shadow or gradient."
+    ].join(" ");
+  }
 
   if (/риэлтор|риелтор|недвижим/.test(name)) {
     return [
@@ -1172,10 +1184,13 @@ async function verifyHolidayIllustration(env, title, illustrationDataUrl, descri
   const verifiedDescription = String(description || "").replace(/\\s+/g, " ").trim().slice(0, 420);
   const expectedVisual = String(subject || "").replace(/\\s+/g, " ").trim().slice(0, 420);
   const isRealtor = /риэлтор|риелтор|недвижим/.test(normalizedTitle);
+  const isRescuer = /день\\s+спасател|спасател\\s+российской\\s+федерац/.test(normalizedTitle);
   const isCaramel = /карамел/.test(normalizedTitle);
-  const topicCheck = isRealtor
-    ? "The required subject is one large silver house key AND one miniature architectural model of a modern apartment building. The key must have no key ring, loop, chain, tag, or attached object."
-    : isCaramel
+  const topicCheck = isRescuer
+    ? "The required subject is one adult emergency rescuer shown waist-up, with a clearly visible orange protective rescue helmet and orange-and-deep-navy rescue uniform. This exact person must be the large dominant subject. Flags, coats of arms, gifts, suns, and generic celebration scenes do NOT match."
+    : isRealtor
+      ? "The required subject is one large silver house key AND one miniature architectural model of a modern apartment building. The key must have no key ring, loop, chain, tag, or attached object."
+      : isCaramel
       ? "The required subject is several clearly recognizable caramel candies: glossy translucent amber-golden hard caramel sweets, including one broken piece showing solid caramel. A Christmas tree, flags, Russian symbols, gifts, ornaments, or any unrelated celebration scene do NOT match caramel candies."
       : `Holiday topic (Russian): "${String(title || "").slice(0,110)}". The main visible subject must directly and unmistakably match this topic. If the title names a specific object or food, that exact object or food must be visibly present; a country flag, national symbol, generic celebration, or loosely associated theme is not a substitute.`;
   const model = "@cf/moondream/moondream3.1-9B-A2B";
@@ -1344,16 +1359,18 @@ async function renderHolidayTemplate(template, dateLabel, holidayTitle, illustra
     const dateText = String(dateLabel || "").toLocaleUpperCase("ru");
     let titleFontSize = 108;
     let titleLines = [];
+    let titleLineHeight = 0;
+    const maxTitleHeight = 300;
     for (; titleFontSize >= 62; titleFontSize -= 2) {
       titleLines = wrapHolidayTitle(holidayTitle, 1280, titleFontSize);
-      if (titleLines.length <= 3) break;
+      titleLineHeight = Math.round(titleFontSize * 1.08);
+      if (titleLines.length <= 3 && titleLines.length * titleLineHeight <= maxTitleHeight) break;
     }
-    if (!titleLines.length || titleLines.length > 3) {
-      throw new Error("Название праздника не помещается в исходную зимнюю карточку.");
+    if (!titleLines.length || titleLines.length > 3 || titleLines.length * titleLineHeight > maxTitleHeight) {
+      throw new Error("Название праздника не помещается в отведённую область исходной зимней карточки.");
     }
-    const titleLineHeight = Math.round(titleFontSize * 1.08);
     const titleMarkup = titleLines.map((line, index) =>
-      '<div style="display:flex;position:absolute;left:' + scale(145) + 'px;top:' + scale(720 + index * titleLineHeight) +
+      '<div style="display:flex;position:absolute;left:' + scale(145) + 'px;top:' + scale(690 + index * titleLineHeight) +
       'px;width:' + scale(1280) + 'px;height:' + scale(titleLineHeight) +
       'px;color:#21143f;font-family:Georgia,Times New Roman,serif;font-size:' + scale(titleFontSize) +
       'px;font-weight:700;line-height:' + scale(titleLineHeight) +
