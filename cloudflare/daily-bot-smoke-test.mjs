@@ -370,7 +370,7 @@ assert.match(rescuerPrompt, /filling about 78 percent of the square/i);
 assert.match(rescuerPrompt, /no Russian flag or any other flag/i);
 assert.match(dailySource, /maxTitleHeight = 300/);
 assert.match(dailySource, /titleLines.length \* titleLineHeight <= maxTitleHeight/);
-assert.match(dailySource, /scale\(690 \\+ index \\* titleLineHeight\)/);
+assert.match(dailySource, /scale\(690 \+ index \* titleLineHeight\)/);
 const rightsPrompt = buildHolidayIllustrationPrompt("День прав человека", "Международный день прав человека", holidayIllustrationSubjectForTitle("День прав человека"));
 assert.match(rightsPrompt, /one large, unmistakable white dove/i);
 assert.match(rightsPrompt, /blue justice scale/i);
