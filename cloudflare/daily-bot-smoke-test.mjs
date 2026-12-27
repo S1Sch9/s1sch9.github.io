@@ -359,6 +359,18 @@ assert.match(daily, /object contours, key teeth, windows, facade grids, roof lin
 assert.match(daily, /Do NOT count object contours, key teeth, windows, facade grids/);
 assert.match(daily, /silver house key AND one miniature architectural model of a modern apartment building/);
 assert.match(daily, /The key must have no key ring, loop, chain, tag/);
+const rescuerSubject = holidayIllustrationSubjectForTitle("День спасателя Российской Федерации");
+assert.match(rescuerSubject, /adult waist-up figure/i);
+assert.match(rescuerSubject, /orange protective helmet/i);
+assert.match(rescuerSubject, /No flags.*no gifts/i);
+const rescuerPrompt = buildHolidayIllustrationPrompt("День спасателя Российской Федерации", "", rescuerSubject);
+assert.match(rescuerPrompt, /Day of the Rescuer of the Russian Federation/i);
+assert.match(rescuerPrompt, /one professional adult emergency rescuer/i);
+assert.match(rescuerPrompt, /filling about 78 percent of the square/i);
+assert.match(rescuerPrompt, /no Russian flag or any other flag/i);
+assert.match(dailySource, /maxTitleHeight = 300/);
+assert.match(dailySource, /titleLines.length \\* titleLineHeight <= maxTitleHeight/);
+assert.match(dailySource, /scale\\(690 \\+ index \\* titleLineHeight\\)/);
 const rightsPrompt = buildHolidayIllustrationPrompt("День прав человека", "Международный день прав человека", holidayIllustrationSubjectForTitle("День прав человека"));
 assert.match(rightsPrompt, /one large, unmistakable white dove/i);
 assert.match(rightsPrompt, /blue justice scale/i);
