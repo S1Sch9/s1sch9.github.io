@@ -1239,10 +1239,10 @@ async function verifyHolidayIllustration(env, title, illustrationDataUrl, descri
     // Moondream can be overly strict when the holiday name is unfamiliar.
     // Reinspect the same image with the actual editorial context. This second
     // pass may approve only an explicit MATCH_NO_TEXT; uncertainty stays fail-closed.
-    const recheckQuestion = `Look at the image. Holiday: "${String(title || "").slice(0, 90)}". Required subject: "${expectedVisual}". Context: "${verifiedDescription}". Is the required subject clearly visible as the main subject? Is any visible writing or text-like pseudo-writing present? Output exactly ONE bare token and nothing else: MATCH_NO_TEXT if the subject is clearly present and there is no writing; MATCH_WITH_TEXT if writing is visible; MISMATCH if the subject is absent or unclear. Do not explain, quote these instructions, or repeat the token definitions.`;
+    const recheckQuestion = `Inspect the image pixels only. First decide whether the required subject is clearly visible as the dominant main subject and whether any readable writing or text-like pseudo-writing is present. Reply with exactly ONE token and nothing else: MATCH_NO_TEXT = required subject clearly present and no writing; MATCH_WITH_TEXT = writing is visible; MISMATCH = required subject absent, unclear, or replaced by unrelated objects. Do not repeat the holiday name, describe the image, explain, or quote this prompt.\nHoliday context: "${String(title || "").slice(0, 90)}". Required visual subject: "${expectedVisual}". Verified description: "${verifiedDescription}".`;
     let recheckDiagnostic = "";
     try {
-      const recheck = await runVisionQuery(recheckQuestion, 8, "Повторная проверка соответствия предмета");
+      const recheck = await runVisionQuery(recheckQuestion, 32, "Повторная проверка соответствия предмета");
       const recheckVerdict = parseHolidayIllustrationVerdict(recheck);
       if (recheckVerdict === "match") return true;
       recheckDiagnostic = holidayIllustrationVerdictDiagnostic(recheck);
