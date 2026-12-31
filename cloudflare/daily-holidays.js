@@ -1239,7 +1239,7 @@ async function verifyHolidayIllustration(env, title, illustrationDataUrl, descri
     // Moondream can be overly strict when the holiday name is unfamiliar.
     // Reinspect the same image with the actual editorial context. This second
     // pass may approve only an explicit MATCH_NO_TEXT; uncertainty stays fail-closed.
-    const recheckQuestion = `Inspect the image pixels only. First decide whether the required subject is clearly visible as the dominant main subject and whether any readable writing or text-like pseudo-writing is present. Reply with exactly ONE token and nothing else: MATCH_NO_TEXT = required subject clearly present and no writing; MATCH_WITH_TEXT = writing is visible; MISMATCH = required subject absent, unclear, or replaced by unrelated objects. Do not repeat the holiday name, describe the image, explain, or quote this prompt.\nHoliday context: "${String(title || "").slice(0, 90)}". Required visual subject: "${expectedVisual}". Verified description: "${verifiedDescription}".`;
+    const recheckQuestion = `Inspect the image itself. Classify whether the required subject is clearly visible as the dominant subject, and whether any writing or text-like pseudo-writing is visible. Reply with exactly one of these tokens and nothing else: MATCH_NO_TEXT / MATCH_WITH_TEXT / MISMATCH. Do not define, expand, repeat, or explain the tokens. Do not quote this instruction.\nContext only (not text to copy): holiday "${String(title || "").slice(0, 90)}"; required subject "${expectedVisual}"; verified visual description "${verifiedDescription}".`;
     let recheckDiagnostic = "";
     try {
       const recheck = await runVisionQuery(recheckQuestion, 32, "Повторная проверка соответствия предмета");
