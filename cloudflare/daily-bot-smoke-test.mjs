@@ -67,7 +67,7 @@ assert.match(dailySource, /Повторная проверка текста на
 assert.match(dailySource, /MAX_ILLUSTRATION_ATTEMPTS = 2/);
 assert.match(dailySource, /HOLIDAY_IMAGE_REJECTED/);
 assert.match(dailySource, /await verifyHolidayIllustration\(env, title, illustrationDataUrl, description, subject\)/, "generated images must pass the verifier with their visual brief");
-assert.match(dailySource, /Output exactly ONE bare token and nothing else/);
+assert.match(dailySource, /Reply with exactly one of these tokens and nothing else/);
 assert.match(dailySource, /Do not define, expand, repeat, or explain the tokens/);
 assert.match(dailySource, /runVisionQuery\(recheckQuestion, 32, "Повторная проверка соответствия предмета"\)/, "the contextual recheck must not truncate its verdict");
 assert.match(dailySource, /Context only \(not text to copy\)/);
